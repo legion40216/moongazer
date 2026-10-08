@@ -1,5 +1,6 @@
 import '../astronomy/moon_calculator.dart';
 import '../astronomy/eclipse_calculator.dart';
+import 'geo_location.dart';
 
 /// All astronomical data computed for a single point in time.
 /// Computed once per timer tick; passed to every widget via Riverpod.
@@ -33,6 +34,11 @@ class MoonState {
   final EclipseEvent? nextSolarEclipse;
   final EclipseEvent? nextLunarEclipse;
 
+  // ─── Location-dependent (null until the user sets a location) ────────────
+  final GeoLocation? location;
+  final DateTime? nextMoonrise; // UTC
+  final DateTime? nextMoonset; // UTC
+
   // ─── App settings (carried here for convenience) ──────────────────────────
   final bool isNorthernHemisphere;
   final bool isSkippingTime;
@@ -55,6 +61,9 @@ class MoonState {
     required this.nextApogee,
     required this.nextSolarEclipse,
     required this.nextLunarEclipse,
+    this.location,
+    this.nextMoonrise,
+    this.nextMoonset,
     required this.isNorthernHemisphere,
     required this.isSkippingTime,
   });
@@ -77,6 +86,9 @@ class MoonState {
     DateTime? nextApogee,
     EclipseEvent? nextSolarEclipse,
     EclipseEvent? nextLunarEclipse,
+    GeoLocation? location,
+    DateTime? nextMoonrise,
+    DateTime? nextMoonset,
     bool? isNorthernHemisphere,
     bool? isSkippingTime,
   }) =>
@@ -98,6 +110,9 @@ class MoonState {
         nextApogee: nextApogee ?? this.nextApogee,
         nextSolarEclipse: nextSolarEclipse ?? this.nextSolarEclipse,
         nextLunarEclipse: nextLunarEclipse ?? this.nextLunarEclipse,
+        location: location ?? this.location,
+        nextMoonrise: nextMoonrise ?? this.nextMoonrise,
+        nextMoonset: nextMoonset ?? this.nextMoonset,
         isNorthernHemisphere:
             isNorthernHemisphere ?? this.isNorthernHemisphere,
         isSkippingTime: isSkippingTime ?? this.isSkippingTime,

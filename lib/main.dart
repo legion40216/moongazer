@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
 
 import 'app.dart';
 import 'services/audio_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Time-zone database for showing moonrise/moonset in a city's own zone
+  tzdata.initializeTimeZones();
 
   // Initialise the Neil Armstrong audio ("one small step…")
   // Plays once when the app opens, matching the original EXE behaviour.

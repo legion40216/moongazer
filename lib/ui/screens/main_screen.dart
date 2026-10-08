@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/models/hemisphere.dart';
 import '../../providers/providers.dart';
 import '../../services/audio_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/star_field_widget.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/info_cards.dart';
+import '../widgets/location_sheet.dart';
 
 final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
 final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
@@ -59,6 +61,10 @@ class MainScreen extends ConsumerWidget {
 
                         // ── Data cards ──────────────────────────────────
                         MoonStatusCard(state: state),
+                        MoonTimesCard(
+                          state: state,
+                          onEditLocation: () => showLocationSheet(context),
+                        ),
                         LunarEventsCard(state: state),
                         PeriapsisCard(state: state),
                         EclipseCard(state: state),
@@ -72,12 +78,17 @@ class MainScreen extends ConsumerWidget {
                 // ── Sticky bottom controls ───────────────────────────────
                 BottomControls(
                   isSkipping: clock.isSkipping,
-                  isNorthern: settings.isNorthernHemisphere,
+                  isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
                   onToggleSkip: () =>
                       ref.read(simulationClockProvider.notifier).toggleSkip(),
-                  onToggleHemisphere: () =>
-                      ref.read(settingsProvider.notifier).toggleHemisphere(),
+                  // A quick tap picks the opposite hemisphere explicitly;
+                  // "Auto" can be restored from the location sheet.
+                  onToggleHemisphere: () => ref
+                      .read(settingsProvider.notifier)
+                      .setHemisphereMode(state.isNorthernHemisphere
+                          ? HemisphereMode.south
+                          : HemisphereMode.north),
                   onToggleSound: () async {
                     await ref.read(settingsProvider.notifier).toggleSound();
                     final enabled =

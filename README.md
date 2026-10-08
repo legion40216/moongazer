@@ -16,6 +16,7 @@ Built mobile-first for iOS and Android, with cross-platform desktop support.
   - Last/next new moon, first/last quarter, full moon
   - Next perigee & apogee
   - Next solar & lunar eclipse with type (Total / Partial / Annular / Hybrid / Non-central / Penumbral) and a countdown
+- **Moonrise & moonset** for your location (GPS or a bundled list of ~70 cities), shown in that city's own time zone
 - **Skip Time mode** — accelerated simulation (1 hour/sec) to watch the moon cycle
 - **Hemisphere toggle** — Northern / Southern (mirrors moon orientation)
 - **Neil Armstrong audio** — "one small step…" plays on launch (NASA public domain)
@@ -74,6 +75,28 @@ Tests validate against known NASA-confirmed astronomical events:
 
 ---
 
+## 📍 Location & privacy
+
+Moonrise and moonset need a position. In **Moonrise & Moonset → Set location** you can:
+
+- tap **Use my location (GPS)** — only *approximate* location is requested (moonrise shifts by
+  under a minute per ~15 km, so precise tracking is pointless). The position is stored on the
+  device only and is never sent anywhere.
+- or **pick a city** from the bundled list (works fully offline, no permission needed).
+
+The moon orientation (northern/southern sky) follows your latitude by default; you can force
+either hemisphere in the same sheet.
+
+### Platform setup for GPS
+
+- **Android** — `ACCESS_COARSE_LOCATION` is declared in `AndroidManifest.xml`. If you regenerated
+  the manifest with `flutter create`, make sure that line is still there.
+- **iOS** — add this to `ios/Runner/Info.plist`:
+  ```xml
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>MoonGazer uses your approximate location to calculate moonrise and moonset times.</string>
+  ```
+
 ## 🎯 Accuracy
 
 Every calculation is validated against an independent ephemeris
@@ -87,6 +110,7 @@ Every calculation is validated against an independent ephemeris
 | New / quarter / full moon times | within ~1 minute (2000–2100) |
 | Solar eclipses (2000–2100) | 226 / 226 found, all types correct, time within ~3 min |
 | Lunar eclipses (2000–2100) | 228 / 228 found, time within ~3 min; 2 knife-edge type calls differ |
+| Moonrise / moonset | median 3 s, worst 35 s (919 events, 12 locations, 55°S–69°N) |
 | Apogee time | within ~2 minutes |
 | Perigee time | within ~30 minutes (rms ~7 min) — display as a date only |
 
@@ -106,6 +130,8 @@ lib/
 │   │   ├── moon_calculator.dart     — phase, illumination, events (Ch. 47–49)
 │   │   ├── sun_calculator.dart      — Sun distance (Ch. 25)
 │   │   ├── periapsis_calculator.dart — perigee/apogee (Ch. 50)
+│   │   ├── lunar_ephemeris.dart     — Moon position (Ch. 47) for rise/set
+│   │   ├── rise_set_calculator.dart — moonrise / moonset
 │   │   └── eclipse_calculator.dart  — eclipse prediction (Ch. 54)
 │   ├── models/
 │   │   └── moon_state.dart          — all computed data for one tick
@@ -144,9 +170,9 @@ All astronomy calculations use **Jean Meeus, "Astronomical Algorithms" 2nd ed.**
 
 ## 🗺 Roadmap (Phase 2+)
 
-- [ ] Moonrise / moonset times (location-aware)
+- [x] Moonrise / moonset times (location-aware)
+- [ ] Push notifications (Phase 5b)
 - [ ] Monthly phase calendar
-- [ ] Push notifications (full moon, eclipses)
 - [ ] Home screen widget
 - [ ] Planet positions overlay
 - [ ] Dark sky / red-light mode

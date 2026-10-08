@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../core/models/geo_location.dart';
 import '../../core/models/moon_state.dart';
 import '../../core/astronomy/astro_math.dart';
 import '../../core/astronomy/moon_calculator.dart';
 import '../../core/astronomy/eclipse_calculator.dart';
+import '../../services/time_zone_service.dart';
 import '../theme/app_theme.dart';
 
 // ── Shared formatters ────────────────────────────────────────────────────────
@@ -114,6 +116,95 @@ class MoonStatusCard extends StatelessWidget {
         _Row('Age:', '$age days'),
         _Row('Distance:', AstroMath.formatKm(state.moonDistanceKm)),
         _Row('Sun distance:', AstroMath.formatKm(state.sunDistanceKm)),
+      ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Moonrise / moonset (needs a location)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+class MoonTimesCard extends StatelessWidget {
+  final MoonState state;
+  final VoidCallback onEditLocation;
+
+  const MoonTimesCard({
+    super.key,
+    required this.state,
+    required this.onEditLocation,
+  });
+
+  /// "Today 17:42 PKT", "Tomorrow 05:15 PKT", or "12 Oct 05:15 PKT", in the
+  /// location's own time zone.
+  String _fmtEvent(DateTime? utcEvent) {
+    if (utcEvent == null) return 'None within 3 days';
+    final tzName = state.location?.timeZoneName;
+    final ev = TimeZoneService.toZone(utcEvent, tzName);
+    final now = TimeZoneService.toZone(state.displayTime.toUtc(), tzName);
+    final days = DateTime.utc(ev.year, ev.month, ev.day)
+        .difference(DateTime.utc(now.year, now.month, now.day))
+        .inDays;
+    final day = days == 0
+        ? 'Today'
+        : days == 1
+            ? 'Tomorrow'
+            : _dateFmt.format(ev);
+    return '$day ${_timeFmt.format(ev)} ${ev.timeZoneName}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loc = state.location;
+
+    if (loc == null) {
+      return _InfoCard(
+        title: '🌅  Moonrise & Moonset',
+        rows: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              'Set your location to see when the Moon rises and sets.',
+              style: AppTextStyles.label(size: 12),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: onEditLocation,
+              icon: const Icon(Icons.location_on_outlined, size: 18),
+              label: Text('Set location',
+                  style: AppTextStyles.value(size: 12)),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: AppColors.accentDim),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    final source = loc.source == LocationSource.gps
+        ? loc.coordinateLabel
+        : loc.name;
+    return _InfoCard(
+      title: '🌅  Moonrise & Moonset',
+      rows: [
+        _Row('Moonrise:', _fmtEvent(state.nextMoonrise)),
+        _Row('Moonset:', _fmtEvent(state.nextMoonset)),
+        _Row('Location:', source),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onEditLocation,
+            icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+            label: Text('Change location',
+                style: AppTextStyles.label(size: 12)
+                    .copyWith(color: AppColors.accentDim)),
+          ),
+        ),
       ],
     );
   }
