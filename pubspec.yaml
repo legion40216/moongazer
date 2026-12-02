@@ -23,4 +23,4 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/audio/mngazer.wav
+    - assets/audio/MNGAZER.WAV
