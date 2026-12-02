@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/astronomy/moon_calculator.dart';
 import '../../core/models/hemisphere.dart';
+import '../../core/models/moon_state.dart';
 import '../../providers/providers.dart';
 import '../../services/audio_service.dart';
 import '../theme/app_theme.dart';
@@ -112,7 +114,7 @@ class MainScreen extends ConsumerWidget {
 // ── Hero: moon canvas + hemisphere badge ───────────────────────────────────────
 
 class _HeroSection extends StatelessWidget {
-  final dynamic state; // MoonState
+  final MoonState state;
 
   const _HeroSection({required this.state});
 
