@@ -78,7 +78,7 @@ class AppTheme {
           bodyColor: AppColors.textPrimary,
           displayColor: AppColors.textPrimary,
         ),
-        cardTheme: const CardTheme(
+        cardTheme: const CardThemeData(
           color: AppColors.card,
           margin: EdgeInsets.zero,
         ),

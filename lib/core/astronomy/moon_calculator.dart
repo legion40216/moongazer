@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'astro_math.dart';
 import 'julian_date.dart';
 
