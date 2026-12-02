@@ -9,7 +9,7 @@ Built mobile-first for iOS and Android, with cross-platform desktop support.
 ## ✨ Features
 
 - **Animated star field** — 1,000 twinkling stars as live background
-- **Real moon phase renderer** — hemisphere-aware terminator, craters, glow
+- **Real moon phase renderer** — real lunar photo with a hemisphere-aware phase terminator and glow
 - **Live astronomy data** — all calculated from Jean Meeus algorithms (no fake data)
   - Moon phase, illumination %, age in days
   - Moon distance & Sun distance (km)
@@ -146,7 +146,7 @@ lib/
     ├── screens/main_screen.dart     — main scrollable screen
     └── widgets/
         ├── star_field_widget.dart   — 1000-star animated canvas
-        ├── moon_canvas_widget.dart  — phase renderer with craters
+        ├── moon_canvas_widget.dart  — lunar photo + phase shadow renderer
         └── info_cards.dart          — all data cards + bottom controls
 ```
 
