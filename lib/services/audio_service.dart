@@ -1,6 +1,6 @@
 import 'package:just_audio/just_audio.dart';
 
-/// Manages playback of mngazer.wav (the Neil Armstrong "one small step" quote).
+/// Manages playback of MNGAZER.WAV (the Neil Armstrong "one small step" quote).
 ///
 /// • Plays automatically once on first launch.
 /// • Can be toggled on/off by the user in settings.
@@ -18,7 +18,7 @@ class AudioService {
     if (_initialized) return;
     try {
       _player = AudioPlayer();
-      await _player!.setAsset('assets/audio/mngazer.wav');
+      await _player!.setAsset('assets/audio/MNGAZER.WAV');
       _initialized = true;
     } catch (e) {
       // Audio is optional – silently continue if unavailable
