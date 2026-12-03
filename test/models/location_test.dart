@@ -3,7 +3,7 @@ import 'package:moongazer/core/data/cities.dart';
 import 'package:moongazer/core/models/geo_location.dart';
 import 'package:moongazer/core/models/hemisphere.dart';
 import 'package:moongazer/services/time_zone_service.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 void main() {

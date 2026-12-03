@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:timezone/data/latest.dart' as tzdata;
+// latest_all (not latest): the default database drops zone names that are now
+// links in current IANA data, e.g. Europe/Amsterdam → Europe/Brussels.
+import 'package:timezone/data/latest_all.dart' as tzdata;
 
 import 'app.dart';
 import 'services/audio_service.dart';

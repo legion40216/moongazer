@@ -50,12 +50,16 @@ class ReminderPrefsNotifier extends StateNotifier<ReminderPrefs> {
   }
 
   Future<void> _save() async {
+    // Snapshot before the first await: the notifier may be disposed while
+    // SharedPreferences is still opening, and reading `state` after dispose
+    // throws. This also saves exactly the values that triggered the save.
+    final s = state;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_kFull, state.fullMoon);
-    await prefs.setBool(_kNew, state.newMoon);
-    await prefs.setBool(_kSolar, state.solarEclipse);
-    await prefs.setBool(_kLunar, state.lunarEclipse);
-    await prefs.setString(_kLead, state.lead.name);
+    await prefs.setBool(_kFull, s.fullMoon);
+    await prefs.setBool(_kNew, s.newMoon);
+    await prefs.setBool(_kSolar, s.solarEclipse);
+    await prefs.setBool(_kLunar, s.lunarEclipse);
+    await prefs.setString(_kLead, s.lead.name);
   }
 
   void setFullMoon(bool v) {
