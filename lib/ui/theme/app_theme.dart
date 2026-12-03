@@ -70,7 +70,6 @@ class AppTheme {
           primary: AppColors.accent,
           secondary: AppColors.accentDim,
           surface: AppColors.surface,
-          background: AppColors.background,
         ),
         textTheme: GoogleFonts.spaceMonoTextTheme(
           ThemeData.dark().textTheme,

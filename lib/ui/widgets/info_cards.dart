@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../core/models/geo_location.dart';
 import '../../core/models/moon_state.dart';
+import '../../core/notifications/reminder_models.dart';
 import '../../core/astronomy/astro_math.dart';
 import '../../core/astronomy/moon_calculator.dart';
 import '../../core/astronomy/eclipse_calculator.dart';
@@ -279,6 +280,38 @@ class EclipseCard extends StatelessWidget {
       rows: [
         _Row('Next solar eclipse:', describe(solar)),
         _Row('Next lunar eclipse:', describe(lunar)),
+      ],
+    );
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Reminders summary
+// ═══════════════════════════════════════════════════════════════════════════════
+
+class RemindersCard extends StatelessWidget {
+  final ReminderPrefs prefs;
+  final VoidCallback onManage;
+
+  const RemindersCard({super.key, required this.prefs, required this.onManage});
+
+  @override
+  Widget build(BuildContext context) {
+    return _InfoCard(
+      title: '🔔  Reminders',
+      rows: [
+        _Row('Status:', prefs.summary),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onManage,
+            icon: const Icon(Icons.notifications_outlined, size: 18),
+            label: Text(prefs.anyEnabled ? 'Manage reminders' : 'Set up reminders',
+                style: AppTextStyles.label(size: 12)
+                    .copyWith(color: AppColors.accentDim)),
+          ),
+        ),
       ],
     );
   }

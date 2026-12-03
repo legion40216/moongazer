@@ -107,7 +107,7 @@ class _MoonGlowPainter extends CustomPainter {
       center,
       r * 1.35,
       Paint()
-        ..color = AppColors.moonGlow.withOpacity(glowAlpha)
+        ..color = AppColors.moonGlow.withValues(alpha: glowAlpha)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 28),
     );
   }
@@ -144,7 +144,7 @@ class _MoonShadowPainter extends CustomPainter {
       center,
       r,
       Paint()
-        ..color = Colors.white.withOpacity(0.12)
+        ..color = Colors.white.withValues(alpha: 0.12)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.2,
     );

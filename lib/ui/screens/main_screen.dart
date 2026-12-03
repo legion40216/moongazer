@@ -12,6 +12,8 @@ import '../widgets/star_field_widget.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/location_sheet.dart';
+import '../widgets/reminders_sheet.dart';
+import '../../providers/reminder_providers.dart';
 
 final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
 final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
@@ -70,6 +72,10 @@ class MainScreen extends ConsumerWidget {
                         LunarEventsCard(state: state),
                         PeriapsisCard(state: state),
                         EclipseCard(state: state),
+                        RemindersCard(
+                          prefs: ref.watch(reminderPrefsProvider),
+                          onManage: () => showRemindersSheet(context),
+                        ),
 
                         const SizedBox(height: 80), // space above bottom bar
                       ],
@@ -147,7 +153,7 @@ class _HeroSection extends StatelessWidget {
               padding:
                   const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: AppColors.surface.withOpacity(0.75),
+                color: AppColors.surface.withValues(alpha: 0.75),
                 border: Border.all(color: AppColors.cardBorder),
                 borderRadius: BorderRadius.circular(3),
               ),
@@ -174,7 +180,7 @@ class _HemisphereBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: AppColors.accentFaint,
-        border: Border.all(color: AppColors.accent.withOpacity(0.5)),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(3),
       ),
       child: Text(

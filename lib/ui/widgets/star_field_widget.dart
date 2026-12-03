@@ -107,7 +107,7 @@ class _StarFieldPainter extends CustomPainter {
       final radius = star.baseSize * (0.7 + twinkle * 0.3);
 
       final paint = Paint()
-        ..color = star.color.withOpacity(alpha)
+        ..color = star.color.withValues(alpha: alpha)
         ..style = PaintingStyle.fill;
 
       canvas.drawCircle(
