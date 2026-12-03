@@ -323,51 +323,65 @@ class RemindersCard extends StatelessWidget {
 
 class BottomControls extends StatelessWidget {
   final bool isSkipping;
+  final bool isPinned;
   final bool isNorthern;
   final bool soundOn;
   final VoidCallback onToggleSkip;
+  final VoidCallback onPickDate;
   final VoidCallback onToggleHemisphere;
   final VoidCallback onToggleSound;
 
   const BottomControls({
     super.key,
     required this.isSkipping,
+    required this.isPinned,
     required this.isNorthern,
     required this.soundOn,
     required this.onToggleSkip,
+    required this.onPickDate,
     required this.onToggleHemisphere,
     required this.onToggleSound,
   });
 
+  // Equal-width slots so four buttons fit on a narrow phone; the label
+  // shrinks instead of overflowing.
+  static Widget _slot(Widget child) =>
+      Expanded(child: Center(child: child));
+
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
       decoration: const BoxDecoration(
         color: AppColors.card,
         border: Border(top: BorderSide(color: AppColors.cardBorder)),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
-          _CtrlButton(
+          _slot(_CtrlButton(
             label: isSkipping ? 'Normal Time' : 'Skip Time',
             icon: isSkipping ? Icons.access_time : Icons.fast_forward,
             active: isSkipping,
             onTap: onToggleSkip,
-          ),
-          _CtrlButton(
+          )),
+          _slot(_CtrlButton(
+            label: isPinned ? 'Date set' : 'Pick Date',
+            icon: Icons.calendar_month,
+            active: isPinned,
+            onTap: onPickDate,
+          )),
+          _slot(_CtrlButton(
             label: isNorthern ? 'S. Hemisphere' : 'N. Hemisphere',
             icon: Icons.public,
             active: false,
             onTap: onToggleHemisphere,
-          ),
-          _CtrlButton(
+          )),
+          _slot(_CtrlButton(
             label: soundOn ? 'Sound On' : 'Sound Off',
             icon: soundOn ? Icons.volume_up : Icons.volume_off,
             active: soundOn,
             onTap: onToggleSound,
-          ),
+          )),
         ],
       ),
     );
@@ -393,7 +407,7 @@ class _CtrlButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
         decoration: BoxDecoration(
           border: Border.all(
               color: active ? AppColors.accent : AppColors.cardBorder),
@@ -404,8 +418,12 @@ class _CtrlButton extends StatelessWidget {
           children: [
             Icon(icon, color: color, size: 18),
             const SizedBox(height: 3),
-            Text(label,
-                style: AppTextStyles.label(size: 9).copyWith(color: color)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(label,
+                  maxLines: 1,
+                  style: AppTextStyles.label(size: 9).copyWith(color: color)),
+            ),
           ],
         ),
       ),

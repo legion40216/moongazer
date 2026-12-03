@@ -18,7 +18,8 @@ Built mobile-first for iOS and Android, with cross-platform desktop support.
   - Next solar & lunar eclipse with type (Total / Partial / Annular / Hybrid / Non-central / Penumbral) and a countdown
 - **Moonrise & moonset** for your location (GPS or a bundled list of ~70 cities), shown in that city's own time zone
 - **Reminders** — optional notifications for full moon, new moon, and solar/lunar eclipses (on-device, opt-in)
-- **Skip Time mode** — accelerated simulation (1 hour/sec) to watch the moon cycle
+- **Pick Date** — show the Moon on any date and time from 1900 to 2100 (your phone's local time). Phase, moonrise/moonset, lunar events and eclipses all follow the chosen moment; **Back to now** returns to live. The chosen date is never saved, so the app always starts live
+- **Skip Time mode** — accelerated simulation (1 hour/sec) to watch the moon cycle, also from a picked date
 - **Hemisphere toggle** — Northern / Southern (mirrors moon orientation)
 - **Neil Armstrong audio** — "one small step…" plays on launch (NASA public domain)
 - **Fully offline** — all calculations run on-device
@@ -73,6 +74,17 @@ Tests validate against known NASA-confirmed astronomical events:
 - First quarter Mar 17 2024 04:11 UTC ✓
 - Perihelion (Sun closest) in January ✓
 - Moon distance bounds 356,000–406,700 km ✓
+
+**Historical accuracy (1900–2100).** `test/astronomy/historical_reference_test.dart`
+checks moon/sun values, lunations, perigee/apogee, eclipses and moonrise/moonset
+against an independent ephemeris ([Astronomy Engine](https://github.com/cosinekitty/astronomy)).
+The expected values are in `test/fixtures/reference_dates.json`, produced by
+`tool/gen_reference_fixtures.py` (`pip install astronomy-engine`, then
+`python3 tool/gen_reference_fixtures.py`). Times are within a few minutes
+across the whole range; the main limit is the app's fixed TT−UT correction.
+
+Other test folders: `test/clock/` (simulation clock), `test/providers/`
+(picked date → MoonState, cache invalidation) and `test/ui/` (date-picker widget flow).
 
 ---
 
@@ -226,7 +238,7 @@ All astronomy calculations use **Jean Meeus, "Astronomical Algorithms" 2nd ed.**
 - [ ] Home screen widget
 - [ ] Planet positions overlay
 - [ ] Dark sky / red-light mode
-- [ ] Date picker (jump to any historical/future date)
+- [x] Date picker (jump to any date 1900–2100)
 - [ ] Apple Watch / Wear OS companion
 
 ---

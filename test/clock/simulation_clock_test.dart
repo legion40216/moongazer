@@ -1,0 +1,157 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:moongazer/core/clock/simulation_clock.dart';
+
+void main() {
+  late DateTime fakeNow;
+
+  setUp(() {
+    fakeNow = DateTime(2026, 12, 3, 10, 30); // local
+  });
+
+  SimulationClockNotifier makeClock() {
+    final c = SimulationClockNotifier(now: () => fakeNow);
+    addTearDown(c.dispose);
+    return c;
+  }
+
+  group('Live mode', () {
+    test('starts live at the injected real time, with the timer running', () {
+      final c = makeClock();
+      expect(c.state.mode, ClockMode.live);
+      expect(c.state.displayTime, fakeNow);
+      expect(c.state.jumpCount, 0);
+      expect(c.isTimerRunning, isTrue);
+    });
+
+    test('a tick follows the real clock', () {
+      final c = makeClock();
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime, fakeNow);
+      expect(c.state.mode, ClockMode.live);
+    });
+  });
+
+  group('jumpTo (pinned)', () {
+    test('shows exactly the chosen time and stops the timer', () {
+      final c = makeClock();
+      final target = DateTime(2024, 4, 8, 18, 17);
+      c.jumpTo(target);
+      expect(c.state.mode, ClockMode.pinned);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.displayTime, target);
+      expect(c.state.jumpCount, 1);
+      expect(c.isTimerRunning, isFalse,
+          reason: 'a pinned time never moves, so no timer should run');
+    });
+
+    test('a pinned time does not move when the real clock does', () {
+      final c = makeClock();
+      final target = DateTime(2024, 4, 8, 18, 17);
+      c.jumpTo(target);
+      fakeNow = fakeNow.add(const Duration(days: 3));
+      c.tick();
+      expect(c.state.displayTime, target);
+    });
+
+    test('every jump bumps the jump count', () {
+      final c = makeClock();
+      c.jumpTo(DateTime(2030, 1, 1));
+      c.jumpTo(DateTime(1999, 12, 31));
+      expect(c.state.jumpCount, 2);
+    });
+
+    test('times before 1900 are clamped to the start of the range', () {
+      final c = makeClock();
+      c.jumpTo(DateTime.utc(1800, 1, 1));
+      expect(c.state.displayTime.isAtSameMomentAs(ClockRange.first), isTrue);
+    });
+
+    test('times after 2100 are clamped to the end of the range', () {
+      final c = makeClock();
+      c.jumpTo(DateTime.utc(2200, 6, 1));
+      expect(c.state.displayTime.isAtSameMomentAs(ClockRange.last), isTrue);
+    });
+
+    test('both ends of the range are accepted as they are', () {
+      final c = makeClock();
+      final early = DateTime.utc(1900, 1, 2);
+      final late = DateTime.utc(2100, 12, 30);
+      c.jumpTo(early);
+      expect(c.state.displayTime.isAtSameMomentAs(early), isTrue);
+      c.jumpTo(late);
+      expect(c.state.displayTime.isAtSameMomentAs(late), isTrue);
+    });
+  });
+
+  group('returnToLive', () {
+    test('goes back to the real time and restarts the timer', () {
+      final c = makeClock();
+      c.jumpTo(DateTime(2024, 4, 8, 18, 17));
+      fakeNow = fakeNow.add(const Duration(hours: 2));
+      c.returnToLive();
+      expect(c.state.mode, ClockMode.live);
+      expect(c.state.displayTime, fakeNow);
+      expect(c.state.jumpCount, 2, reason: 'pin (1) + return (2)');
+      expect(c.isTimerRunning, isTrue);
+    });
+
+    test('does nothing when already live', () {
+      final c = makeClock();
+      final before = c.state;
+      c.returnToLive();
+      expect(identical(c.state, before), isTrue);
+      expect(c.state.jumpCount, 0);
+    });
+  });
+
+  group('Skip Time', () {
+    test('from live, starts at the real time and runs 3600x', () {
+      final c = makeClock();
+      final start = fakeNow;
+      c.toggleSkip();
+      expect(c.state.mode, ClockMode.skip);
+      expect(c.state.displayTime, start);
+      expect(c.state.jumpCount, 0, reason: 'continuous, not a jump');
+
+      fakeNow = fakeNow.add(const Duration(seconds: 10));
+      c.tick();
+      expect(c.state.displayTime, start.add(const Duration(hours: 10)));
+    });
+
+    test('from a pinned date, fast-forwards from that date', () {
+      final c = makeClock();
+      final pinned = DateTime(2024, 4, 8, 12);
+      c.jumpTo(pinned);
+      c.toggleSkip();
+      expect(c.state.mode, ClockMode.skip);
+      expect(c.state.displayTime, pinned);
+      expect(c.state.jumpCount, 1, reason: 'continuous, not a jump');
+      expect(c.isTimerRunning, isTrue);
+
+      fakeNow = fakeNow.add(const Duration(seconds: 10));
+      c.tick();
+      expect(c.state.displayTime, pinned.add(const Duration(hours: 10)));
+    });
+
+    test('toggling off returns to the real time as a jump', () {
+      final c = makeClock();
+      c.toggleSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 30));
+      c.tick();
+      c.toggleSkip();
+      expect(c.state.mode, ClockMode.live);
+      expect(c.state.displayTime, fakeNow);
+      expect(c.state.jumpCount, 1);
+    });
+
+    test('cannot run past the end of the supported range', () {
+      final c = makeClock();
+      c.jumpTo(DateTime(2100, 12, 31, 12));
+      c.toggleSkip();
+      fakeNow = fakeNow.add(const Duration(hours: 1)); // 3600 simulated hours
+      c.tick();
+      expect(c.state.displayTime.isAtSameMomentAs(ClockRange.last), isTrue);
+    });
+  });
+}

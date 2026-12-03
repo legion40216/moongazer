@@ -183,22 +183,23 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
   EclipseEvent? _cachedSolarEclipse;
   EclipseEvent? _cachedLunarEclipse;
   DateTime? _lastEclipseCalc;
+  bool _eclipseRefreshQueued = false;
 
   // Moonrise/moonset cache (a few ms to compute, so don't redo it every tick)
   MoonRiseSet? _riseSet;
   GeoLocation? _riseSetLocation;
   DateTime? _riseSetCalcTime;
 
-  MoonStateNotifier(this._ref)
-      : super(_buildState(
-          DateTime.now(),
-          isNorthern: true,
-          isSkipping: false,
-          solar: null,
-          lunar: null,
-          location: null,
-          riseSet: null,
-        )) {
+  /// The clock's jump count the last time we looked. When the clock reports a
+  /// different one, the user jumped (picked a date, or left Skip/Pinned): every
+  /// time-dependent cache is thrown away rather than trusting "time moved far
+  /// enough" thresholds, so results for the old date are never shown.
+  int _seenJumpCount;
+
+  MoonStateNotifier(Ref ref)
+      : _ref = ref,
+        _seenJumpCount = ref.read(simulationClockProvider).jumpCount,
+        super(_initialState(ref)) {
     _ref.listen(simulationClockProvider, (_, clock) {
       _update(clock);
     });
@@ -209,7 +210,20 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
       _update(_ref.read(simulationClockProvider));
     });
     // Compute initial eclipses after first frame
-    Future.microtask(_refreshEclipses);
+    _scheduleEclipseRefresh();
+  }
+
+  static MoonState _initialState(Ref ref) {
+    final clock = ref.read(simulationClockProvider);
+    return _buildState(
+      clock.displayTime,
+      isNorthern: true,
+      clockMode: clock.mode,
+      solar: null,
+      lunar: null,
+      location: null,
+      riseSet: null,
+    );
   }
 
   void _update(ClockState clock) {
@@ -217,8 +231,13 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
     final location = _ref.read(locationProvider).location;
     final dt = clock.displayTime;
 
-    // Refresh the eclipse cache if time has jumped, or a cached eclipse has
-    // already passed (possible in Skip Time mode)
+    if (clock.jumpCount != _seenJumpCount) {
+      _seenJumpCount = clock.jumpCount;
+      _discardTimeCaches();
+    }
+
+    // Refresh the eclipse cache if it is empty, time has moved a lot, or a
+    // cached eclipse has already passed (possible in Skip Time mode)
     final solarPassed =
         _cachedSolarEclipse != null && _cachedSolarEclipse!.date.isBefore(dt);
     final lunarPassed =
@@ -227,18 +246,30 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
         dt.difference(_lastEclipseCalc!).abs().inHours > 24 ||
         solarPassed ||
         lunarPassed) {
-      Future.microtask(_refreshEclipses);
+      _scheduleEclipseRefresh();
     }
 
     state = _buildState(
       dt,
       isNorthern: resolveNorthern(settings.hemisphereMode, location),
-      isSkipping: clock.isSkipping,
+      clockMode: clock.mode,
       solar: _cachedSolarEclipse,
       lunar: _cachedLunarEclipse,
       location: location,
       riseSet: _riseSetFor(dt, location),
     );
+  }
+
+  /// Forget everything computed for the previous moment in time. Eclipses go
+  /// back to null (the UI shows "Calculating…") until the new search finishes;
+  /// moonrise/moonset are recomputed immediately by [_riseSetFor].
+  void _discardTimeCaches() {
+    _cachedSolarEclipse = null;
+    _cachedLunarEclipse = null;
+    _lastEclipseCalc = null;
+    _riseSet = null;
+    _riseSetLocation = null;
+    _riseSetCalcTime = null;
   }
 
   MoonRiseSet? _riseSetFor(DateTime dt, GeoLocation? location) {
@@ -265,22 +296,34 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
     return _riseSet;
   }
 
-  Future<void> _refreshEclipses() async {
+  /// Run the eclipse search on the next microtask (once, however many callers
+  /// ask), so the UI can paint "Calculating…" first.
+  void _scheduleEclipseRefresh() {
+    if (_eclipseRefreshQueued) return;
+    _eclipseRefreshQueued = true;
+    Future.microtask(() {
+      _eclipseRefreshQueued = false;
+      _refreshEclipses();
+    });
+  }
+
+  void _refreshEclipses() {
+    if (!mounted) return;
+    // Read the clock now, not when this was scheduled: if the user jumped
+    // again in between, we compute for where they are, never for where they were.
     final dt = _ref.read(simulationClockProvider).displayTime;
     _cachedSolarEclipse = EclipseCalculator.nextSolarEclipse(dt);
     _cachedLunarEclipse = EclipseCalculator.nextLunarEclipse(dt);
     _lastEclipseCalc = dt;
 
     // Trigger a state rebuild with fresh eclipse data
-    if (mounted) {
-      _update(_ref.read(simulationClockProvider));
-    }
+    _update(_ref.read(simulationClockProvider));
   }
 
   static MoonState _buildState(
     DateTime dt, {
     required bool isNorthern,
-    required bool isSkipping,
+    required ClockMode clockMode,
     required EclipseEvent? solar,
     required EclipseEvent? lunar,
     required GeoLocation? location,
@@ -313,7 +356,7 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
       nextMoonrise: riseSet?.nextRise,
       nextMoonset: riseSet?.nextSet,
       isNorthernHemisphere: isNorthern,
-      isSkippingTime: isSkipping,
+      clockMode: clockMode,
     );
   }
 }

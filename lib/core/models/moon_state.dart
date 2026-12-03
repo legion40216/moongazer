@@ -1,5 +1,6 @@
 import '../astronomy/moon_calculator.dart';
 import '../astronomy/eclipse_calculator.dart';
+import '../clock/simulation_clock.dart';
 import 'geo_location.dart';
 
 /// All astronomical data computed for a single point in time.
@@ -41,7 +42,12 @@ class MoonState {
 
   // ─── App settings (carried here for convenience) ──────────────────────────
   final bool isNorthernHemisphere;
-  final bool isSkippingTime;
+  final ClockMode clockMode;
+
+  bool get isSkippingTime => clockMode == ClockMode.skip;
+
+  /// True while showing a user-picked date instead of the real time.
+  bool get isPinned => clockMode == ClockMode.pinned;
 
   const MoonState({
     required this.displayTime,
@@ -65,7 +71,7 @@ class MoonState {
     this.nextMoonrise,
     this.nextMoonset,
     required this.isNorthernHemisphere,
-    required this.isSkippingTime,
+    required this.clockMode,
   });
 
   MoonState copyWith({
@@ -90,7 +96,7 @@ class MoonState {
     DateTime? nextMoonrise,
     DateTime? nextMoonset,
     bool? isNorthernHemisphere,
-    bool? isSkippingTime,
+    ClockMode? clockMode,
   }) =>
       MoonState(
         displayTime: displayTime ?? this.displayTime,
@@ -115,6 +121,6 @@ class MoonState {
         nextMoonset: nextMoonset ?? this.nextMoonset,
         isNorthernHemisphere:
             isNorthernHemisphere ?? this.isNorthernHemisphere,
-        isSkippingTime: isSkippingTime ?? this.isSkippingTime,
+        clockMode: clockMode ?? this.clockMode,
       );
 }

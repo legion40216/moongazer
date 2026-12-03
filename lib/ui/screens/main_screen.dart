@@ -10,6 +10,7 @@ import '../../services/audio_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/star_field_widget.dart';
 import '../widgets/moon_canvas_widget.dart';
+import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/reminders_sheet.dart';
@@ -59,6 +60,10 @@ class MainScreen extends ConsumerWidget {
                           localTime: state.displayTime,
                           utcTime: state.utcTime,
                           isSkipping: state.isSkippingTime,
+                          isPinned: state.isPinned,
+                          onBackToNow: () => ref
+                              .read(simulationClockProvider.notifier)
+                              .returnToLive(),
                         ),
 
                         const SizedBox(height: 4),
@@ -86,10 +91,12 @@ class MainScreen extends ConsumerWidget {
                 // ── Sticky bottom controls ───────────────────────────────
                 BottomControls(
                   isSkipping: clock.isSkipping,
+                  isPinned: clock.isPinned,
                   isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
                   onToggleSkip: () =>
                       ref.read(simulationClockProvider.notifier).toggleSkip(),
+                  onPickDate: () => pickMoonDateTime(context, ref),
                   // A quick tap picks the opposite hemisphere explicitly;
                   // "Auto" can be restored from the location sheet.
                   onToggleHemisphere: () => ref
@@ -198,11 +205,15 @@ class _TimeCard extends StatelessWidget {
   final DateTime localTime;
   final DateTime utcTime;
   final bool isSkipping;
+  final bool isPinned;
+  final VoidCallback onBackToNow;
 
   const _TimeCard({
     required this.localTime,
     required this.utcTime,
     required this.isSkipping,
+    required this.isPinned,
+    required this.onBackToNow,
   });
 
   @override
@@ -220,20 +231,11 @@ class _TimeCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text('Local time:', style: AppTextStyles.label()),
+              Text(isPinned ? 'Selected time (local):' : 'Local time:',
+                  style: AppTextStyles.label()),
               const Spacer(),
-              if (isSkipping)
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentFaint,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                  child: Text('⏩ SKIP',
-                      style: AppTextStyles.label(size: 9)
-                          .copyWith(color: AppColors.accent)),
-                ),
+              if (isSkipping) const _ModeBadge('⏩ SKIP'),
+              if (isPinned) const _ModeBadge('📅 PINNED'),
             ],
           ),
           const SizedBox(height: 2),
@@ -247,8 +249,38 @@ class _TimeCard extends StatelessWidget {
             '${_utcFmt.format(utcTime)} UTC',
             style: AppTextStyles.value(),
           ),
+          if (isPinned)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onBackToNow,
+                icon: const Icon(Icons.history, size: 18),
+                label: Text('Back to now',
+                    style: AppTextStyles.label(size: 12)
+                        .copyWith(color: AppColors.accentDim)),
+              ),
+            ),
         ],
       ),
+    );
+  }
+}
+
+class _ModeBadge extends StatelessWidget {
+  final String text;
+  const _ModeBadge(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.accentFaint,
+        borderRadius: BorderRadius.circular(2),
+      ),
+      child: Text(text,
+          style: AppTextStyles.label(size: 9)
+              .copyWith(color: AppColors.accent)),
     );
   }
 }
