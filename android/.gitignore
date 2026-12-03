@@ -1,0 +1,15 @@
+.gradle/
+.cxx/
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Build outputs
+build/
+
+# Signing credentials
+key.properties
+*.jks
+*.keystore
+GeneratedPluginRegistrant.java
