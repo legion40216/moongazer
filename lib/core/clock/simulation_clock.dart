@@ -137,7 +137,7 @@ class ClockState {
         final simMs = (realElapsed.inMilliseconds * skipFactor).round();
         final simTime = ClockRange.clamp(_refSim.add(Duration(milliseconds: simMs)));
         return ClockState._(
-          mode: ClockMode.skip,
+          mode: mode,
           displayTime: simTime,
           jumpCount: jumpCount,
           refReal: _refReal,
@@ -171,7 +171,7 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     // A pinned time never moves, so there is nothing to tick (saves battery).
     if (state.mode == ClockMode.pinned) return;
     // Fast ticks in skip mode (smooth animation), slower in live mode.
-    final interval = state.mode == ClockMode.skip
+    final interval = state.isSkipping
         ? const Duration(milliseconds: 200)
         : const Duration(seconds: 1);
     _timer = Timer.periodic(interval, (_) => tick());
@@ -183,8 +183,8 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     state = state.tick(_now());
   }
 
-  /// Skip Time on/off. Starting from a pinned date fast-forwards from that
-  /// date; stopping always returns to the real time.
+  /// Toggle time acceleration. When a custom date is active, stopping
+  /// acceleration freezes at the current simulated moment instead of clearing it.
   void toggleSkip() {
     if (state.isSkipping) {
       state = state.isPinned ? state.pauseSkip() : state.backToLive(_now());
