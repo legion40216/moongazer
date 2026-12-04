@@ -44,10 +44,10 @@ class MoonState {
   final bool isNorthernHemisphere;
   final ClockMode clockMode;
 
-  bool get isSkippingTime => clockMode == ClockMode.skip;
+  bool get isSkippingTime => clockMode == ClockMode.skip || clockMode == ClockMode.skipPinned;
 
   /// True while showing a user-picked date instead of the real time.
-  bool get isPinned => clockMode == ClockMode.pinned;
+  bool get isPinned => clockMode == ClockMode.pinned || clockMode == ClockMode.skipPinned;
 
   const MoonState({
     required this.displayTime,
