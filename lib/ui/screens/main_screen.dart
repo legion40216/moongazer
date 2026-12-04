@@ -249,17 +249,35 @@ class _TimeCard extends StatelessWidget {
             '${_utcFmt.format(utcTime)} UTC',
             style: AppTextStyles.value(),
           ),
-          if (isPinned)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
+          if (isPinned) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
                 onPressed: onBackToNow,
-                icon: const Icon(Icons.history, size: 18),
-                label: Text('Back to now',
-                    style: AppTextStyles.label(size: 12)
-                        .copyWith(color: AppColors.accentDim)),
+                icon: const Icon(Icons.schedule_rounded, size: 20),
+                label: Text(
+                  'RETURN TO LIVE TIME',
+                  style: AppTextStyles.value(size: 12).copyWith(
+                    color: AppColors.background,
+                    letterSpacing: 0.4,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.accent,
+                  foregroundColor: AppColors.background,
+                  minimumSize: const Size.fromHeight(48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
               ),
             ),
+          ],
         ],
       ),
     );
