@@ -30,7 +30,7 @@ void main() {
   }
 
   testWidgets(
-      'pick a date and time -> PINNED shows that moment; Back to now returns',
+      'pick a date and time -> PINNED shows that moment; RETURN TO LIVE TIME returns',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1200, 2600);
@@ -43,7 +43,7 @@ void main() {
 
     // Live: no badge, the real time is shown.
     expect(find.text('📅 PINNED'), findsNothing);
-    expect(find.text('Back to now'), findsNothing);
+    expect(find.text('RETURN TO LIVE TIME'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Pick Date'), findsOneWidget);
 
@@ -64,13 +64,13 @@ void main() {
     expect(find.text('10:30:00  15 Dec 2026'), findsOneWidget);
     expect(find.text('Selected time (local):'), findsOneWidget);
     expect(find.text('Date set'), findsOneWidget);
-    expect(find.text('Back to now'), findsOneWidget);
+    expect(find.text('RETURN TO LIVE TIME'), findsOneWidget);
 
-    // Back to now: live again, badge gone.
-    await tester.tap(find.text('Back to now'));
+    // RETURN TO LIVE TIME: live again, badge gone.
+    await tester.tap(find.text('RETURN TO LIVE TIME'));
     await tester.pump();
     expect(find.text('📅 PINNED'), findsNothing);
-    expect(find.text('Back to now'), findsNothing);
+    expect(find.text('RETURN TO LIVE TIME'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Pick Date'), findsOneWidget);
 
