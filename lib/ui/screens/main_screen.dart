@@ -216,50 +216,119 @@ class _TimeCard extends StatelessWidget {
     required this.onBackToNow,
   });
 
+  static const _selectedDateColor = Color(0xFFFFC46B);
+
   @override
   Widget build(BuildContext context) {
+    final borderColor =
+        isPinned ? _selectedDateColor.withValues(alpha: 0.8) : AppColors.cardBorder;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.cardBorder),
-        borderRadius: BorderRadius.circular(4),
+        color: isPinned
+            ? const Color(0xFF21190D)
+            : AppColors.card,
+        border: Border.all(color: borderColor, width: isPinned ? 1.5 : 1),
+        borderRadius: BorderRadius.circular(6),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (isPinned) ...[
+            Row(
+              children: [
+                const Icon(
+                  Icons.history_toggle_off,
+                  color: _selectedDateColor,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'CUSTOM DATE & TIME',
+                    style: AppTextStyles.heading(size: 12).copyWith(
+                      color: _selectedDateColor,
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: _selectedDateColor.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Text(
+                    'PAUSED',
+                    style: AppTextStyles.label(size: 9).copyWith(
+                      color: _selectedDateColor,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Viewing the Moon at a date you selected',
+              style: AppTextStyles.label(size: 10).copyWith(
+                color: const Color(0xFFE2C99F),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           Row(
             children: [
-              Text(isPinned ? 'Selected time (local):' : 'Local time:',
-                  style: AppTextStyles.label()),
+              Text(
+                isPinned ? 'Selected local time:' : 'Local time:',
+                style: AppTextStyles.label(),
+              ),
               const Spacer(),
               if (isSkipping) const _ModeBadge('⏩ SKIP'),
-              if (isPinned) const _ModeBadge('📅 PINNED'),
             ],
           ),
-          const SizedBox(height: 2),
-          Text(_localFmt.format(localTime),
-              style: AppTextStyles.hero(size: 16)),
-          const SizedBox(height: 6),
-          Text('Universal time (GMT):',
-              style: AppTextStyles.label()),
+          const SizedBox(height: 3),
+          Text(
+            _localFmt.format(localTime),
+            style: AppTextStyles.hero(size: 17).copyWith(
+              color: isPinned ? _selectedDateColor : AppColors.accent,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text('Universal time (GMT):', style: AppTextStyles.label()),
           const SizedBox(height: 2),
           Text(
             '${_utcFmt.format(utcTime)} UTC',
             style: AppTextStyles.value(),
           ),
-          if (isPinned)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
+          if (isPinned) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
                 onPressed: onBackToNow,
-                icon: const Icon(Icons.history, size: 18),
-                label: Text('Back to now',
-                    style: AppTextStyles.label(size: 12)
-                        .copyWith(color: AppColors.accentDim)),
+                icon: const Icon(Icons.my_location, size: 17),
+                label: Text(
+                  'RETURN TO LIVE TIME',
+                  style: AppTextStyles.label(size: 11).copyWith(
+                    color: const Color(0xFF21190D),
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                style: FilledButton.styleFrom(
+                  backgroundColor: _selectedDateColor,
+                  foregroundColor: const Color(0xFF21190D),
+                  padding: const EdgeInsets.symmetric(vertical: 11),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
               ),
             ),
+          ],
         ],
       ),
     );
