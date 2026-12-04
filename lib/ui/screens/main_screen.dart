@@ -220,30 +220,66 @@ class _TimeCard extends StatelessWidget {
   static const _pinnedColor = Color(0xFFFFC46B);
   static const _skipColor = Color(0xFF75C9FF);
 
+  Widget _modifierRow({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String description,
+    required String status,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        border: Border.all(color: color.withValues(alpha: 0.28)),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 19),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: AppTextStyles.heading(size: 11).copyWith(
+                  color: color, letterSpacing: 0.4,
+                )),
+                const SizedBox(height: 3),
+                Text(description, style: AppTextStyles.label(size: 10).copyWith(
+                  color: const Color(0xFFE2DCCF),
+                )),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(3),
+            ),
+            child: Text(status, style: AppTextStyles.label(size: 9).copyWith(
+              color: color, fontWeight: FontWeight.w700,
+            )),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final hasModifier = isPinned || isSkipping;
-    final modeColor = isPinned ? _pinnedColor : _skipColor;
-    final modeBackground = isPinned
-        ? const Color(0xFF21190D)
-        : const Color(0xFF101D2A);
-    final modeTitle = isPinned ? 'CUSTOM DATE & TIME' : 'TIME ACCELERATION';
-    final modeDescription = isPinned
-        ? 'The Moon is shown at your selected moment'
-        : 'The Moon is advancing faster than real time';
-    final modeStatus = isPinned ? 'FIXED' : 'RUNNING';
-    final modeIcon =
-        isPinned ? Icons.event_available_outlined : Icons.fast_forward_rounded;
+    final activeCount = (isPinned ? 1 : 0) + (isSkipping ? 1 : 0);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: hasModifier ? modeBackground : AppColors.card,
+        color: hasModifier ? const Color(0xFF151923) : AppColors.card,
         border: Border.all(
-          color: hasModifier
-              ? modeColor.withValues(alpha: 0.8)
-              : AppColors.cardBorder,
+          color: hasModifier ? _modifierColor.withValues(alpha: 0.8) : AppColors.cardBorder,
           width: hasModifier ? 1.5 : 1,
         ),
         borderRadius: BorderRadius.circular(6),
@@ -254,119 +290,69 @@ class _TimeCard extends StatelessWidget {
           if (hasModifier) ...[
             Row(
               children: [
-                const Icon(
-                  Icons.layers_outlined,
-                  color: _modifierColor,
-                  size: 19,
-                ),
+                const Icon(Icons.layers_outlined, color: _modifierColor, size: 19),
                 const SizedBox(width: 7),
                 Expanded(
-                  child: Text(
-                    'TIME MODIFIERS',
+                  child: Text('TIME MODIFIERS',
                     style: AppTextStyles.heading(size: 12).copyWith(
-                      color: _modifierColor,
-                      letterSpacing: 0.8,
+                      color: _modifierColor, letterSpacing: 0.8,
                     ),
                   ),
                 ),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                   decoration: BoxDecoration(
                     color: _modifierColor.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(3),
                   ),
-                  child: Text(
-                    '1 ACTIVE',
+                  child: Text('$activeCount ACTIVE',
                     style: AppTextStyles.label(size: 9).copyWith(
-                      color: _modifierColor,
-                      fontWeight: FontWeight.w700,
+                      color: _modifierColor, fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 5),
-            Text(
-              'Changes MoonGazer time, not your device clock',
+            Text('Changes MoonGazer time, not your device clock',
               style: AppTextStyles.label(size: 10).copyWith(
                 color: const Color(0xFFD1C7B5),
               ),
             ),
             const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
-              decoration: BoxDecoration(
-                color: modeColor.withValues(alpha: 0.08),
-                border: Border.all(
-                  color: modeColor.withValues(alpha: 0.28),
-                ),
-                borderRadius: BorderRadius.circular(4),
+            if (isPinned) ...[
+              _modifierRow(
+                icon: Icons.event_available_outlined,
+                color: _pinnedColor,
+                title: 'CUSTOM DATE & TIME',
+                description: 'Using your selected moment as the simulation starting point',
+                status: 'ACTIVE',
               ),
-              child: Row(
-                children: [
-                  Icon(modeIcon, color: modeColor, size: 19),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          modeTitle,
-                          style: AppTextStyles.heading(size: 11).copyWith(
-                            color: modeColor,
-                            letterSpacing: 0.4,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          modeDescription,
-                          style: AppTextStyles.label(size: 10).copyWith(
-                            color: const Color(0xFFE2DCCF),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: modeColor.withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                    child: Text(
-                      modeStatus,
-                      style: AppTextStyles.label(size: 9).copyWith(
-                        color: modeColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+              if (isSkipping) const SizedBox(height: 8),
+            ],
+            if (isSkipping)
+              _modifierRow(
+                icon: Icons.fast_forward_rounded,
+                color: _skipColor,
+                title: 'TIME ACCELERATION',
+                description: 'Advancing one simulated hour per real second',
+                status: 'RUNNING',
               ),
-            ),
             const SizedBox(height: 12),
           ],
-          Text(
-            hasModifier ? 'Displayed local time:' : 'Local time:',
+          Text(hasModifier ? 'Displayed local time:' : 'Local time:',
             style: AppTextStyles.label(),
           ),
           const SizedBox(height: 3),
-          Text(
-            _localFmt.format(localTime),
+          Text(_localFmt.format(localTime),
             style: AppTextStyles.hero(size: 17).copyWith(
-              color: hasModifier ? modeColor : AppColors.accent,
+              color: isSkipping ? _skipColor : (isPinned ? _pinnedColor : AppColors.accent),
             ),
           ),
           const SizedBox(height: 8),
           Text('Universal time (GMT):', style: AppTextStyles.label()),
           const SizedBox(height: 2),
-          Text(
-            '${_utcFmt.format(utcTime)} UTC',
-            style: AppTextStyles.value(),
-          ),
+          Text('${_utcFmt.format(utcTime)} UTC', style: AppTextStyles.value()),
           if (hasModifier) ...[
             const SizedBox(height: 12),
             SizedBox(
@@ -374,20 +360,16 @@ class _TimeCard extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: onBackToNow,
                 icon: const Icon(Icons.my_location, size: 17),
-                label: Text(
-                  'RETURN TO LIVE TIME',
-                  style: AppTextStyles.label(size: 11).copyWith(
-                    color: const Color(0xFF101010),
-                    fontWeight: FontWeight.w700,
+                label: Text('CLEAR MODIFIERS · RETURN TO LIVE TIME',
+                  style: AppTextStyles.label(size: 10).copyWith(
+                    color: const Color(0xFF101010), fontWeight: FontWeight.w700,
                   ),
                 ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: modeColor,
+                  backgroundColor: _modifierColor,
                   foregroundColor: const Color(0xFF101010),
                   padding: const EdgeInsets.symmetric(vertical: 11),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                 ),
               ),
             ),
