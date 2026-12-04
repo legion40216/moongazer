@@ -359,7 +359,7 @@ class BottomControls extends StatelessWidget {
       child: Row(
         children: [
           _slot(_CtrlButton(
-            label: isSkipping ? 'Normal Time' : 'Skip Time',
+            label: isSkipping ? (isPinned ? 'Pause Skip' : 'Normal Time') : 'Skip Time',
             icon: isSkipping ? Icons.access_time : Icons.fast_forward,
             active: isSkipping,
             onTap: onToggleSkip,
