@@ -40,14 +40,15 @@ class ClockRange {
 // State
 // ---------------------------------------------------------------------------
 
-class ClockState {
-  final ClockMode mode;
-  final DateTime displayTime;
+/// Independent modifiers can be combined. Add new modifier types here as
+/// the simulation grows; the clock state stores a set rather than a single mode.
+enum ClockModifier { customDateTime, timeAcceleration }
 
-  /// Bumped on every discontinuity: pinning a date, or leaving skip/pinned
-  /// for the real time. Anything that caches time-dependent results (eclipses,
-  /// moonrise/moonset) must discard them when this changes, rather than rely
-  /// on "time moved far enough" thresholds.
+class ClockState {
+  final DateTime displayTime;
+  final Set<ClockModifier> modifiers;
+
+  /// Bumped on discontinuities so time-dependent caches are discarded.
   final int jumpCount;
 
   final DateTime _refReal;
@@ -56,34 +57,42 @@ class ClockState {
   /// How many simulated seconds pass per real second in skip mode.
   static const double skipFactor = 3600.0; // 1 hour per second
 
-  const ClockState._({
-    required this.mode,
+  ClockState._({
+    required this.modifiers,
     required this.displayTime,
     required this.jumpCount,
     required DateTime refReal,
     required DateTime refSim,
-  })  : _refReal = refReal,
+  })  : modifiers = Set.unmodifiable(modifiers),
+        _refReal = refReal,
         _refSim = refSim;
 
-  bool get isLive => mode == ClockMode.live;
-  bool get isSkipping => mode == ClockMode.skip || mode == ClockMode.skipPinned;
-  bool get isPinned => mode == ClockMode.pinned || mode == ClockMode.skipPinned;
+  bool get isLive => modifiers.isEmpty;
+  bool get isSkipping => modifiers.contains(ClockModifier.timeAcceleration);
+  bool get isPinned => modifiers.contains(ClockModifier.customDateTime);
 
-  /// Real time, ticking.
+  /// Compatibility view for consumers that need a single display mode.
+  /// The actual state is the independent [modifiers] set above.
+  ClockMode get mode {
+    if (isPinned && isSkipping) return ClockMode.skipPinned;
+    if (isPinned) return ClockMode.pinned;
+    if (isSkipping) return ClockMode.skip;
+    return ClockMode.live;
+  }
+
   factory ClockState.live(DateTime now, {int jumpCount = 0}) => ClockState._(
-        mode: ClockMode.live,
+        modifiers: const {},
         displayTime: now,
         jumpCount: jumpCount,
         refReal: now,
         refSim: now,
       );
 
-  /// Start fast-forwarding from whatever is currently displayed (the real time
-  /// when live, the picked date when pinned). Continuous, so no jump.
+  /// Enable acceleration without removing an already selected custom date.
   ClockState startSkip(DateTime now) {
     final from = isLive ? now : displayTime;
     return ClockState._(
-      mode: isPinned ? ClockMode.skipPinned : ClockMode.skip,
+      modifiers: {...modifiers, ClockModifier.timeAcceleration},
       displayTime: from,
       jumpCount: jumpCount,
       refReal: now,
@@ -91,13 +100,14 @@ class ClockState {
     );
   }
 
-  /// Hold a user-picked time.
+  /// Select a custom moment. If acceleration is already active, keep it active
+  /// and restart its reference point at the newly selected moment.
   ClockState pinnedAt(DateTime when, {DateTime? now}) {
     final t = ClockRange.clamp(when);
     final keepSkipping = isSkipping;
     final realNow = now ?? DateTime.now();
     return ClockState._(
-      mode: keepSkipping ? ClockMode.skipPinned : ClockMode.pinned,
+      modifiers: {...modifiers, ClockModifier.customDateTime},
       displayTime: t,
       jumpCount: jumpCount + 1,
       refReal: keepSkipping ? realNow : t,
@@ -105,45 +115,40 @@ class ClockState {
     );
   }
 
-  /// Pause acceleration while retaining the selected custom date/time.
+  /// Disable acceleration but retain the custom date/time modifier.
   ClockState pauseSkip() => ClockState._(
-        mode: ClockMode.pinned,
+        modifiers: modifiers.difference({ClockModifier.timeAcceleration}),
         displayTime: displayTime,
         jumpCount: jumpCount,
         refReal: displayTime,
         refSim: displayTime,
       );
 
-  /// Back to the real clock.
   ClockState backToLive(DateTime now) =>
       ClockState.live(now, jumpCount: jumpCount + 1);
 
-  /// Called by the timer to compute the next displayTime.
   ClockState tick(DateTime now) {
-    switch (mode) {
-      case ClockMode.pinned:
-        return this; // a pinned time never moves
-      case ClockMode.live:
-        return ClockState._(
-          mode: ClockMode.live,
-          displayTime: now,
-          jumpCount: jumpCount,
-          refReal: _refReal,
-          refSim: _refSim,
-        );
-      case ClockMode.skip:
-      case ClockMode.skipPinned:
-        final realElapsed = now.difference(_refReal);
-        final simMs = (realElapsed.inMilliseconds * skipFactor).round();
-        final simTime = ClockRange.clamp(_refSim.add(Duration(milliseconds: simMs)));
-        return ClockState._(
-          mode: mode,
-          displayTime: simTime,
-          jumpCount: jumpCount,
-          refReal: _refReal,
-          refSim: _refSim,
-        );
+    if (isPinned && !isSkipping) return this;
+    if (!isSkipping) {
+      return ClockState._(
+        modifiers: modifiers,
+        displayTime: now,
+        jumpCount: jumpCount,
+        refReal: _refReal,
+        refSim: _refSim,
+      );
     }
+
+    final realElapsed = now.difference(_refReal);
+    final simMs = (realElapsed.inMilliseconds * skipFactor).round();
+    final simTime = ClockRange.clamp(_refSim.add(Duration(milliseconds: simMs)));
+    return ClockState._(
+      modifiers: modifiers,
+      displayTime: simTime,
+      jumpCount: jumpCount,
+      refReal: _refReal,
+      refSim: _refSim,
+    );
   }
 }
 
