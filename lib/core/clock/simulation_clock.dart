@@ -10,7 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 ///  * [live]   – the real clock, ticking once a second.
 ///  * [skip]   – simulated time running fast (Skip Time).
 ///  * [pinned] – a date/time the user picked; nothing moves until they leave.
-enum ClockMode { live, skip, pinned }
+enum ClockMode { live, skip, pinned, skipPinned }
 
 /// Source of the real current time. Injectable so tests are deterministic.
 typedef NowFn = DateTime Function();
@@ -66,8 +66,8 @@ class ClockState {
         _refSim = refSim;
 
   bool get isLive => mode == ClockMode.live;
-  bool get isSkipping => mode == ClockMode.skip;
-  bool get isPinned => mode == ClockMode.pinned;
+  bool get isSkipping => mode == ClockMode.skip || mode == ClockMode.skipPinned;
+  bool get isPinned => mode == ClockMode.pinned || mode == ClockMode.skipPinned;
 
   /// Real time, ticking.
   factory ClockState.live(DateTime now, {int jumpCount = 0}) => ClockState._(
@@ -83,7 +83,7 @@ class ClockState {
   ClockState startSkip(DateTime now) {
     final from = isLive ? now : displayTime;
     return ClockState._(
-      mode: ClockMode.skip,
+      mode: isPinned ? ClockMode.skipPinned : ClockMode.skip,
       displayTime: from,
       jumpCount: jumpCount,
       refReal: now,
@@ -92,16 +92,27 @@ class ClockState {
   }
 
   /// Hold a user-picked time.
-  ClockState pinnedAt(DateTime when) {
+  ClockState pinnedAt(DateTime when, {DateTime? now}) {
     final t = ClockRange.clamp(when);
+    final keepSkipping = isSkipping;
+    final realNow = now ?? DateTime.now();
     return ClockState._(
-      mode: ClockMode.pinned,
+      mode: keepSkipping ? ClockMode.skipPinned : ClockMode.pinned,
       displayTime: t,
       jumpCount: jumpCount + 1,
-      refReal: t,
+      refReal: keepSkipping ? realNow : t,
       refSim: t,
     );
   }
+
+  /// Pause acceleration while retaining the selected custom date/time.
+  ClockState pauseSkip() => ClockState._(
+        mode: ClockMode.pinned,
+        displayTime: displayTime,
+        jumpCount: jumpCount,
+        refReal: displayTime,
+        refSim: displayTime,
+      );
 
   /// Back to the real clock.
   ClockState backToLive(DateTime now) =>
@@ -121,6 +132,7 @@ class ClockState {
           refSim: _refSim,
         );
       case ClockMode.skip:
+      case ClockMode.skipPinned:
         final realElapsed = now.difference(_refReal);
         final simMs = (realElapsed.inMilliseconds * skipFactor).round();
         final simTime = ClockRange.clamp(_refSim.add(Duration(milliseconds: simMs)));
@@ -175,7 +187,7 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
   /// date; stopping always returns to the real time.
   void toggleSkip() {
     if (state.isSkipping) {
-      state = state.backToLive(_now());
+      state = state.isPinned ? state.pauseSkip() : state.backToLive(_now());
     } else {
       state = state.startSkip(_now());
     }
@@ -185,7 +197,7 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
   /// Show [when] (interpreted as given – the UI passes the phone's local time)
   /// and hold it. Out-of-range values are clamped to [ClockRange].
   void jumpTo(DateTime when) {
-    state = state.pinnedAt(when);
+    state = state.pinnedAt(when, now: _now());
     _startTimer(); // stops the timer
   }
 
