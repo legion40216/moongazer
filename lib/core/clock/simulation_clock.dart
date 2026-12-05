@@ -115,6 +115,18 @@ class ClockState {
     );
   }
 
+  /// Remove the custom date/time modifier and resume from the real clock.
+  /// If acceleration is active, it remains active and starts from real now.
+  ClockState clearCustomDateTime(DateTime now) => ClockState._(
+        modifiers: isSkipping
+            ? const {ClockModifier.timeAcceleration}
+            : const {},
+        displayTime: now,
+        jumpCount: jumpCount + 1,
+        refReal: now,
+        refSim: now,
+      );
+
   /// Disable acceleration but retain the custom date/time modifier.
   ClockState pauseSkip() => ClockState._(
         modifiers: modifiers.difference({ClockModifier.timeAcceleration}),
@@ -202,8 +214,22 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
   /// Show [when] (interpreted as given – the UI passes the phone's local time)
   /// and hold it. Out-of-range values are clamped to [ClockRange].
   void jumpTo(DateTime when) {
-    state = state.pinnedAt(when, now: _now());
-    _startTimer(); // stops the timer
+    final now = _now();
+    // The picker works to the minute. Choosing the current live minute means
+    // "return to now", not creating a custom-date modifier for the present.
+    final selectedMinute = DateTime(
+      when.year, when.month, when.day, when.hour, when.minute,
+    );
+    final currentMinute = DateTime(
+      now.year, now.month, now.day, now.hour, now.minute,
+    );
+
+    if (selectedMinute.isAtSameMomentAs(currentMinute)) {
+      state = state.clearCustomDateTime(now);
+    } else {
+      state = state.pinnedAt(when, now: now);
+    }
+    _startTimer();
   }
 
   /// Leave pinned or skip mode and show the real time again. No-op when live.
