@@ -18,6 +18,7 @@ import '../../providers/reminder_providers.dart';
 
 final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
 final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
+final _modifierDateFmt = DateFormat('EEE, d MMM yyyy · HH:mm');
 
 class MainScreen extends ConsumerWidget {
   const MainScreen({super.key});
@@ -61,6 +62,7 @@ class MainScreen extends ConsumerWidget {
                           utcTime: state.utcTime,
                           isSkipping: state.isSkippingTime,
                           isPinned: state.isPinned,
+                          onEditDateTime: () => pickMoonDateTime(context, ref),
                           onBackToNow: () => ref
                               .read(simulationClockProvider.notifier)
                               .returnToLive(),
@@ -206,6 +208,7 @@ class _TimeCard extends StatelessWidget {
   final DateTime utcTime;
   final bool isSkipping;
   final bool isPinned;
+  final VoidCallback onEditDateTime;
   final VoidCallback onBackToNow;
 
   const _TimeCard({
@@ -213,6 +216,7 @@ class _TimeCard extends StatelessWidget {
     required this.utcTime,
     required this.isSkipping,
     required this.isPinned,
+    required this.onEditDateTime,
     required this.onBackToNow,
   });
 
@@ -325,8 +329,25 @@ class _TimeCard extends StatelessWidget {
                 icon: Icons.event_available_outlined,
                 color: _pinnedColor,
                 title: 'CUSTOM DATE & TIME',
-                description: 'Using your selected moment as the simulation starting point',
+                description: _modifierDateFmt.format(localTime),
                 status: 'ACTIVE',
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: onEditDateTime,
+                  icon: const Icon(Icons.edit_calendar_outlined, size: 15),
+                  label: Text('EDIT DATE & TIME',
+                    style: AppTextStyles.label(size: 10).copyWith(
+                      color: _pinnedColor, fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
               ),
               if (isSkipping) const SizedBox(height: 8),
             ],
