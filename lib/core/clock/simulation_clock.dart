@@ -225,7 +225,9 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     );
 
     if (selectedMinute.isAtSameMomentAs(currentMinute)) {
-      state = state.clearCustomDateTime(now);
+      if (!state.isLive) {
+        state = state.clearCustomDateTime(now);
+      }
     } else {
       state = state.pinnedAt(when, now: now);
     }
