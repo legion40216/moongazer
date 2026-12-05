@@ -266,51 +266,59 @@ class _TimeCard extends StatelessWidget {
     required String status,
     required VoidCallback onRemove,
     required String removeTooltip,
+    Widget? footer,
   }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.08),
-        border: Border.all(color: color.withValues(alpha: 0.28)),
-        borderRadius: BorderRadius.circular(4),
+        color: color.withValues(alpha: 0.07),
+        border: Border.all(color: color.withValues(alpha: 0.55)),
+        borderRadius: BorderRadius.circular(6),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: color, size: 19),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: AppTextStyles.heading(size: 11).copyWith(
-                  color: color, letterSpacing: 0.4,
+          Row(
+            children: [
+              Icon(icon, color: color, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(title, style: AppTextStyles.heading(size: 11).copyWith(
+                  color: color, letterSpacing: 0.5,
                 )),
-                const SizedBox(height: 3),
-                Text(description, style: AppTextStyles.label(size: 10).copyWith(
-                  color: const Color(0xFFE2DCCF),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: Text(status, style: AppTextStyles.label(size: 9).copyWith(
+                  color: color, fontWeight: FontWeight.w700,
                 )),
-              ],
-            ),
+              ),
+              IconButton(
+                tooltip: removeTooltip,
+                onPressed: onRemove,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+                padding: EdgeInsets.zero,
+                icon: Icon(Icons.close, color: color, size: 17),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(3),
-            ),
-            child: Text(status, style: AppTextStyles.label(size: 9).copyWith(
-              color: color, fontWeight: FontWeight.w700,
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.only(left: 27),
+            child: Text(description, style: AppTextStyles.label(size: 10).copyWith(
+              color: const Color(0xFFE2DCCF),
             )),
           ),
-          IconButton(
-            tooltip: removeTooltip,
-            onPressed: onRemove,
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-            padding: EdgeInsets.zero,
-            icon: Icon(Icons.close, color: color, size: 17),
-          ),
+          if (footer != null) ...[
+            const SizedBox(height: 12),
+            footer,
+          ],
         ],
       ),
     );
@@ -318,158 +326,137 @@ class _TimeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasModifier = isPinned || hasAcceleration;
-    final activeCount = (isPinned ? 1 : 0) + (hasAcceleration ? 1 : 0);
+    final modifierCards = <Widget>[];
 
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: hasModifier ? const Color(0xFF151923) : AppColors.card,
-        border: Border.all(
-          color: hasModifier ? _modifierColor.withValues(alpha: 0.8) : AppColors.cardBorder,
-          width: hasModifier ? 1.5 : 1,
-        ),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (hasModifier) ...[
+    if (isPinned) {
+      modifierCards.add(_modifierRow(
+        icon: Icons.event_available_outlined,
+        color: _pinnedColor,
+        title: 'CUSTOM DATE & TIME',
+        description: _modifierDateFmt.format(localTime),
+        status: 'ACTIVE',
+        onRemove: onRemoveCustomDateTime,
+        removeTooltip: 'Remove custom date',
+      ));
+    }
+
+    if (hasAcceleration) {
+      modifierCards.add(_modifierRow(
+        icon: Icons.fast_forward_rounded,
+        color: _skipColor,
+        title: 'TIME ACCELERATION',
+        description: '${accelerationMultiplier}h / sec',
+        status: isAccelerationPaused ? 'PAUSED' : 'RUNNING',
+        onRemove: onStopAcceleration,
+        removeTooltip: 'Remove time acceleration',
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('ACCELERATION SPEED',
+              style: AppTextStyles.label(size: 9).copyWith(
+                color: _skipColor,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(Icons.layers_outlined, color: _modifierColor, size: 19),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text('TIME MODIFIERS',
-                    style: AppTextStyles.heading(size: 12).copyWith(
-                      color: _modifierColor, letterSpacing: 0.8,
+                for (final multiplier in const [1, 2, 3]) ...[
+                  Expanded(
+                    child: ChoiceChip(
+                      label: Text('${multiplier}×  ${['Standard', 'Double', 'Triple'][multiplier - 1]}'),
+                      selected: accelerationMultiplier == multiplier,
+                      onSelected: (_) => onChangeAccelerationMultiplier(multiplier),
+                      showCheckmark: false,
+                      labelStyle: AppTextStyles.label(size: 10).copyWith(
+                        color: accelerationMultiplier == multiplier
+                            ? const Color(0xFF101010)
+                            : _skipColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      selectedColor: _skipColor,
+                      backgroundColor: _skipColor.withValues(alpha: 0.08),
+                      side: BorderSide(
+                        color: accelerationMultiplier == multiplier
+                            ? _skipColor
+                            : _skipColor.withValues(alpha: 0.35),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
                     ),
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: _modifierColor.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                  child: Text('$activeCount ACTIVE',
-                    style: AppTextStyles.label(size: 9).copyWith(
-                      color: _modifierColor, fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                  if (multiplier != 3) const SizedBox(width: 6),
+                ],
               ],
             ),
-            const SizedBox(height: 10),
-            if (isPinned) ...[
-              _modifierRow(
-                icon: Icons.event_available_outlined,
-                color: _pinnedColor,
-                title: 'CUSTOM DATE & TIME',
-                description: _modifierDateFmt.format(localTime),
-                status: 'ACTIVE',
-                onRemove: onRemoveCustomDateTime,
-                removeTooltip: 'Remove custom date',
-              ),
-              if (hasAcceleration) const SizedBox(height: 8),
-            ],
-            if (hasAcceleration)
-              _modifierRow(
-                icon: Icons.fast_forward_rounded,
-                color: _skipColor,
-                title: 'TIME ACCELERATION',
-                description: '${accelerationMultiplier}h / sec',
-                status: isAccelerationPaused ? 'PAUSED' : 'RUNNING',
-                onRemove: onStopAcceleration,
-                removeTooltip: 'Remove time acceleration',
-              ),
-            if (hasAcceleration) ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text('ACCELERATION SPEED',
-                    style: AppTextStyles.label(size: 9).copyWith(
-                      color: _skipColor,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                  const Spacer(),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Row(
-                children: [
-                  for (final multiplier in const [1, 2, 3]) ...[
-                    Expanded(
-                      child: ChoiceChip(
-                        label: Text('${multiplier}×  ${['Standard', 'Double', 'Triple'][multiplier - 1]}'),
-                        selected: accelerationMultiplier == multiplier,
-                        onSelected: (_) => onChangeAccelerationMultiplier(multiplier),
-                        showCheckmark: false,
-                        labelStyle: AppTextStyles.label(size: 10).copyWith(
-                          color: accelerationMultiplier == multiplier
-                              ? const Color(0xFF101010)
-                              : _skipColor,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        selectedColor: _skipColor,
-                        backgroundColor: _skipColor.withValues(alpha: 0.08),
-                        side: BorderSide(
-                          color: accelerationMultiplier == multiplier
-                              ? _skipColor
-                              : _skipColor.withValues(alpha: 0.35),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 2),
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ),
-                    if (multiplier != 3) const SizedBox(width: 6),
-                  ],
-                ],
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: onPauseResumeAcceleration,
-                  icon: Icon(isAccelerationPaused ? Icons.play_arrow : Icons.pause, size: 17),
-                  label: Text(isAccelerationPaused ? 'Resume' : 'Pause'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _skipColor,
-                    side: BorderSide(color: _skipColor.withValues(alpha: 0.55)),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                  ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: onPauseResumeAcceleration,
+                icon: Icon(isAccelerationPaused ? Icons.play_arrow : Icons.pause, size: 17),
+                label: Text(isAccelerationPaused ? 'Resume' : 'Pause'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _skipColor,
+                  side: BorderSide(color: _skipColor.withValues(alpha: 0.55)),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                 ),
               ),
-            ],
-            const SizedBox(height: 12),
+            ),
           ],
-          Text(hasModifier ? 'Displayed local time:' : 'Local time:',
-            style: AppTextStyles.label(),
-          ),
-          const SizedBox(height: 3),
-          Text(_localFmt.format(localTime),
-            style: AppTextStyles.hero(size: 17).copyWith(
-              color: (isSkipping || isAccelerationPaused)
-                  ? _skipColor
-                  : (isPinned ? _pinnedColor : AppColors.accent),
+        ),
+      ));
+    }
+
+    return Column(
+      children: [
+        if (modifierCards.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+            child: Column(
+              children: [
+                for (var i = 0; i < modifierCards.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 8),
+                  modifierCards[i],
+                ],
+              ],
             ),
           ),
           const SizedBox(height: 8),
-          Text('Universal time (GMT):', style: AppTextStyles.label()),
-          const SizedBox(height: 2),
-          Text('${_utcFmt.format(utcTime)} UTC', style: AppTextStyles.value()),
-
         ],
-      ),
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            border: Border.all(color: AppColors.cardBorder),
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Local time:', style: AppTextStyles.label()),
+              const SizedBox(height: 3),
+              Text(_localFmt.format(localTime),
+                style: AppTextStyles.hero(size: 17).copyWith(
+                  color: AppColors.accent,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text('Universal time (GMT):', style: AppTextStyles.label()),
+              const SizedBox(height: 2),
+              Text('${_utcFmt.format(utcTime)} UTC', style: AppTextStyles.value()),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
