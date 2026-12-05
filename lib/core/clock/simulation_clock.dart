@@ -185,6 +185,7 @@ class ClockState {
       modifiers: modifiers,
       displayTime: simTime,
       jumpCount: jumpCount,
+      accelerationMultiplier: accelerationMultiplier,
       refReal: _refReal,
       refSim: _refSim,
     );
