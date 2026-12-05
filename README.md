@@ -37,7 +37,7 @@ flutter --version
 dart --version  # should be ≥ 3.12.0
 ```
 
-### 2. Clone your GitHub repo and add these files
+### 2. Clone the repository
 
 ```bash
 git clone https://github.com/legion40216/moongazer.git
