@@ -322,22 +322,22 @@ class RemindersCard extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 class BottomControls extends StatelessWidget {
-  final bool isSkipping;
+  final bool hasAcceleration;
   final bool isPinned;
   final bool isNorthern;
   final bool soundOn;
-  final VoidCallback onToggleSkip;
+  final VoidCallback onStartSkip;
   final VoidCallback onPickDate;
   final VoidCallback onToggleHemisphere;
   final VoidCallback onToggleSound;
 
   const BottomControls({
     super.key,
-    required this.isSkipping,
+    required this.hasAcceleration,
     required this.isPinned,
     required this.isNorthern,
     required this.soundOn,
-    required this.onToggleSkip,
+    required this.onStartSkip,
     required this.onPickDate,
     required this.onToggleHemisphere,
     required this.onToggleSound,
@@ -359,10 +359,10 @@ class BottomControls extends StatelessWidget {
       child: Row(
         children: [
           _slot(_CtrlButton(
-            label: isSkipping ? (isPinned ? 'Pause Skip' : 'Normal Time') : 'Skip Time',
-            icon: isSkipping ? Icons.access_time : Icons.fast_forward,
-            active: isSkipping,
-            onTap: onToggleSkip,
+            label: hasAcceleration ? 'Skip Active' : 'Skip Time',
+            icon: hasAcceleration ? Icons.check : Icons.fast_forward,
+            active: hasAcceleration,
+            onTap: hasAcceleration ? null : onStartSkip,
           )),
           _slot(_CtrlButton(
             label: isPinned ? 'Date set' : 'Pick Date',
@@ -392,7 +392,7 @@ class _CtrlButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final bool active;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _CtrlButton({
     required this.label,
