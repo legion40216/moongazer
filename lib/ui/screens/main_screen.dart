@@ -73,9 +73,6 @@ class MainScreen extends ConsumerWidget {
                           onRemoveCustomDateTime: () => ref
                               .read(simulationClockProvider.notifier)
                               .clearCustomDateTime(),
-                          onBackToNow: () => ref
-                              .read(simulationClockProvider.notifier)
-                              .returnToLive(),
                           onPauseResumeAcceleration: () {
                             final notifier = ref.read(simulationClockProvider.notifier);
                             if (clock.isAccelerationPaused) {
@@ -117,8 +114,14 @@ class MainScreen extends ConsumerWidget {
                   isPinned: clock.isPinned,
                   isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
-                  onStartSkip: () =>
-                      ref.read(simulationClockProvider.notifier).startSkip(),
+                  onToggleSkip: () {
+                    final notifier = ref.read(simulationClockProvider.notifier);
+                    if (clock.hasAcceleration) {
+                      notifier.stopSkip();
+                    } else {
+                      notifier.startSkip();
+                    }
+                  },
                   onPickDate: () => pickMoonDateTime(context, ref),
                   // A quick tap picks the opposite hemisphere explicitly;
                   // "Auto" can be restored from the location sheet.
@@ -234,7 +237,6 @@ class _TimeCard extends StatelessWidget {
   final int accelerationMultiplier;
   final ValueChanged<int> onChangeAccelerationMultiplier;
   final VoidCallback onRemoveCustomDateTime;
-  final VoidCallback onBackToNow;
   final VoidCallback onPauseResumeAcceleration;
   final VoidCallback onStopAcceleration;
 
@@ -248,7 +250,6 @@ class _TimeCard extends StatelessWidget {
     required this.accelerationMultiplier,
     required this.onChangeAccelerationMultiplier,
     required this.onRemoveCustomDateTime,
-    required this.onBackToNow,
     required this.onPauseResumeAcceleration,
     required this.onStopAcceleration,
   });
@@ -468,16 +469,7 @@ class _TimeCard extends StatelessWidget {
           Text('Universal time (GMT):', style: AppTextStyles.label()),
           const SizedBox(height: 2),
           Text('${_utcFmt.format(utcTime)} UTC', style: AppTextStyles.value()),
-          if (hasModifier && !hasAcceleration && isPinned) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: onBackToNow,
-                child: const Text('Return to live time'),
-              ),
-            ),
-          ],
+
         ],
       ),
     );
