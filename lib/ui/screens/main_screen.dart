@@ -380,9 +380,7 @@ class _TimeCard extends StatelessWidget {
                 icon: Icons.fast_forward_rounded,
                 color: _skipColor,
                 title: 'TIME ACCELERATION',
-                description: isAccelerationPaused
-                    ? 'Paused at the current simulated moment'
-                    : 'Advancing ${accelerationMultiplier} simulated ${accelerationMultiplier == 1 ? 'hour' : 'hours'} per real second',
+                description: '${accelerationMultiplier}h / sec',
                 status: isAccelerationPaused ? 'PAUSED' : 'RUNNING',
                 onRemove: onStopAcceleration,
                 removeTooltip: 'Remove time acceleration',
