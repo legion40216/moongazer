@@ -116,7 +116,7 @@ class MainScreen extends ConsumerWidget {
                   isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
                   onStartSkip: () =>
-                      ref.read(simulationClockProvider.notifier).startSkip(ref.read(simulationClockProvider.notifier).realNow()),
+                      ref.read(simulationClockProvider.notifier).startSkip(),
                   onPickDate: () => pickMoonDateTime(context, ref),
                   // A quick tap picks the opposite hemisphere explicitly;
                   // "Auto" can be restored from the location sheet.
