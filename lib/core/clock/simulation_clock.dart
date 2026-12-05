@@ -337,6 +337,13 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     _startTimer();
   }
 
+  /// Remove only the custom date modifier, preserving time acceleration.
+  void clearCustomDateTime() {
+    if (!state.isPinned) return;
+    state = state.clearCustomDateTime(_now());
+    _startTimer();
+  }
+
   /// Leave pinned or skip mode and show the real time again. No-op when live.
   void returnToLive() {
     if (state.isLive) return;
