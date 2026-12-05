@@ -326,7 +326,7 @@ class BottomControls extends StatelessWidget {
   final bool isPinned;
   final bool isNorthern;
   final bool soundOn;
-  final VoidCallback onStartSkip;
+  final VoidCallback onToggleSkip;
   final VoidCallback onPickDate;
   final VoidCallback onToggleHemisphere;
   final VoidCallback onToggleSound;
@@ -337,7 +337,7 @@ class BottomControls extends StatelessWidget {
     required this.isPinned,
     required this.isNorthern,
     required this.soundOn,
-    required this.onStartSkip,
+    required this.onToggleSkip,
     required this.onPickDate,
     required this.onToggleHemisphere,
     required this.onToggleSound,
@@ -359,10 +359,10 @@ class BottomControls extends StatelessWidget {
       child: Row(
         children: [
           _slot(_CtrlButton(
-            label: hasAcceleration ? 'Skip Active' : 'Skip Time',
-            icon: hasAcceleration ? Icons.check : Icons.fast_forward,
+            label: hasAcceleration ? 'Normal Time' : 'Skip Time',
+            icon: hasAcceleration ? Icons.restore : Icons.fast_forward,
             active: hasAcceleration,
-            onTap: hasAcceleration ? null : onStartSkip,
+            onTap: onToggleSkip,
           )),
           _slot(_CtrlButton(
             label: isPinned ? 'Date set' : 'Pick Date',
