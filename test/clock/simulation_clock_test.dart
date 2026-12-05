@@ -136,6 +136,23 @@ void main() {
       expect(c.state.displayTime, pinned.add(const Duration(hours: 10)));
     });
 
+    test('pausing acceleration keeps the selected custom date', () {
+      final c = makeClock();
+      final pinned = DateTime(2024, 4, 8, 12);
+      c.jumpTo(pinned);
+      c.toggleSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      final acceleratedMoment = pinned.add(const Duration(hours: 3));
+
+      c.toggleSkip();
+      expect(c.state.mode, ClockMode.pinned);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.isSkipping, isFalse);
+      expect(c.state.displayTime, acceleratedMoment);
+      expect(c.isTimerRunning, isFalse);
+    });
+
     test('toggling off returns to the real time as a jump', () {
       final c = makeClock();
       c.toggleSkip();
