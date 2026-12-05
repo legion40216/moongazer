@@ -48,7 +48,9 @@ class MainScreen extends ConsumerWidget {
               children: [
                 Expanded(
                   child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
+                    physics: Theme.of(context).platform == TargetPlatform.iOS
+                        ? const BouncingScrollPhysics()
+                        : const ClampingScrollPhysics(),
                     child: Column(
                       children: [
                         // ── Hero section: moon + time + hemisphere ──────
