@@ -26,6 +26,7 @@ class MainScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(moonStateProvider);
+    final realTime = ref.watch(realTimeProvider).value ?? DateTime.now();
     final settings = ref.watch(settingsProvider);
     final clock = ref.watch(simulationClockProvider);
     final screenSize = MediaQuery.of(context).size;
@@ -60,8 +61,8 @@ class MainScreen extends ConsumerWidget {
 
                         // ── Time display ────────────────────────────────
                         _TimeCard(
-                          localTime: state.displayTime,
-                          utcTime: state.utcTime,
+                          localTime: realTime,
+                          utcTime: realTime.toUtc(),
                           hasAcceleration: clock.hasAcceleration,
                           isAccelerationPaused: clock.isAccelerationPaused,
                           isPinned: state.isPinned,
