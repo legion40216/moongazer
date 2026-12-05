@@ -62,6 +62,10 @@ class MainScreen extends ConsumerWidget {
                           utcTime: state.utcTime,
                           isSkipping: state.isSkippingTime,
                           isPinned: state.isPinned,
+                          accelerationMultiplier: clock.accelerationMultiplier,
+                          onChangeAccelerationMultiplier: (multiplier) => ref
+                              .read(simulationClockProvider.notifier)
+                              .setAccelerationMultiplier(multiplier),
                           onEditDateTime: () => pickMoonDateTime(context, ref),
                           onBackToNow: () => ref
                               .read(simulationClockProvider.notifier)
@@ -208,6 +212,8 @@ class _TimeCard extends StatelessWidget {
   final DateTime utcTime;
   final bool isSkipping;
   final bool isPinned;
+  final int accelerationMultiplier;
+  final ValueChanged<int> onChangeAccelerationMultiplier;
   final VoidCallback onEditDateTime;
   final VoidCallback onBackToNow;
 
@@ -216,6 +222,8 @@ class _TimeCard extends StatelessWidget {
     required this.utcTime,
     required this.isSkipping,
     required this.isPinned,
+    required this.accelerationMultiplier,
+    required this.onChangeAccelerationMultiplier,
     required this.onEditDateTime,
     required this.onBackToNow,
   });
@@ -356,9 +364,64 @@ class _TimeCard extends StatelessWidget {
                 icon: Icons.fast_forward_rounded,
                 color: _skipColor,
                 title: 'TIME ACCELERATION',
-                description: 'Advancing one simulated hour per real second',
+                description: 'Advancing ${accelerationMultiplier} simulated ${accelerationMultiplier == 1 ? 'hour' : 'hours'} per real second',
                 status: 'RUNNING',
               ),
+            if (isSkipping) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text('ACCELERATION SPEED',
+                    style: AppTextStyles.label(size: 9).copyWith(
+                      color: _skipColor,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text('Choose rate',
+                    style: AppTextStyles.label(size: 9).copyWith(
+                      color: const Color(0xFFD1C7B5),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  for (final multiplier in const [1, 2, 3]) ...[
+                    Expanded(
+                      child: ChoiceChip(
+                        label: Text('${multiplier}×  ${['Normal', 'Double', 'Triple'][multiplier - 1]}'),
+                        selected: accelerationMultiplier == multiplier,
+                        onSelected: (_) => onChangeAccelerationMultiplier(multiplier),
+                        showCheckmark: false,
+                        labelStyle: AppTextStyles.label(size: 10).copyWith(
+                          color: accelerationMultiplier == multiplier
+                              ? const Color(0xFF101010)
+                              : _skipColor,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        selectedColor: _skipColor,
+                        backgroundColor: _skipColor.withValues(alpha: 0.08),
+                        side: BorderSide(
+                          color: accelerationMultiplier == multiplier
+                              ? _skipColor
+                              : _skipColor.withValues(alpha: 0.35),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 2),
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                    if (multiplier != 3) const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+            ],
             const SizedBox(height: 12),
           ],
           Text(hasModifier ? 'Displayed local time:' : 'Local time:',
