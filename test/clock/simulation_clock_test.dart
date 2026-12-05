@@ -172,7 +172,8 @@ void main() {
       c.toggleSkip();
       expect(c.state.isPinned, isTrue);
       expect(c.state.isSkipping, isFalse);
-      expect(c.state.displayTime, acceleratedMoment);
+      expect(c.state.displayTime, DateTime(2024, 4, 8, 12),
+          reason: 'cancelling acceleration restores the selected starting time');
       expect(c.state.accelerationMultiplier, 3);
     });
 
@@ -189,7 +190,8 @@ void main() {
       expect(c.state.mode, ClockMode.pinned);
       expect(c.state.isPinned, isTrue);
       expect(c.state.isSkipping, isFalse);
-      expect(c.state.displayTime, acceleratedMoment);
+      expect(c.state.displayTime, pinned,
+          reason: 'cancelling acceleration restores the selected starting time');
       expect(c.isTimerRunning, isFalse);
     });
 
@@ -244,7 +246,46 @@ void main() {
 
       c.stopSkip();
       expect(c.state.mode, ClockMode.pinned);
-      expect(c.state.displayTime, pausedAt.add(const Duration(hours: 2)));
+      expect(c.state.displayTime, selected,
+          reason: 'pause and resume do not change the rollback point');
+    });
+
+
+    test('cancelling after changing speed restores the original session start', () {
+      final c = makeClock();
+      final selected = DateTime(2030, 6, 1, 9);
+      c.jumpTo(selected);
+      c.startSkip();
+
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      c.setAccelerationMultiplier(3);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+
+      c.stopSkip();
+      expect(c.state.displayTime, selected);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.hasAcceleration, isFalse);
+    });
+
+    test('changing the custom date during acceleration changes the rollback point', () {
+      final c = makeClock();
+      final firstSelection = DateTime(2030, 6, 1, 9);
+      final secondSelection = DateTime(2031, 7, 2, 14);
+      c.jumpTo(firstSelection);
+      c.startSkip();
+
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.jumpTo(secondSelection);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+
+      c.stopSkip();
+      expect(c.state.displayTime, secondSelection);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.hasAcceleration, isFalse);
     });
 
     test('stop after a skip-only simulation returns to live time', () {
@@ -264,11 +305,12 @@ void main() {
       c.startSkip();
       fakeNow = fakeNow.add(const Duration(seconds: 2));
       c.tick();
-      final currentSimulated = selected.add(const Duration(hours: 2));
       c.stopSkip();
       expect(c.state.mode, ClockMode.pinned);
-      expect(c.state.displayTime, currentSimulated);
+      expect(c.state.displayTime, selected);
       expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.jumpCount, 2,
+          reason: 'pinning and rolling back are both time discontinuities');
     });
 
     test('toggling off returns to the real time as a jump', () {
