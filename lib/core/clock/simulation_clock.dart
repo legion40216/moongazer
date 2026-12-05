@@ -58,6 +58,11 @@ class ClockState {
   final DateTime _refReal;
   final DateTime _refSim;
 
+  /// The simulated moment to restore when this acceleration session is cancelled.
+  /// Unlike [_refSim], this does not move when the speed changes or acceleration
+  /// is paused and resumed.
+  final DateTime? _accelerationOrigin;
+
   /// How many simulated seconds pass per real second in skip mode.
   static const double skipFactor = 3600.0; // 1 hour per second
 
@@ -69,6 +74,7 @@ class ClockState {
     this.isAccelerationPaused = false,
     required DateTime refReal,
     required DateTime refSim,
+    this._accelerationOrigin,
   })  : modifiers = Set.unmodifiable(modifiers),
         _refReal = refReal,
         _refSim = refSim;
@@ -110,6 +116,7 @@ class ClockState {
       isAccelerationPaused: false,
       refReal: now,
       refSim: from,
+      _accelerationOrigin: hasAcceleration ? (_accelerationOrigin ?? from) : from,
     );
   }
 
@@ -127,6 +134,7 @@ class ClockState {
       isAccelerationPaused: isAccelerationPaused,
       refReal: keepAcceleration && !isAccelerationPaused ? realNow : t,
       refSim: t,
+      _accelerationOrigin: keepAcceleration ? t : null,
     );
   }
 
@@ -142,6 +150,7 @@ class ClockState {
         isAccelerationPaused: isAccelerationPaused,
         refReal: now,
         refSim: now,
+        _accelerationOrigin: hasAcceleration ? now : null,
       );
 
   /// Change acceleration without causing a discontinuity in displayed time.
@@ -159,6 +168,7 @@ class ClockState {
       isAccelerationPaused: current.isAccelerationPaused,
       refReal: now,
       refSim: current.displayTime,
+      _accelerationOrigin: current._accelerationOrigin,
     );
   }
 
@@ -172,6 +182,7 @@ class ClockState {
         isAccelerationPaused: true,
         refReal: displayTime,
         refSim: displayTime,
+        _accelerationOrigin: _accelerationOrigin,
       );
 
   /// Resume acceleration from the exact moment at which it was paused.
@@ -183,20 +194,23 @@ class ClockState {
         isAccelerationPaused: false,
         refReal: now,
         refSim: displayTime,
+        _accelerationOrigin: _accelerationOrigin,
       );
 
-  /// Stop acceleration. A separately selected custom date remains pinned;
-  /// a skip-only simulation returns to the live clock.
+  /// Stop acceleration. A separately selected custom date remains pinned,
+  /// but the accelerated portion of this session is discarded.
+  /// A skip-only simulation returns to the live clock.
   ClockState stopSkip(DateTime now) {
     if (!hasAcceleration) return this;
     if (!isPinned) return backToLive(now);
+    final rollbackTime = _accelerationOrigin ?? displayTime;
     return ClockState._(
       modifiers: modifiers.difference({ClockModifier.timeAcceleration}),
-      displayTime: displayTime,
-      jumpCount: jumpCount,
+      displayTime: rollbackTime,
+      jumpCount: jumpCount + 1,
       accelerationMultiplier: accelerationMultiplier,
-      refReal: displayTime,
-      refSim: displayTime,
+      refReal: rollbackTime,
+      refSim: rollbackTime,
     );
   }
 
@@ -214,6 +228,7 @@ class ClockState {
         accelerationMultiplier: accelerationMultiplier,
         refReal: _refReal,
         refSim: _refSim,
+        _accelerationOrigin: _accelerationOrigin,
       );
     }
 
@@ -227,6 +242,7 @@ class ClockState {
       accelerationMultiplier: accelerationMultiplier,
       refReal: _refReal,
       refSim: _refSim,
+      _accelerationOrigin: _accelerationOrigin,
     );
   }
 }
