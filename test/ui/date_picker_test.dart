@@ -56,6 +56,8 @@ void main() {
     // The sheet of quick jumps opens first; choose the custom date route.
     await tester.tap(find.text('Pick Date'));
     await pumpDialog(tester);
+    await tester.tap(find.byKey(const Key('pickCustomDate')));
+    await pumpDialog(tester);
     expect(find.text('Apollo 11 landing'), findsOneWidget);
     await tester.tap(find.byKey(const Key('pickCustomDate')));
     await pumpDialog(tester);
@@ -140,6 +142,8 @@ void main() {
 
     await tester.tap(find.text('Pick Date'));
     await pumpDialog(tester);
+    await tester.tap(find.byKey(const Key('pickCustomDate')));
+    await pumpDialog(tester);
     await tester.tap(find.text('OK'));
     await pumpDialog(tester);
     await tester.tap(find.text('OK'));
@@ -166,6 +170,8 @@ void main() {
     // First pin the Moon to tomorrow.
     await tester.tap(find.text('Pick Date'));
     await pumpDialog(tester);
+    await tester.tap(find.byKey(const Key('pickCustomDate')));
+    await pumpDialog(tester);
     await tester.tap(find.text('6'));
     await tester.pump();
     await tester.tap(find.text('OK'));
@@ -176,6 +182,8 @@ void main() {
 
     // Pick today's date and accept the current time.
     await tester.tap(find.text('Date set'));
+    await pumpDialog(tester);
+    await tester.tap(find.byKey(const Key('pickCustomDate')));
     await pumpDialog(tester);
     await tester.tap(find.text('5'));
     await tester.pump();
@@ -202,6 +210,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.tap(find.text('Pick Date'));
+    await pumpDialog(tester);
+    await tester.tap(find.byKey(const Key('pickCustomDate')));
     await pumpDialog(tester);
     await tester.tap(find.text('6'));
     await tester.pump();
@@ -265,12 +275,12 @@ void main() {
     await tester.tap(find.text('Total solar eclipse'));
     await pumpDialog(tester);
 
-    expect(find.text('📅 PINNED'), findsOneWidget);
-    expect(find.text('Back to now'), findsOneWidget);
-    // The preset is the UTC instant 8 Apr 2024 18:17; the screen shows local
-    // time, so compare against the same instant converted here.
-    final shown = DateTime.utc(2024, 4, 8, 18, 17).toLocal();
-    expect(find.textContaining('${shown.year}'), findsWidgets);
+    // No further dialog: the date is applied at once.
+    expect(find.text('CUSTOM DATE & TIME'), findsOneWidget);
+    expect(find.text('Date set'), findsOneWidget);
+    // 8 Apr 2024 18:17 UTC, shown in local time (the day can differ by zone,
+    // the month and year cannot).
+    expect(find.textContaining('Apr 2024'), findsWidgets);
 
     await tester.pumpWidget(const SizedBox());
   });
