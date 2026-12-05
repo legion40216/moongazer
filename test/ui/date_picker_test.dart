@@ -93,7 +93,7 @@ void main() {
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
     expect(find.text('ACCELERATION SPEED'), findsOneWidget);
-    expect(find.text('1×  Normal'), findsOneWidget);
+    expect(find.text('1×  Standard'), findsOneWidget);
     expect(find.text('2×  Double'), findsOneWidget);
     expect(find.text('3×  Triple'), findsOneWidget);
 
