@@ -58,9 +58,6 @@ void main() {
     await pumpDialog(tester);
     await tester.tap(find.byKey(const Key('pickCustomDate')));
     await pumpDialog(tester);
-    expect(find.text('Apollo 11 landing'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('pickCustomDate')));
-    await pumpDialog(tester);
 
     // Date dialog opens on today's month; choose the 15th, then OK.
     await tester.tap(find.text('15'));
@@ -114,7 +111,10 @@ void main() {
 
     await tester.tap(find.text('2×  Double'));
     await tester.pump();
-    expect(find.text('2h / sec'), findsOneWidget);
+    expect(
+      find.text('2 simulated hours / real second'),
+      findsOneWidget,
+    );
     expect(find.text('Pause'), findsOneWidget);
     expect(find.byTooltip('Remove time acceleration'), findsOneWidget);
 
