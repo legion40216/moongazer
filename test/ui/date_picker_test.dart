@@ -100,7 +100,7 @@ void main() {
 
     await tester.tap(find.text('2×  Double'));
     await tester.pump();
-    expect(find.text('Advancing 2 simulated hours per real second'), findsOneWidget);
+    expect(find.text('2h / sec'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.byTooltip('Remove time acceleration'), findsOneWidget);
 
