@@ -23,6 +23,16 @@ final simulationClockProvider =
   (ref) => SimulationClockNotifier(),
 );
 
+/// Real device time, independent of the simulated astronomy clock.
+/// Continues ticking even while a custom date is pinned.
+final realTimeProvider = StreamProvider<DateTime>((ref) async* {
+  yield DateTime.now();
+  while (true) {
+    await Future<void>.delayed(const Duration(seconds: 1));
+    yield DateTime.now();
+  }
+});
+
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
