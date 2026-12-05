@@ -42,8 +42,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // Live: no badge, the real time is shown.
-    expect(find.text('📅 PINNED'), findsNothing);
-    expect(find.text('Back to now'), findsNothing);
+    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Pick Date'), findsOneWidget);
 
@@ -60,21 +60,47 @@ void main() {
     await pumpDialog(tester);
 
     // Pinned to 15 Dec 2026 at the same time of day.
-    expect(find.text('📅 PINNED'), findsOneWidget);
+    expect(find.text('TIME MODIFIERS'), findsOneWidget);
     expect(find.text('10:30:00  15 Dec 2026'), findsOneWidget);
-    expect(find.text('Selected time (local):'), findsOneWidget);
+    expect(find.text('Tue, 15 Dec 2026 · 10:30'), findsOneWidget);
+    expect(find.text('EDIT DATE & TIME'), findsOneWidget);
     expect(find.text('Date set'), findsOneWidget);
-    expect(find.text('Back to now'), findsOneWidget);
+    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsOneWidget);
 
     // Back to now: live again, badge gone.
-    await tester.tap(find.text('Back to now'));
+    await tester.tap(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'));
     await tester.pump();
-    expect(find.text('📅 PINNED'), findsNothing);
-    expect(find.text('Back to now'), findsNothing);
+    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Pick Date'), findsOneWidget);
 
     // Unmount so the clock timer and star-field animation are disposed.
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('choosing the current date and time does not create a pin',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(app(DateTime(2026, 12, 3, 10, 30)));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.text('Pick Date'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+
+    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
+    expect(find.text('Pick Date'), findsOneWidget);
+    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -92,7 +118,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await pumpDialog(tester);
 
-    expect(find.text('📅 PINNED'), findsNothing);
+    expect(find.text('TIME MODIFIERS'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
