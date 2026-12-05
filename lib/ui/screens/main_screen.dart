@@ -62,7 +62,6 @@ class MainScreen extends ConsumerWidget {
                         _TimeCard(
                           localTime: state.displayTime,
                           utcTime: state.utcTime,
-                          isSkipping: state.isSkippingTime,
                           hasAcceleration: clock.hasAcceleration,
                           isAccelerationPaused: clock.isAccelerationPaused,
                           isPinned: state.isPinned,
@@ -230,7 +229,6 @@ class _HemisphereBadge extends StatelessWidget {
 class _TimeCard extends StatelessWidget {
   final DateTime localTime;
   final DateTime utcTime;
-  final bool isSkipping;
   final bool hasAcceleration;
   final bool isAccelerationPaused;
   final bool isPinned;
@@ -243,7 +241,6 @@ class _TimeCard extends StatelessWidget {
   const _TimeCard({
     required this.localTime,
     required this.utcTime,
-    required this.isSkipping,
     required this.hasAcceleration,
     required this.isAccelerationPaused,
     required this.isPinned,
@@ -254,7 +251,6 @@ class _TimeCard extends StatelessWidget {
     required this.onStopAcceleration,
   });
 
-  static const _modifierColor = Color(0xFFFFC46B);
   static const _pinnedColor = Color(0xFFFFC46B);
   static const _skipColor = Color(0xFF75C9FF);
 
