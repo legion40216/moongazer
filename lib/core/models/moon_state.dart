@@ -46,6 +46,9 @@ class MoonState {
 
   bool get isSkippingTime => clockMode == ClockMode.skip || clockMode == ClockMode.skipPinned;
 
+  bool get isAccelerationPaused =>
+      clockMode == ClockMode.paused || clockMode == ClockMode.pausedPinned;
+
   /// True while showing a user-picked date instead of the real time.
   bool get isPinned => clockMode == ClockMode.pinned || clockMode == ClockMode.skipPinned;
 
