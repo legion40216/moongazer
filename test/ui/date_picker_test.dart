@@ -79,6 +79,32 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('acceleration speed choices appear in the modifier card',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(app(DateTime(2026, 12, 3, 10, 30)));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.text('ACCELERATION SPEED'), findsNothing);
+    await tester.tap(find.text('Skip Time'));
+    await tester.pump();
+    expect(find.text('ACCELERATION SPEED'), findsOneWidget);
+    expect(find.text('1×  Normal'), findsOneWidget);
+    expect(find.text('2×  Double'), findsOneWidget);
+    expect(find.text('3×  Triple'), findsOneWidget);
+
+    await tester.tap(find.text('2×  Double'));
+    await tester.pump();
+    expect(find.text('Advancing 2 simulated hours per real second'), findsOneWidget);
+    expect(find.text('Pause Skip'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('choosing the current date and time does not create a pin',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
