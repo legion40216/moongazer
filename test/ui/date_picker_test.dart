@@ -63,12 +63,13 @@ void main() {
     expect(find.text('TIME MODIFIERS'), findsOneWidget);
     expect(find.text('10:30:00  15 Dec 2026'), findsOneWidget);
     expect(find.text('Tue, 15 Dec 2026 · 10:30'), findsOneWidget);
-    expect(find.text('EDIT DATE & TIME'), findsOneWidget);
+    expect(find.text('EDIT DATE & TIME'), findsNothing);
+    expect(find.byTooltip('Remove custom date'), findsOneWidget);
     expect(find.text('Date set'), findsOneWidget);
-    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsOneWidget);
+    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
 
-    // Back to now: live again, badge gone.
-    await tester.tap(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'));
+    // Remove only the custom-date modifier.
+    await tester.tap(find.byTooltip('Remove custom date'));
     await tester.pump();
     expect(find.text('TIME MODIFIERS'), findsNothing);
     expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
@@ -101,14 +102,14 @@ void main() {
     await tester.pump();
     expect(find.text('Advancing 2 simulated hours per real second'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
-    expect(find.text('Stop'), findsOneWidget);
+    expect(find.byTooltip('Remove time acceleration'), findsOneWidget);
 
     await tester.tap(find.text('Pause'));
     await tester.pump();
     expect(find.text('PAUSED'), findsOneWidget);
     expect(find.text('Resume'), findsOneWidget);
 
-    await tester.tap(find.text('Stop'));
+    await tester.tap(find.text('Normal Time'));
     await tester.pump();
     expect(find.text('TIME MODIFIERS'), findsNothing);
 
