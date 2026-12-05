@@ -196,7 +196,7 @@ void main() {
     test('pause freezes skip-only time and resume continues from that moment', () {
       final c = makeClock();
       final start = fakeNow;
-      c.startSkip(fakeNow);
+      c.startSkip();
       fakeNow = fakeNow.add(const Duration(seconds: 4));
       c.tick();
       final pausedAt = start.add(const Duration(hours: 4));
@@ -220,7 +220,7 @@ void main() {
 
     test('stop after a skip-only simulation returns to live time', () {
       final c = makeClock();
-      c.startSkip(fakeNow);
+      c.startSkip();
       fakeNow = fakeNow.add(const Duration(seconds: 3));
       c.tick();
       c.stopSkip();
@@ -232,7 +232,7 @@ void main() {
       final c = makeClock();
       final selected = DateTime(2024, 4, 8, 12);
       c.jumpTo(selected);
-      c.startSkip(fakeNow);
+      c.startSkip();
       fakeNow = fakeNow.add(const Duration(seconds: 2));
       c.tick();
       final currentSimulated = selected.add(const Duration(hours: 2));
