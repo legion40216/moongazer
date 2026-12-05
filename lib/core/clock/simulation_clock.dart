@@ -51,6 +51,9 @@ class ClockState {
   /// Bumped on discontinuities so time-dependent caches are discarded.
   final int jumpCount;
 
+  /// Relative acceleration preset: 1×, 2×, or 3× the existing skip rate.
+  final int accelerationMultiplier;
+
   final DateTime _refReal;
   final DateTime _refSim;
 
@@ -61,6 +64,7 @@ class ClockState {
     required this.modifiers,
     required this.displayTime,
     required this.jumpCount,
+    required this.accelerationMultiplier,
     required DateTime refReal,
     required DateTime refSim,
   })  : modifiers = Set.unmodifiable(modifiers),
@@ -84,6 +88,7 @@ class ClockState {
         modifiers: const {},
         displayTime: now,
         jumpCount: jumpCount,
+        accelerationMultiplier: 1,
         refReal: now,
         refSim: now,
       );
@@ -95,6 +100,7 @@ class ClockState {
       modifiers: {...modifiers, ClockModifier.timeAcceleration},
       displayTime: from,
       jumpCount: jumpCount,
+      accelerationMultiplier: accelerationMultiplier,
       refReal: now,
       refSim: from,
     );
@@ -110,6 +116,7 @@ class ClockState {
       modifiers: {...modifiers, ClockModifier.customDateTime},
       displayTime: t,
       jumpCount: jumpCount + 1,
+      accelerationMultiplier: accelerationMultiplier,
       refReal: keepSkipping ? realNow : t,
       refSim: t,
     );
@@ -123,15 +130,34 @@ class ClockState {
             : const {},
         displayTime: now,
         jumpCount: jumpCount + 1,
+        accelerationMultiplier: accelerationMultiplier,
         refReal: now,
         refSim: now,
       );
+
+  /// Change acceleration without causing a discontinuity in displayed time.
+  /// The current simulated moment becomes the new reference point.
+  ClockState withAccelerationMultiplier(int multiplier, DateTime now) {
+    if (multiplier < 1 || multiplier > 3 || multiplier == accelerationMultiplier) {
+      return this;
+    }
+    final current = tick(now);
+    return ClockState._(
+      modifiers: current.modifiers,
+      displayTime: current.displayTime,
+      jumpCount: current.jumpCount,
+      accelerationMultiplier: multiplier,
+      refReal: now,
+      refSim: current.displayTime,
+    );
+  }
 
   /// Disable acceleration but retain the custom date/time modifier.
   ClockState pauseSkip() => ClockState._(
         modifiers: modifiers.difference({ClockModifier.timeAcceleration}),
         displayTime: displayTime,
         jumpCount: jumpCount,
+        accelerationMultiplier: accelerationMultiplier,
         refReal: displayTime,
         refSim: displayTime,
       );
@@ -146,13 +172,14 @@ class ClockState {
         modifiers: modifiers,
         displayTime: now,
         jumpCount: jumpCount,
+        accelerationMultiplier: accelerationMultiplier,
         refReal: _refReal,
         refSim: _refSim,
       );
     }
 
     final realElapsed = now.difference(_refReal);
-    final simMs = (realElapsed.inMilliseconds * skipFactor).round();
+    final simMs = (realElapsed.inMilliseconds * skipFactor * accelerationMultiplier).round();
     final simTime = ClockRange.clamp(_refSim.add(Duration(milliseconds: simMs)));
     return ClockState._(
       modifiers: modifiers,
@@ -209,6 +236,13 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
       state = state.startSkip(_now());
     }
     _startTimer(); // restart with the right interval
+  }
+
+  /// Select 1×, 2×, or 3× of the standard one-hour-per-second rate.
+  void setAccelerationMultiplier(int multiplier) {
+    if (!state.isSkipping || multiplier < 1 || multiplier > 3) return;
+    if (multiplier == state.accelerationMultiplier) return;
+    state = state.withAccelerationMultiplier(multiplier, _now());
   }
 
   /// Show [when] (interpreted as given – the UI passes the phone's local time)
