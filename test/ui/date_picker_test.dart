@@ -76,7 +76,7 @@ void main() {
     // Remove only the custom-date modifier.
     await tester.tap(find.byTooltip('Remove custom date'));
     await tester.pump();
-    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
     expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Pick Date'), findsOneWidget);
@@ -98,6 +98,7 @@ void main() {
     expect(find.text('ACCELERATION SPEED'), findsNothing);
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
+    expect(find.text('TIME ACCELERATION'), findsOneWidget);
     expect(find.text('ACCELERATION SPEED'), findsOneWidget);
     expect(find.text('1×  Standard'), findsOneWidget);
     expect(find.text('2×  Double'), findsOneWidget);
@@ -116,7 +117,7 @@ void main() {
 
     await tester.tap(find.text('Normal Time'));
     await tester.pump();
-    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -138,7 +139,7 @@ void main() {
     await tester.tap(find.text('OK'));
     await pumpDialog(tester);
 
-    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
     expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
     expect(find.text('Pick Date'), findsOneWidget);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
@@ -165,7 +166,7 @@ void main() {
     await pumpDialog(tester);
     await tester.tap(find.text('OK'));
     await pumpDialog(tester);
-    expect(find.text('TIME MODIFIERS'), findsOneWidget);
+    expect(find.text('CUSTOM DATE & TIME'), findsOneWidget);
 
     // Pick today's date and accept the current time.
     await tester.tap(find.text('Date set'));
@@ -177,7 +178,7 @@ void main() {
     await tester.tap(find.text('OK'));
     await pumpDialog(tester);
 
-    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
     expect(find.text('Pick Date'), findsOneWidget);
     expect(find.text('10:30:00  5 Dec 2026'), findsOneWidget);
 
@@ -210,14 +211,14 @@ void main() {
 
     await tester.tap(find.byTooltip('Remove time acceleration'));
     await tester.pump();
-    expect(find.text('TIME MODIFIERS'), findsOneWidget);
+    expect(find.text('CUSTOM DATE & TIME'), findsOneWidget);
     expect(find.byTooltip('Remove custom date'), findsOneWidget);
     expect(find.byTooltip('Remove time acceleration'), findsNothing);
     expect(find.text('Date set'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Remove custom date'));
     await tester.pump();
-    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -236,7 +237,7 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await pumpDialog(tester);
 
-    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
