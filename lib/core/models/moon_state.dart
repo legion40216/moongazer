@@ -50,7 +50,9 @@ class MoonState {
       clockMode == ClockMode.paused || clockMode == ClockMode.pausedPinned;
 
   /// True while showing a user-picked date instead of the real time.
-  bool get isPinned => clockMode == ClockMode.pinned || clockMode == ClockMode.skipPinned;
+  bool get isPinned => clockMode == ClockMode.pinned ||
+      clockMode == ClockMode.skipPinned ||
+      clockMode == ClockMode.pausedPinned;
 
   const MoonState({
     required this.displayTime,
