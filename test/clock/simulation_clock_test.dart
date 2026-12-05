@@ -160,15 +160,13 @@ void main() {
       expect(c.state.displayTime, beforeChange.add(const Duration(hours: 10)));
     });
 
-    test('acceleration speed is retained when paused on a custom date', () {
+    test('cancelling after a speed change restores the selected custom date', () {
       final c = makeClock();
       c.jumpTo(DateTime(2024, 4, 8, 12));
       c.toggleSkip();
       c.setAccelerationMultiplier(3);
       fakeNow = fakeNow.add(const Duration(seconds: 2));
       c.tick();
-      final acceleratedMoment = DateTime(2024, 4, 8, 18);
-
       c.toggleSkip();
       expect(c.state.isPinned, isTrue);
       expect(c.state.isSkipping, isFalse);
@@ -177,15 +175,13 @@ void main() {
       expect(c.state.accelerationMultiplier, 3);
     });
 
-    test('pausing acceleration keeps the selected custom date', () {
+    test('cancelling acceleration keeps the selected custom date pinned', () {
       final c = makeClock();
       final pinned = DateTime(2024, 4, 8, 12);
       c.jumpTo(pinned);
       c.toggleSkip();
       fakeNow = fakeNow.add(const Duration(seconds: 3));
       c.tick();
-      final acceleratedMoment = pinned.add(const Duration(hours: 3));
-
       c.toggleSkip();
       expect(c.state.mode, ClockMode.pinned);
       expect(c.state.isPinned, isTrue);
