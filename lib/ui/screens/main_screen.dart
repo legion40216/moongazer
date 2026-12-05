@@ -10,6 +10,7 @@ import '../../providers/providers.dart';
 import '../../services/audio_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/star_field_widget.dart';
+import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
@@ -175,6 +176,34 @@ class _HeroSection extends StatelessWidget {
             elongation: state.elongation,
             isNorthernHemisphere: state.isNorthernHemisphere,
             size: 220,
+          ),
+
+          // Phase calendar – top left
+          Positioned(
+            top: 12,
+            left: 16,
+            child: Tooltip(
+              message: 'Phase calendar',
+              child: InkWell(
+                key: const Key('open-calendar'),
+                borderRadius: BorderRadius.circular(3),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
+                ),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentFaint,
+                    border: Border.all(
+                        color: AppColors.accent.withValues(alpha: 0.5)),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: const Icon(Icons.calendar_month_outlined,
+                      size: 16, color: AppColors.accentDim),
+                ),
+              ),
+            ),
           ),
 
           // Hemisphere badge – top right
