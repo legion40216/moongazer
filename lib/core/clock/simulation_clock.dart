@@ -278,6 +278,13 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     _startTimer(); // restart with the right interval
   }
 
+  /// Start acceleration from the live clock or resume it from a paused moment.
+  void startSkip() {
+    if (state.hasAcceleration && !state.isAccelerationPaused) return;
+    state = state.startSkip(_now());
+    _startTimer();
+  }
+
   /// Pause acceleration at the latest simulated instant.
   void pauseSkip() {
     if (!state.isSkipping) return;
