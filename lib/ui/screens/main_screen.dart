@@ -19,6 +19,7 @@ import '../../providers/reminder_providers.dart';
 final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
 final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
 final _modifierDateFmt = DateFormat('EEE, d MMM yyyy · HH:mm');
+final _simulatedDateFmt = DateFormat('EEE, d MMM yyyy · HH:mm:ss');
 
 class MainScreen extends ConsumerWidget {
   const MainScreen({super.key});
@@ -271,6 +272,7 @@ class _TimeCard extends StatelessWidget {
     required VoidCallback onRemove,
     required String removeTooltip,
     Widget? footer,
+    Widget? body,
   }) {
     return Container(
       width: double.infinity,
@@ -308,14 +310,14 @@ class _TimeCard extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 constraints: const BoxConstraints.tightFor(width: 32, height: 32),
                 padding: EdgeInsets.zero,
-                icon: Icon(Icons.close, color: color, size: 17),
+                icon: const Icon(Icons.close, color: Color(0xFF9A9A9A), size: 17),
               ),
             ],
           ),
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.only(left: 27),
-            child: Text(description, style: AppTextStyles.label(size: 10).copyWith(
+            child: body ?? Text(description, style: AppTextStyles.label(size: 10).copyWith(
               color: const Color(0xFFE2DCCF),
             )),
           ),
@@ -349,8 +351,32 @@ class _TimeCard extends StatelessWidget {
         icon: Icons.fast_forward_rounded,
         color: _skipColor,
         title: 'TIME ACCELERATION',
-        description: '${accelerationMultiplier}h / sec',
+        description: '',
         status: isAccelerationPaused ? 'PAUSED' : 'RUNNING',
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('SIMULATED TIME',
+              style: AppTextStyles.label(size: 9).copyWith(
+                color: _skipColor,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(_simulatedDateFmt.format(pinnedDateTime),
+              style: AppTextStyles.hero(size: 18).copyWith(
+                color: _skipColor,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text('${accelerationMultiplier} simulated hour${accelerationMultiplier == 1 ? '' : 's'} / real second',
+              style: AppTextStyles.label(size: 10).copyWith(
+                color: const Color(0xFFE2DCCF),
+              ),
+            ),
+          ],
+        ),
         onRemove: onStopAcceleration,
         removeTooltip: 'Remove time acceleration',
         footer: Column(
@@ -421,10 +447,37 @@ class _TimeCard extends StatelessWidget {
     return Column(
       children: [
         if (modifierCards.isNotEmpty) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+          Container(
+            width: double.infinity,
+            margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              border: Border.all(color: AppColors.cardBorder),
+              borderRadius: BorderRadius.circular(6),
+            ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('TIME MODIFIERS',
+                        style: AppTextStyles.heading(size: 11).copyWith(
+                          color: AppColors.textPrimary,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                    Text('${modifierCards.length} ACTIVE',
+                      style: AppTextStyles.label(size: 9).copyWith(
+                        color: AppColors.textSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 for (var i = 0; i < modifierCards.length; i++) ...[
                   if (i > 0) const SizedBox(height: 8),
                   modifierCards[i],
