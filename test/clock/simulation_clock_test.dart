@@ -203,6 +203,7 @@ void main() {
 
       c.pauseSkip();
       expect(c.state.isAccelerationPaused, isTrue);
+      expect(c.state.mode, ClockMode.paused);
       expect(c.state.hasAcceleration, isTrue);
       expect(c.state.displayTime, pausedAt);
       expect(c.isTimerRunning, isFalse);
@@ -215,6 +216,34 @@ void main() {
       expect(c.state.isSkipping, isTrue);
       fakeNow = fakeNow.add(const Duration(seconds: 2));
       c.tick();
+      expect(c.state.displayTime, pausedAt.add(const Duration(hours: 2)));
+    });
+
+    test('pause and resume preserve a selected custom date', () {
+      final c = makeClock();
+      final selected = DateTime(2024, 4, 8, 12);
+      c.jumpTo(selected);
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      final pausedAt = selected.add(const Duration(hours: 3));
+
+      c.pauseSkip();
+      expect(c.state.mode, ClockMode.pausedPinned);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.displayTime, pausedAt);
+
+      fakeNow = fakeNow.add(const Duration(minutes: 1));
+      c.tick();
+      expect(c.state.displayTime, pausedAt);
+
+      c.resumeSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      expect(c.state.displayTime, pausedAt.add(const Duration(hours: 2)));
+
+      c.stopSkip();
+      expect(c.state.mode, ClockMode.pinned);
       expect(c.state.displayTime, pausedAt.add(const Duration(hours: 2)));
     });
 
