@@ -35,218 +35,87 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
-  testWidgets(
-      'pick a date and time -> PINNED shows that moment; Back to now returns',
-      (tester) async {
+  Future<void> setUpScreen(WidgetTester tester, DateTime fakeNow) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1200, 2600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-
-    final fakeNow = DateTime(2026, 12, 3, 10, 30); // local
     await tester.pumpWidget(app(fakeNow));
     await tester.pump(const Duration(milliseconds: 100));
+  }
 
-    // Live: no badge, the real time is shown.
-    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
-    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
-    expect(find.text('Pick Date'), findsOneWidget);
-
-    // The sheet of quick jumps opens first; choose the custom date route.
-    await tester.tap(find.text('Pick Date'));
+  // Pick Date -> "Choose date & time…" -> [day] -> OK -> OK (time).
+  Future<void> pickCustom(WidgetTester tester,
+      {String opener = 'Pick Date', String? day}) async {
+    await tester.tap(find.text(opener));
     await pumpDialog(tester);
     await tester.tap(find.byKey(const Key('pickCustomDate')));
     await pumpDialog(tester);
+    if (day != null) {
+      await tester.tap(find.text(day));
+      await tester.pump();
+    }
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+  }
 
-    // Date dialog opens on today's month; choose the 15th, then OK.
+  Future<void> unmount(WidgetTester tester) =>
+      tester.pumpWidget(const SizedBox());
+
+  testWidgets('live: one clock, LIVE badge, no "Now" line', (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+
+    expect(find.text('VIEWING'), findsOneWidget);
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('SELECTED'), findsNothing);
+    expect(find.text('ACCELERATING'), findsNothing);
+    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expect(find.textContaining('Now:'), findsNothing);
+    expect(find.text('Back to now'), findsNothing);
+    expect(find.text('Pick Date'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('pick a date and time: the big clock shows it, Now shows reality',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+
+    await tester.tap(find.text('Pick Date'));
+    await pumpDialog(tester);
+    expect(find.text('Apollo 11 landing'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pickCustomDate')));
+    await pumpDialog(tester);
     await tester.tap(find.text('15'));
     await tester.pump();
     await tester.tap(find.text('OK'));
     await pumpDialog(tester);
-
-    // Time dialog opens on the current time of day; accept it.
     await tester.tap(find.text('OK'));
     await pumpDialog(tester);
 
-    // Pinned to 15 Dec 2026 at the same time of day.
-    expect(find.text('CUSTOM DATE & TIME'), findsOneWidget);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
-    expect(find.text('Tue, 15 Dec 2026 · 10:30'), findsOneWidget);
-    expect(find.text('EDIT DATE & TIME'), findsNothing);
-    expect(find.byTooltip('Remove custom date'), findsOneWidget);
-    expect(find.text('Date set'), findsOneWidget);
-    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
-
-    // Remove only the custom-date modifier.
-    await tester.tap(find.byTooltip('Remove custom date'));
-    await tester.pump();
-    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
-    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
-    expect(find.text('Pick Date'), findsOneWidget);
-
-    // Unmount so the clock timer and star-field animation are disposed.
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('acceleration speed choices appear in the modifier card',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(1200, 2600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(app(DateTime(2026, 12, 3, 10, 30)));
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(find.text('ACCELERATION SPEED'), findsNothing);
-    await tester.tap(find.text('Skip Time'));
-    await tester.pump();
-    expect(find.text('TIME ACCELERATION'), findsOneWidget);
-    expect(find.text('ACCELERATION SPEED'), findsOneWidget);
-    expect(find.text('1×  Standard'), findsOneWidget);
-    expect(find.text('2×  Double'), findsOneWidget);
-    expect(find.text('3×  Triple'), findsOneWidget);
-
-    await tester.tap(find.text('2×  Double'));
-    await tester.pump();
-    expect(
-      find.text('2 simulated hours / real second'),
-      findsOneWidget,
-    );
-    expect(find.text('Pause'), findsOneWidget);
-    expect(find.byTooltip('Remove time acceleration'), findsOneWidget);
-
-    await tester.tap(find.text('Pause'));
-    await tester.pump();
-    expect(find.text('PAUSED'), findsOneWidget);
-    expect(find.text('Resume'), findsOneWidget);
-
-    await tester.tap(find.text('Normal Time'));
-    await tester.pump();
-    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
-
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('choosing the current date and time does not create a pin',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(1200, 2600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(app(DateTime(2026, 12, 3, 10, 30)));
-    await tester.pump(const Duration(milliseconds: 100));
-
-    await tester.tap(find.text('Pick Date'));
-    await pumpDialog(tester);
-    await tester.tap(find.byKey(const Key('pickCustomDate')));
-    await pumpDialog(tester);
-    await tester.tap(find.text('OK'));
-    await pumpDialog(tester);
-    await tester.tap(find.text('OK'));
-    await pumpDialog(tester);
-
-    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
-    expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
-    expect(find.text('Pick Date'), findsOneWidget);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('choosing today and the current time clears an existing date modifier',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(1200, 2600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(app(DateTime(2026, 12, 5, 10, 30)));
-    await tester.pump(const Duration(milliseconds: 100));
-
-    // First pin the Moon to tomorrow.
-    await tester.tap(find.text('Pick Date'));
-    await pumpDialog(tester);
-    await tester.tap(find.byKey(const Key('pickCustomDate')));
-    await pumpDialog(tester);
-    await tester.tap(find.text('6'));
-    await tester.pump();
-    await tester.tap(find.text('OK'));
-    await pumpDialog(tester);
-    await tester.tap(find.text('OK'));
-    await pumpDialog(tester);
-    expect(find.text('CUSTOM DATE & TIME'), findsOneWidget);
-
-    // Pick today's date and accept the current time.
-    await tester.tap(find.text('Date set'));
-    await pumpDialog(tester);
-    await tester.tap(find.byKey(const Key('pickCustomDate')));
-    await pumpDialog(tester);
-    await tester.tap(find.text('5'));
-    await tester.pump();
-    await tester.tap(find.text('OK'));
-    await pumpDialog(tester);
-    await tester.tap(find.text('OK'));
-    await pumpDialog(tester);
-
-    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
-    expect(find.text('Pick Date'), findsOneWidget);
-    expect(find.text('10:30:00  5 Dec 2026'), findsOneWidget);
-
-    await tester.pumpWidget(const SizedBox());
-  });
-
-  testWidgets('removing acceleration leaves the custom date active',
-      (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(1200, 2600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(app(DateTime(2026, 12, 5, 10, 30)));
-    await tester.pump(const Duration(milliseconds: 100));
-
-    await tester.tap(find.text('Pick Date'));
-    await pumpDialog(tester);
-    await tester.tap(find.byKey(const Key('pickCustomDate')));
-    await pumpDialog(tester);
-    await tester.tap(find.text('6'));
-    await tester.pump();
-    await tester.tap(find.text('OK'));
-    await pumpDialog(tester);
-    await tester.tap(find.text('OK'));
-    await pumpDialog(tester);
-
-    await tester.tap(find.text('Skip Time'));
-    await tester.pump();
-    expect(find.byTooltip('Remove custom date'), findsOneWidget);
-    expect(find.byTooltip('Remove time acceleration'), findsOneWidget);
-
-    await tester.tap(find.byTooltip('Remove time acceleration'));
-    await tester.pump();
-    expect(find.text('CUSTOM DATE & TIME'), findsOneWidget);
-    expect(find.byTooltip('Remove custom date'), findsOneWidget);
-    expect(find.byTooltip('Remove time acceleration'), findsNothing);
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('LIVE'), findsNothing);
+    // The headline clock is the selected moment...
+    expect(find.text('10:30:00  15 Dec 2026'), findsOneWidget);
+    // ...and the real time is the small reference line.
+    expect(find.text('Now: 10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Date set'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Remove custom date'));
+    await tester.tap(find.text('Back to now'));
     await tester.pump();
-    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('SELECTED'), findsNothing);
+    expect(find.textContaining('Now:'), findsNothing);
+    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expect(find.text('Pick Date'), findsOneWidget);
 
-    await tester.pumpWidget(const SizedBox());
+    await unmount(tester);
   });
 
   testWidgets('cancelling the date dialog changes nothing', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(1200, 2600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(app(DateTime(2026, 12, 3, 10, 30)));
-    await tester.pump(const Duration(milliseconds: 100));
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
     await tester.tap(find.text('Pick Date'));
     await pumpDialog(tester);
@@ -255,20 +124,15 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await pumpDialog(tester);
 
-    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('SELECTED'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
 
-    await tester.pumpWidget(const SizedBox());
+    await unmount(tester);
   });
 
   testWidgets('a preset jumps straight to that moment', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(1200, 2600);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(app(DateTime(2026, 12, 3, 10, 30)));
-    await tester.pump(const Duration(milliseconds: 100));
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
     await tester.tap(find.text('Pick Date'));
     await pumpDialog(tester);
@@ -276,13 +140,108 @@ void main() {
     await pumpDialog(tester);
 
     // No further dialog: the date is applied at once.
-    expect(find.text('CUSTOM DATE & TIME'), findsOneWidget);
+    expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('Date set'), findsOneWidget);
-    // 8 Apr 2024 18:17 UTC, shown in local time (the day can differ by zone,
+    // 8 Apr 2024 18:17 UTC shown in local time (the day can differ by zone,
     // the month and year cannot).
     expect(find.textContaining('Apr 2024'), findsWidgets);
 
-    await tester.pumpWidget(const SizedBox());
+    await unmount(tester);
+  });
+
+  testWidgets('choosing the current date and time is an ordinary selection',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+
+    await pickCustom(tester); // today, current time
+
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('LIVE'), findsNothing);
+    expect(find.text('Now: 10:30:00  3 Dec 2026'), findsOneWidget);
+
+    await tester.tap(find.text('Back to now'));
+    await tester.pump();
+    expect(find.text('LIVE'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('Skip Time shows the speed presets; pause and resume work',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+
+    expect(find.text('SPEED'), findsNothing);
+    await tester.tap(find.text('Skip Time'));
+    await tester.pump();
+
+    expect(find.text('ACCELERATING'), findsOneWidget);
+    expect(find.text('LIVE'), findsNothing);
+    for (final label in ['1 min/s', '1 hour/s', '1 day/s', '1 week/s']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    ChoiceChip chip(String label) =>
+        tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label));
+    expect(chip('1 hour/s').selected, isTrue, reason: 'the original speed');
+
+    await tester.tap(find.text('1 day/s'));
+    await tester.pump();
+    expect(chip('1 day/s').selected, isTrue);
+    expect(chip('1 hour/s').selected, isFalse);
+
+    await tester.tap(find.text('Pause'));
+    await tester.pump();
+    expect(find.text('PAUSED'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
+
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(find.text('ACCELERATING'), findsOneWidget);
+
+    await tester.tap(find.text('Normal Time'));
+    await tester.pump();
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('SPEED'), findsNothing);
+
+    await unmount(tester);
+  });
+
+  testWidgets('Clear date removes only the date while accelerating',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+
+    await pickCustom(tester, day: '15');
+    await tester.tap(find.text('Skip Time'));
+    await tester.pump();
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('ACCELERATING'), findsOneWidget);
+    expect(find.text('Clear date'), findsOneWidget);
+
+    await tester.tap(find.text('Clear date'));
+    await tester.pump();
+    expect(find.text('SELECTED'), findsNothing);
+    expect(find.text('ACCELERATING'), findsOneWidget);
+    expect(find.text('Clear date'), findsNothing);
+    expect(find.text('Pick Date'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('Back to now clears the date and the acceleration together',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+
+    await pickCustom(tester, day: '15');
+    await tester.tap(find.text('Skip Time'));
+    await tester.pump();
+    await tester.tap(find.text('Back to now'));
+    await tester.pump();
+
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('SELECTED'), findsNothing);
+    expect(find.text('ACCELERATING'), findsNothing);
+    expect(find.text('Skip Time'), findsOneWidget);
+
+    await unmount(tester);
   });
 
   test('every preset is inside the supported range', () {

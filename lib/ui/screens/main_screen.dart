@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/astronomy/moon_calculator.dart';
+import '../../core/clock/simulation_clock.dart';
 import '../../core/models/hemisphere.dart';
 import '../../core/models/moon_state.dart';
 import '../../providers/providers.dart';
@@ -18,8 +19,6 @@ import '../../providers/reminder_providers.dart';
 
 final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
 final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
-final _modifierDateFmt = DateFormat('EEE, d MMM yyyy · HH:mm');
-final _simulatedDateFmt = DateFormat('EEE, d MMM yyyy · HH:mm:ss');
 
 class MainScreen extends ConsumerWidget {
   const MainScreen({super.key});
@@ -60,32 +59,32 @@ class MainScreen extends ConsumerWidget {
 
                         const SizedBox(height: 8),
 
-                        // ── Time display ────────────────────────────────
-                        _TimeCard(
-                          localTime: realTime,
-                          utcTime: realTime.toUtc(),
-                          pinnedDateTime: state.displayTime,
+                        // ── Which moment the screen shows ───────────────
+                        _ViewingCard(
+                          viewing: state.displayTime,
+                          now: realTime,
+                          isPinned: clock.isPinned,
                           hasAcceleration: clock.hasAcceleration,
                           isAccelerationPaused: clock.isAccelerationPaused,
-                          isPinned: state.isPinned,
-                          accelerationMultiplier: clock.accelerationMultiplier,
-                          onChangeAccelerationMultiplier: (multiplier) => ref
+                          rate: clock.rate,
+                          onChangeRate: (rate) => ref
                               .read(simulationClockProvider.notifier)
-                              .setAccelerationMultiplier(multiplier),
-                          onRemoveCustomDateTime: () => ref
-                              .read(simulationClockProvider.notifier)
-                              .clearCustomDateTime(),
-                          onPauseResumeAcceleration: () {
-                            final notifier = ref.read(simulationClockProvider.notifier);
+                              .setAccelerationRate(rate),
+                          onPauseResume: () {
+                            final notifier =
+                                ref.read(simulationClockProvider.notifier);
                             if (clock.isAccelerationPaused) {
                               notifier.resumeSkip();
                             } else {
                               notifier.pauseSkip();
                             }
                           },
-                          onStopAcceleration: () => ref
+                          onClearDate: () => ref
                               .read(simulationClockProvider.notifier)
-                              .stopSkip(),
+                              .clearCustomDateTime(),
+                          onBackToNow: () => ref
+                              .read(simulationClockProvider.notifier)
+                              .returnToLive(),
                         ),
 
                         const SizedBox(height: 4),
@@ -231,55 +230,108 @@ class _HemisphereBadge extends StatelessWidget {
   }
 }
 
-// ── Time card ──────────────────────────────────────────────────────────────────
+// ── Viewing card ───────────────────────────────────────────────────────────────
 
-class _TimeCard extends StatelessWidget {
-  final DateTime localTime;
-  final DateTime utcTime;
-  final DateTime pinnedDateTime;
+/// The one place that says *which moment* the whole screen is about.
+///
+/// The big clock is always the moment being viewed (local and UTC), exactly as
+/// in the original program. When that is not the real time, a small "Now" line
+/// shows the real time for reference and the badges say why they differ.
+class _ViewingCard extends StatelessWidget {
+  final DateTime viewing;
+  final DateTime now;
+  final bool isPinned;
   final bool hasAcceleration;
   final bool isAccelerationPaused;
-  final bool isPinned;
-  final int accelerationMultiplier;
-  final ValueChanged<int> onChangeAccelerationMultiplier;
-  final VoidCallback onRemoveCustomDateTime;
-  final VoidCallback onPauseResumeAcceleration;
-  final VoidCallback onStopAcceleration;
+  final AccelerationRate rate;
+  final ValueChanged<AccelerationRate> onChangeRate;
+  final VoidCallback onPauseResume;
+  final VoidCallback onClearDate;
+  final VoidCallback onBackToNow;
 
-  const _TimeCard({
-    required this.localTime,
-    required this.utcTime,
-    required this.pinnedDateTime,
+  const _ViewingCard({
+    required this.viewing,
+    required this.now,
+    required this.isPinned,
     required this.hasAcceleration,
     required this.isAccelerationPaused,
-    required this.isPinned,
-    required this.accelerationMultiplier,
-    required this.onChangeAccelerationMultiplier,
-    required this.onRemoveCustomDateTime,
-    required this.onPauseResumeAcceleration,
-    required this.onStopAcceleration,
+    required this.rate,
+    required this.onChangeRate,
+    required this.onPauseResume,
+    required this.onClearDate,
+    required this.onBackToNow,
   });
 
-  static const _pinnedColor = Color(0xFFFFC46B);
-  static const _skipColor = Color(0xFF75C9FF);
+  static const _selectedColor = Color(0xFFFFC46B);
+  static const _accelColor = Color(0xFF75C9FF);
 
-  Widget _modifierRow({
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String description,
-    required String status,
-    required VoidCallback onRemove,
-    required String removeTooltip,
-    Widget? footer,
-    Widget? body,
-  }) {
+  bool get _isLive => !isPinned && !hasAcceleration;
+
+  Color get _clockColor => _isLive
+      ? AppColors.accent
+      : (hasAcceleration && !isAccelerationPaused ? _accelColor : _selectedColor);
+
+  Widget _badge(String text, Color color) => Container(
+        margin: const EdgeInsets.only(left: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          border: Border.all(color: color.withValues(alpha: 0.55)),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: Text(text,
+            style: AppTextStyles.label(size: 9)
+                .copyWith(color: color, fontWeight: FontWeight.w700)),
+      );
+
+  Widget _rateChip(AccelerationRate r) {
+    final selected = r == rate;
+    return Expanded(
+      child: Padding(
+        padding: EdgeInsets.only(right: r == AccelerationRate.values.last ? 0 : 6),
+        child: ChoiceChip(
+          label: SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(r.label),
+            ),
+          ),
+          selected: selected,
+          onSelected: (_) => onChangeRate(r),
+          showCheckmark: false,
+          labelPadding: EdgeInsets.zero,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          labelStyle: AppTextStyles.label(size: 10).copyWith(
+            color: selected ? const Color(0xFF101010) : _accelColor,
+            fontWeight: FontWeight.w700,
+          ),
+          selectedColor: _accelColor,
+          backgroundColor: _accelColor.withValues(alpha: 0.08),
+          side: BorderSide(
+              color: _accelColor.withValues(alpha: selected ? 1 : 0.35)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.compact,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.07),
-        border: Border.all(color: color.withValues(alpha: 0.55)),
+        color: AppColors.card,
+        border: Border.all(
+          color: _isLive
+              ? AppColors.cardBorder
+              : _clockColor.withValues(alpha: 0.55),
+        ),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(
@@ -287,233 +339,86 @@ class _TimeCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: 19),
-              const SizedBox(width: 8),
               Expanded(
-                child: Text(title, style: AppTextStyles.heading(size: 11).copyWith(
-                  color: color, letterSpacing: 0.5,
-                )),
+                child: Text('VIEWING',
+                    style: AppTextStyles.heading(size: 11).copyWith(
+                      color: AppColors.textPrimary,
+                      letterSpacing: 0.6,
+                    )),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-                child: Text(status, style: AppTextStyles.label(size: 9).copyWith(
-                  color: color, fontWeight: FontWeight.w700,
-                )),
-              ),
-              IconButton(
-                tooltip: removeTooltip,
-                onPressed: onRemove,
-                visualDensity: VisualDensity.compact,
-                constraints: const BoxConstraints.tightFor(width: 32, height: 32),
-                padding: EdgeInsets.zero,
-                icon: const Icon(Icons.close, color: Color(0xFF9A9A9A), size: 17),
-              ),
+              if (_isLive) _badge('LIVE', AppColors.accent),
+              if (isPinned) _badge('SELECTED', _selectedColor),
+              if (hasAcceleration)
+                _badge(isAccelerationPaused ? 'PAUSED' : 'ACCELERATING',
+                    _accelColor),
             ],
           ),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.only(left: 27),
-            child: body ?? Text(description, style: AppTextStyles.label(size: 10).copyWith(
-              color: const Color(0xFFE2DCCF),
-            )),
-          ),
-          if (footer != null) ...[
-            const SizedBox(height: 12),
-            footer,
+          const SizedBox(height: 8),
+          Text('Local time:', style: AppTextStyles.label()),
+          const SizedBox(height: 3),
+          Text(_localFmt.format(viewing.toLocal()),
+              style: AppTextStyles.hero(size: 17).copyWith(color: _clockColor)),
+          const SizedBox(height: 8),
+          Text('Universal time (GMT):', style: AppTextStyles.label()),
+          const SizedBox(height: 2),
+          Text('${_utcFmt.format(viewing.toUtc())} UTC',
+              style: AppTextStyles.value()),
+          if (!_isLive) ...[
+            const SizedBox(height: 8),
+            Text('Now: ${_localFmt.format(now.toLocal())}',
+                style: AppTextStyles.label(size: 10)
+                    .copyWith(color: AppColors.textSecondary)),
+          ],
+          if (hasAcceleration) ...[
+            const SizedBox(height: 10),
+            Text('SPEED',
+                style: AppTextStyles.label(size: 9).copyWith(
+                  color: _accelColor,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                )),
+            const SizedBox(height: 6),
+            Row(children: [for (final r in AccelerationRate.values) _rateChip(r)]),
+          ],
+          if (!_isLive) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (hasAcceleration)
+                  OutlinedButton.icon(
+                    onPressed: onPauseResume,
+                    icon: Icon(
+                        isAccelerationPaused ? Icons.play_arrow : Icons.pause,
+                        size: 17),
+                    label: Text(isAccelerationPaused ? 'Resume' : 'Pause'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: _accelColor,
+                      side: BorderSide(
+                          color: _accelColor.withValues(alpha: 0.55)),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(4)),
+                    ),
+                  ),
+                if (isPinned && hasAcceleration)
+                  TextButton(
+                    onPressed: onClearDate,
+                    child: const Text('Clear date'),
+                  ),
+                TextButton.icon(
+                  onPressed: onBackToNow,
+                  icon: const Icon(Icons.history, size: 17),
+                  label: const Text('Back to now'),
+                ),
+              ],
+            ),
           ],
         ],
       ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final modifierCards = <Widget>[];
-
-    if (isPinned) {
-      modifierCards.add(_modifierRow(
-        icon: Icons.event_available_outlined,
-        color: _pinnedColor,
-        title: 'CUSTOM DATE & TIME',
-        description: _modifierDateFmt.format(pinnedDateTime),
-        status: 'ACTIVE',
-        onRemove: onRemoveCustomDateTime,
-        removeTooltip: 'Remove custom date',
-      ));
-    }
-
-    if (hasAcceleration) {
-      modifierCards.add(_modifierRow(
-        icon: Icons.fast_forward_rounded,
-        color: _skipColor,
-        title: 'TIME ACCELERATION',
-        description: '',
-        status: isAccelerationPaused ? 'PAUSED' : 'RUNNING',
-        body: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('SIMULATED TIME',
-              style: AppTextStyles.label(size: 9).copyWith(
-                color: _skipColor,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(_simulatedDateFmt.format(pinnedDateTime),
-              style: AppTextStyles.hero(size: 18).copyWith(
-                color: _skipColor,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text('${accelerationMultiplier} simulated hour${accelerationMultiplier == 1 ? '' : 's'} / real second',
-              style: AppTextStyles.label(size: 10).copyWith(
-                color: const Color(0xFFE2DCCF),
-              ),
-            ),
-          ],
-        ),
-        onRemove: onStopAcceleration,
-        removeTooltip: 'Remove time acceleration',
-        footer: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('ACCELERATION SPEED',
-              style: AppTextStyles.label(size: 9).copyWith(
-                color: _skipColor,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                for (final multiplier in const [1, 2, 3]) ...[
-                  Expanded(
-                    child: ChoiceChip(
-                      label: Text('${multiplier}×  ${['Standard', 'Double', 'Triple'][multiplier - 1]}'),
-                      selected: accelerationMultiplier == multiplier,
-                      onSelected: (_) => onChangeAccelerationMultiplier(multiplier),
-                      showCheckmark: false,
-                      labelStyle: AppTextStyles.label(size: 10).copyWith(
-                        color: accelerationMultiplier == multiplier
-                            ? const Color(0xFF101010)
-                            : _skipColor,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      selectedColor: _skipColor,
-                      backgroundColor: _skipColor.withValues(alpha: 0.08),
-                      side: BorderSide(
-                        color: accelerationMultiplier == multiplier
-                            ? _skipColor
-                            : _skipColor.withValues(alpha: 0.35),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 2),
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ),
-                  if (multiplier != 3) const SizedBox(width: 6),
-                ],
-              ],
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: onPauseResumeAcceleration,
-                icon: Icon(isAccelerationPaused ? Icons.play_arrow : Icons.pause, size: 17),
-                label: Text(isAccelerationPaused ? 'Resume' : 'Pause'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: _skipColor,
-                  side: BorderSide(color: _skipColor.withValues(alpha: 0.55)),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ));
-    }
-
-    return Column(
-      children: [
-        if (modifierCards.isNotEmpty) ...[
-          Container(
-            width: double.infinity,
-            margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              border: Border.all(color: AppColors.cardBorder),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text('TIME MODIFIERS',
-                        style: AppTextStyles.heading(size: 11).copyWith(
-                          color: AppColors.textPrimary,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ),
-                    Text('${modifierCards.length} ACTIVE',
-                      style: AppTextStyles.label(size: 9).copyWith(
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                for (var i = 0; i < modifierCards.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 8),
-                  modifierCards[i],
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-        ],
-        Container(
-          width: double.infinity,
-          margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            border: Border.all(color: AppColors.cardBorder),
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Local time:', style: AppTextStyles.label()),
-              const SizedBox(height: 3),
-              Text(_localFmt.format(localTime),
-                style: AppTextStyles.hero(size: 17).copyWith(
-                  color: AppColors.accent,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text('Universal time (GMT):', style: AppTextStyles.label()),
-              const SizedBox(height: 2),
-              Text('${_utcFmt.format(utcTime)} UTC', style: AppTextStyles.value()),
-            ],
-          ),
-        ),
-      ],
     );
   }
 }

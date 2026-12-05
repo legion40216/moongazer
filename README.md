@@ -18,8 +18,8 @@ Built mobile-first for iOS and Android, with cross-platform desktop support.
   - Next solar & lunar eclipse with type (Total / Partial / Annular / Hybrid / Non-central / Penumbral) and a countdown
 - **Moonrise & moonset** for your location (GPS or a bundled list of ~70 cities), shown in that city's own time zone
 - **Reminders** — optional notifications for full moon, new moon, and solar/lunar eclipses (on-device, opt-in)
-- **Pick Date** — one-tap jumps to famous moments (Sputnik 1, Apollo 11, Hubble, Y2K, the 2024 eclipse, 2100) or any date and time from 1900 to 2100 (your phone's local time). Phase, moonrise/moonset, lunar events and eclipses all follow the chosen moment; **Back to now** returns to live. The chosen date is never saved, so the app always starts live
-- **Skip Time mode** — accelerated simulation with selectable 1×, 2× or 3× speed (simulated hours per real second); it can also run from a picked date
+- **Pick Date** — one-tap jumps to famous moments (Sputnik 1, Apollo 11, Hubble, Y2K, the 2024 eclipse, 2100) or any date and time from 1900 to 2100 (your phone's local time). Phase, moonrise/moonset, lunar events and eclipses all follow the chosen moment; The **VIEWING** card always shows the moment the screen is about (local and UTC), with the real time as a small "Now" line; **Back to now** returns to live. The chosen date is never saved, so the app always starts live
+- **Skip Time mode** — accelerated simulation at 1 min/s, 1 hour/s (the original speed), 1 day/s or 1 week/s, with pause/resume; it can also run from a picked date, and Stop returns to that date
 - **Hemisphere toggle** — Northern / Southern (mirrors moon orientation)
 - **Optional launch audio** — the bundled Neil Armstrong "one small step" recording plays on launch when Sound is enabled; playback can be toggled from the bottom controls
 - **Fully offline** — all calculations run on-device
