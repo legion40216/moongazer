@@ -63,6 +63,7 @@ class MainScreen extends ConsumerWidget {
                         _TimeCard(
                           localTime: realTime,
                           utcTime: realTime.toUtc(),
+                          pinnedDateTime: state.displayTime,
                           hasAcceleration: clock.hasAcceleration,
                           isAccelerationPaused: clock.isAccelerationPaused,
                           isPinned: state.isPinned,
@@ -230,6 +231,7 @@ class _HemisphereBadge extends StatelessWidget {
 class _TimeCard extends StatelessWidget {
   final DateTime localTime;
   final DateTime utcTime;
+  final DateTime pinnedDateTime;
   final bool hasAcceleration;
   final bool isAccelerationPaused;
   final bool isPinned;
@@ -242,6 +244,7 @@ class _TimeCard extends StatelessWidget {
   const _TimeCard({
     required this.localTime,
     required this.utcTime,
+    required this.pinnedDateTime,
     required this.hasAcceleration,
     required this.isAccelerationPaused,
     required this.isPinned,
@@ -330,7 +333,7 @@ class _TimeCard extends StatelessWidget {
         icon: Icons.event_available_outlined,
         color: _pinnedColor,
         title: 'CUSTOM DATE & TIME',
-        description: _modifierDateFmt.format(localTime),
+        description: _modifierDateFmt.format(pinnedDateTime),
         status: 'ACTIVE',
         onRemove: onRemoveCustomDateTime,
         removeTooltip: 'Remove custom date',
