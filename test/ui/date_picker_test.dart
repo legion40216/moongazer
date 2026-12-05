@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,6 +20,9 @@ void main() {
         overrides: [
           simulationClockProvider.overrideWith(
             (ref) => SimulationClockNotifier(now: () => fakeNow),
+          ),
+          realTimeProvider.overrideWith(
+            (ref) => Stream<DateTime>.value(fakeNow),
           ),
         ],
         child: MaterialApp(theme: AppTheme.dark, home: const MainScreen()),
@@ -42,7 +47,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     // Live: no badge, the real time is shown.
-    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('CUSTOM DATE & TIME'), findsNothing);
     expect(find.text('CLEAR MODIFIERS · RETURN TO LIVE TIME'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Pick Date'), findsOneWidget);
@@ -60,7 +65,7 @@ void main() {
     await pumpDialog(tester);
 
     // Pinned to 15 Dec 2026 at the same time of day.
-    expect(find.text('TIME MODIFIERS'), findsOneWidget);
+    expect(find.text('CUSTOM DATE & TIME'), findsOneWidget);
     expect(find.text('10:30:00  15 Dec 2026'), findsOneWidget);
     expect(find.text('Tue, 15 Dec 2026 · 10:30'), findsOneWidget);
     expect(find.text('EDIT DATE & TIME'), findsNothing);
