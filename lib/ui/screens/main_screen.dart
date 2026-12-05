@@ -392,7 +392,7 @@ class _TimeCard extends StatelessWidget {
                   for (final multiplier in const [1, 2, 3]) ...[
                     Expanded(
                       child: ChoiceChip(
-                        label: Text('${multiplier}×  ${['Normal', 'Double', 'Triple'][multiplier - 1]}'),
+                        label: Text('${multiplier}×  ${['Standard', 'Double', 'Triple'][multiplier - 1]}'),
                         selected: accelerationMultiplier == multiplier,
                         onSelected: (_) => onChangeAccelerationMultiplier(multiplier),
                         showCheckmark: false,
