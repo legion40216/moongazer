@@ -141,6 +141,82 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('choosing today and the current time clears an existing date modifier',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(app(DateTime(2026, 12, 5, 10, 30)));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // First pin the Moon to tomorrow.
+    await tester.tap(find.text('Pick Date'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('6'));
+    await tester.pump();
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+    expect(find.text('TIME MODIFIERS'), findsOneWidget);
+
+    // Pick today's date and accept the current time.
+    await tester.tap(find.text('Date set'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('5'));
+    await tester.pump();
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+
+    expect(find.text('TIME MODIFIERS'), findsNothing);
+    expect(find.text('Pick Date'), findsOneWidget);
+    expect(find.text('10:30:00  5 Dec 2026'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('removing acceleration leaves the custom date active',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(app(DateTime(2026, 12, 5, 10, 30)));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.text('Pick Date'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('6'));
+    await tester.pump();
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('OK'));
+    await pumpDialog(tester);
+
+    await tester.tap(find.text('Skip Time'));
+    await tester.pump();
+    expect(find.byTooltip('Remove custom date'), findsOneWidget);
+    expect(find.byTooltip('Remove time acceleration'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Remove time acceleration'));
+    await tester.pump();
+    expect(find.text('TIME MODIFIERS'), findsOneWidget);
+    expect(find.byTooltip('Remove custom date'), findsOneWidget);
+    expect(find.byTooltip('Remove time acceleration'), findsNothing);
+    expect(find.text('Date set'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Remove custom date'));
+    await tester.pump();
+    expect(find.text('TIME MODIFIERS'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('cancelling the date dialog changes nothing', (tester) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1200, 2600);
