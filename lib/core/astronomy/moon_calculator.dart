@@ -59,7 +59,7 @@ class MoonPosition {
   /// Named phase
   final MoonPhase phase;
 
-  /// Mean elongation in degrees (0=new, 90=first-quarter, 180=full, 270=last-quarter).
+  /// True elongation in degrees (0=new, 90=first-quarter, 180=full, 270=last-quarter).
   /// Used by the moon painter for hemisphere-aware shadow rendering.
   final double elongation;
 
@@ -151,15 +151,19 @@ class MoonCalculator {
     final lastNMjd = _lastNewMoonJde(jd);
     final age = (jd - lastNMjd).clamp(0.0, 29.53);
 
-    // Phase name derived from mean elongation D
-    final phase = _phaseFromElongation(D);
+    // True elongation of the Moon from the Sun, derived from the same phase
+    // angle as the illumination above (e = 180 - i). Using it for the name and
+    // for the drawn terminator keeps the picture, the percentage and the label
+    // consistent; the mean elongation D can be ~7 degrees off.
+    final trueElongation = AstroMath.normalize360(180.0 - phaseAngle);
+    final phase = _phaseFromElongation(trueElongation);
 
     return MoonPosition(
       illumination: illum,
       ageInDays: age,
       distanceKm: dist,
       phase: phase,
-      elongation: D,
+      elongation: trueElongation,
     );
   }
 
@@ -462,14 +466,21 @@ class MoonCalculator {
 
   // ─── Phase name ───────────────────────────────────────────────────────────
 
-  static MoonPhase _phaseFromElongation(double D) {
-    if (D < 22.5 || D >= 337.5) return MoonPhase.newMoon;
-    if (D < 67.5) return MoonPhase.waxingCrescent;
-    if (D < 112.5) return MoonPhase.firstQuarter;
-    if (D < 157.5) return MoonPhase.waxingGibbous;
-    if (D < 202.5) return MoonPhase.fullMoon;
-    if (D < 247.5) return MoonPhase.waningGibbous;
-    if (D < 292.5) return MoonPhase.lastQuarter;
+  /// Names the phase from the true elongation [e] (degrees).
+  ///
+  /// New, quarter and full moon are *moments*, so they only apply within
+  /// about half a day (+-7 degrees) of the exact event; everything between is
+  /// a crescent or gibbous Moon. (Splitting the circle into eight equal 45
+  /// degree slices would call a 30%-lit Moon a "Last Quarter".)
+  static MoonPhase _phaseFromElongation(double e) {
+    const w = 7.0;
+    if (e < w || e >= 360.0 - w) return MoonPhase.newMoon;
+    if (e < 90.0 - w) return MoonPhase.waxingCrescent;
+    if (e < 90.0 + w) return MoonPhase.firstQuarter;
+    if (e < 180.0 - w) return MoonPhase.waxingGibbous;
+    if (e < 180.0 + w) return MoonPhase.fullMoon;
+    if (e < 270.0 - w) return MoonPhase.waningGibbous;
+    if (e < 270.0 + w) return MoonPhase.lastQuarter;
     return MoonPhase.waningCrescent;
   }
 }

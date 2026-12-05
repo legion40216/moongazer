@@ -162,8 +162,12 @@ class _HeroSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return SizedBox(
       height: 280,
+      width: double.infinity,
       child: Stack(
         alignment: Alignment.center,
+        // The moon's glow is deliberately larger than the moon; don't let the
+        // stack's edge cut it off into a visible box.
+        clipBehavior: Clip.none,
         children: [
           // Moon
           MoonCanvasWidget(

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moongazer/core/astronomy/julian_date.dart';
 import 'package:moongazer/core/astronomy/moon_calculator.dart';
@@ -223,6 +224,65 @@ void main() {
   // Phase name
   // ──────────────────────────────────────────────────────────────────────────
 
+  group('MoonPhase names (true elongation)', () {
+    MoonPhase at(DateTime t) => MoonCalculator.calculate(t).phase;
+
+    test('exact quarter moments are quarters', () {
+      // Reference: Astronomy Engine. 1 Dec 2026 06:09 UTC is last quarter.
+      expect(at(DateTime.utc(2026, 12, 1, 6, 9)), MoonPhase.lastQuarter);
+      expect(at(DateTime.utc(2026, 12, 17, 5, 43)), MoonPhase.firstQuarter);
+    });
+
+    test('a 29%-lit waning Moon is a crescent, not a last quarter', () {
+      // 3 Dec 2026 06:14 UTC: the case that was mislabelled on the phone.
+      final pos = MoonCalculator.calculate(DateTime.utc(2026, 12, 3, 6, 14));
+      expect(pos.illumination, closeTo(0.294, 0.01));
+      expect(pos.phase, MoonPhase.waningCrescent);
+    });
+
+    test('a quarter label only appears when the Moon is about half lit', () {
+      var t = DateTime.utc(2026, 1, 1);
+      for (var i = 0; i < 24 * 60; i++) {
+        final pos = MoonCalculator.calculate(t);
+        if (pos.phase == MoonPhase.firstQuarter ||
+            pos.phase == MoonPhase.lastQuarter) {
+          expect(pos.illumination, inInclusiveRange(0.43, 0.57),
+              reason: 'quarter label at $t');
+        }
+        if (pos.phase == MoonPhase.waxingCrescent ||
+            pos.phase == MoonPhase.waningCrescent) {
+          expect(pos.illumination, lessThan(0.5), reason: 'crescent at $t');
+        }
+        if (pos.phase == MoonPhase.waxingGibbous ||
+            pos.phase == MoonPhase.waningGibbous) {
+          expect(pos.illumination, greaterThan(0.5), reason: 'gibbous at $t');
+        }
+        t = t.add(const Duration(hours: 6));
+      }
+    });
+
+    test('the drawn elongation agrees with the illumination figure', () {
+      // The terminator is drawn from elongation, the percentage comes from the
+      // phase angle; they must describe the same Moon.
+      var t = DateTime.utc(2025, 3, 1);
+      for (var i = 0; i < 400; i++) {
+        final pos = MoonCalculator.calculate(t);
+        final fromElongation =
+            (1 - math.cos(pos.elongation * math.pi / 180)) / 2;
+        expect((fromElongation - pos.illumination).abs(), lessThan(1e-9),
+            reason: 'at $t');
+        t = t.add(const Duration(hours: 7));
+      }
+    });
+
+    test('elongation grows through a month: waxing < 180 < waning', () {
+      final waxing = MoonCalculator.calculate(DateTime.utc(2026, 12, 12));
+      final waning = MoonCalculator.calculate(DateTime.utc(2026, 12, 3));
+      expect(waxing.elongation, lessThan(180));
+      expect(waning.elongation, greaterThan(180));
+    });
+  });
+
   group('MoonPhase names', () {
     test('Near new moon → MoonPhase.newMoon', () {
       final dt = DateTime.utc(2024, 1, 11, 12, 0, 0);
@@ -242,7 +302,7 @@ void main() {
   // ──────────────────────────────────────────────────────────────────────────
 
   group('Hemisphere', () {
-    test('Waxing crescent elongation is in [22.5, 67.5] degrees', () {
+    test('Waxing crescent elongation is between 20 and 90 degrees', () {
       // After a new moon, elongation grows
       final dt = DateTime.utc(2024, 1, 14); // ~3 days after new moon
       final pos = MoonCalculator.calculate(dt);

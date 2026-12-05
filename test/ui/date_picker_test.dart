@@ -8,6 +8,7 @@ import 'package:moongazer/core/clock/simulation_clock.dart';
 import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
+import 'package:moongazer/ui/widgets/date_time_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -52,9 +53,14 @@ void main() {
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Pick Date'), findsOneWidget);
 
-    // Date dialog opens on today's month; choose the 15th, then OK.
+    // The sheet of quick jumps opens first; choose the custom date route.
     await tester.tap(find.text('Pick Date'));
     await pumpDialog(tester);
+    expect(find.text('Apollo 11 landing'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('pickCustomDate')));
+    await pumpDialog(tester);
+
+    // Date dialog opens on today's month; choose the 15th, then OK.
     await tester.tap(find.text('15'));
     await tester.pump();
     await tester.tap(find.text('OK'));
@@ -234,6 +240,8 @@ void main() {
 
     await tester.tap(find.text('Pick Date'));
     await pumpDialog(tester);
+    await tester.tap(find.byKey(const Key('pickCustomDate')));
+    await pumpDialog(tester);
     await tester.tap(find.text('Cancel'));
     await pumpDialog(tester);
 
@@ -241,5 +249,36 @@ void main() {
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a preset jumps straight to that moment', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(app(DateTime(2026, 12, 3, 10, 30)));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.text('Pick Date'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('Total solar eclipse'));
+    await pumpDialog(tester);
+
+    expect(find.text('📅 PINNED'), findsOneWidget);
+    expect(find.text('Back to now'), findsOneWidget);
+    // The preset is the UTC instant 8 Apr 2024 18:17; the screen shows local
+    // time, so compare against the same instant converted here.
+    final shown = DateTime.utc(2024, 4, 8, 18, 17).toLocal();
+    expect(find.textContaining('${shown.year}'), findsWidgets);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('every preset is inside the supported range', () {
+    for (final p in moonPresets) {
+      expect(p.utc.isBefore(ClockRange.first), isFalse, reason: p.label);
+      expect(p.utc.isAfter(ClockRange.last), isFalse, reason: p.label);
+    }
   });
 }

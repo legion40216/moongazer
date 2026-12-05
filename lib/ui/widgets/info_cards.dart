@@ -371,7 +371,7 @@ class BottomControls extends StatelessWidget {
             onTap: onPickDate,
           )),
           _slot(_CtrlButton(
-            label: isNorthern ? 'S. Hemisphere' : 'N. Hemisphere',
+            label: isNorthern ? 'View: North' : 'View: South',
             icon: Icons.public,
             active: false,
             onTap: onToggleHemisphere,
