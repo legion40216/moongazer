@@ -193,6 +193,55 @@ void main() {
       expect(c.isTimerRunning, isFalse);
     });
 
+    test('pause freezes skip-only time and resume continues from that moment', () {
+      final c = makeClock();
+      final start = fakeNow;
+      c.startSkip(fakeNow);
+      fakeNow = fakeNow.add(const Duration(seconds: 4));
+      c.tick();
+      final pausedAt = start.add(const Duration(hours: 4));
+
+      c.pauseSkip();
+      expect(c.state.isAccelerationPaused, isTrue);
+      expect(c.state.hasAcceleration, isTrue);
+      expect(c.state.displayTime, pausedAt);
+      expect(c.isTimerRunning, isFalse);
+
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      c.tick();
+      expect(c.state.displayTime, pausedAt);
+
+      c.resumeSkip();
+      expect(c.state.isSkipping, isTrue);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      expect(c.state.displayTime, pausedAt.add(const Duration(hours: 2)));
+    });
+
+    test('stop after a skip-only simulation returns to live time', () {
+      final c = makeClock();
+      c.startSkip(fakeNow);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.stopSkip();
+      expect(c.state.mode, ClockMode.live);
+      expect(c.state.displayTime, fakeNow);
+    });
+
+    test('stop preserves a separately selected custom date', () {
+      final c = makeClock();
+      final selected = DateTime(2024, 4, 8, 12);
+      c.jumpTo(selected);
+      c.startSkip(fakeNow);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      final currentSimulated = selected.add(const Duration(hours: 2));
+      c.stopSkip();
+      expect(c.state.mode, ClockMode.pinned);
+      expect(c.state.displayTime, currentSimulated);
+      expect(c.state.hasAcceleration, isFalse);
+    });
+
     test('toggling off returns to the real time as a jump', () {
       final c = makeClock();
       c.toggleSkip();
