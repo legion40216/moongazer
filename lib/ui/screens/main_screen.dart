@@ -70,7 +70,9 @@ class MainScreen extends ConsumerWidget {
                           onChangeAccelerationMultiplier: (multiplier) => ref
                               .read(simulationClockProvider.notifier)
                               .setAccelerationMultiplier(multiplier),
-                          onEditDateTime: () => pickMoonDateTime(context, ref),
+                          onRemoveCustomDateTime: () => ref
+                              .read(simulationClockProvider.notifier)
+                              .clearCustomDateTime(),
                           onBackToNow: () => ref
                               .read(simulationClockProvider.notifier)
                               .returnToLive(),
@@ -231,7 +233,7 @@ class _TimeCard extends StatelessWidget {
   final bool isPinned;
   final int accelerationMultiplier;
   final ValueChanged<int> onChangeAccelerationMultiplier;
-  final VoidCallback onEditDateTime;
+  final VoidCallback onRemoveCustomDateTime;
   final VoidCallback onBackToNow;
   final VoidCallback onPauseResumeAcceleration;
   final VoidCallback onStopAcceleration;
@@ -245,7 +247,7 @@ class _TimeCard extends StatelessWidget {
     required this.isPinned,
     required this.accelerationMultiplier,
     required this.onChangeAccelerationMultiplier,
-    required this.onEditDateTime,
+    required this.onRemoveCustomDateTime,
     required this.onBackToNow,
     required this.onPauseResumeAcceleration,
     required this.onStopAcceleration,
@@ -261,6 +263,8 @@ class _TimeCard extends StatelessWidget {
     required String title,
     required String description,
     required String status,
+    required VoidCallback onRemove,
+    required String removeTooltip,
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 9),
@@ -298,6 +302,14 @@ class _TimeCard extends StatelessWidget {
               color: color, fontWeight: FontWeight.w700,
             )),
           ),
+          IconButton(
+            tooltip: removeTooltip,
+            onPressed: onRemove,
+            visualDensity: VisualDensity.compact,
+            constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+            padding: EdgeInsets.zero,
+            icon: Icon(Icons.close, color: color, size: 17),
+          ),
         ],
       ),
     );
@@ -309,6 +321,7 @@ class _TimeCard extends StatelessWidget {
     final activeCount = (isPinned ? 1 : 0) + (hasAcceleration ? 1 : 0);
 
     return Container(
+      width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -348,13 +361,7 @@ class _TimeCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 5),
-            Text('Changes MoonGazer time, not your device clock',
-              style: AppTextStyles.label(size: 10).copyWith(
-                color: const Color(0xFFD1C7B5),
-              ),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             if (isPinned) ...[
               _modifierRow(
                 icon: Icons.event_available_outlined,
@@ -362,23 +369,8 @@ class _TimeCard extends StatelessWidget {
                 title: 'CUSTOM DATE & TIME',
                 description: _modifierDateFmt.format(localTime),
                 status: 'ACTIVE',
-              ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  onPressed: onEditDateTime,
-                  icon: const Icon(Icons.edit_calendar_outlined, size: 15),
-                  label: Text('EDIT DATE & TIME',
-                    style: AppTextStyles.label(size: 10).copyWith(
-                      color: _pinnedColor, fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                ),
+                onRemove: onRemoveCustomDateTime,
+                removeTooltip: 'Remove custom date',
               ),
               if (hasAcceleration) const SizedBox(height: 8),
             ],
@@ -391,6 +383,8 @@ class _TimeCard extends StatelessWidget {
                     ? 'Paused at the current simulated moment'
                     : 'Advancing ${accelerationMultiplier} simulated ${accelerationMultiplier == 1 ? 'hour' : 'hours'} per real second',
                 status: isAccelerationPaused ? 'PAUSED' : 'RUNNING',
+                onRemove: onStopAcceleration,
+                removeTooltip: 'Remove time acceleration',
               ),
             if (hasAcceleration) ...[
               const SizedBox(height: 10),
@@ -404,11 +398,6 @@ class _TimeCard extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  Text('Choose rate',
-                    style: AppTextStyles.label(size: 9).copyWith(
-                      color: const Color(0xFFD1C7B5),
-                    ),
-                  ),
                 ],
               ),
               const SizedBox(height: 6),
@@ -446,37 +435,20 @@ class _TimeCard extends StatelessWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onPauseResumeAcceleration,
-                      icon: Icon(isAccelerationPaused ? Icons.play_arrow : Icons.pause, size: 17),
-                      label: Text(isAccelerationPaused ? 'Resume' : 'Pause'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _skipColor,
-                        side: BorderSide(color: _skipColor.withValues(alpha: 0.55)),
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                      ),
-                    ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: onPauseResumeAcceleration,
+                  icon: Icon(isAccelerationPaused ? Icons.play_arrow : Icons.pause, size: 17),
+                  label: Text(isAccelerationPaused ? 'Resume' : 'Pause'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: _skipColor,
+                    side: BorderSide(color: _skipColor.withValues(alpha: 0.55)),
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: onStopAcceleration,
-                      icon: const Icon(Icons.stop, size: 17),
-                      label: const Text('Stop'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFFFA18A),
-                        side: BorderSide(color: const Color(0xFFFFA18A).withValues(alpha: 0.55)),
-                        padding: const EdgeInsets.symmetric(vertical: 9),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
             const SizedBox(height: 12),
@@ -496,24 +468,13 @@ class _TimeCard extends StatelessWidget {
           Text('Universal time (GMT):', style: AppTextStyles.label()),
           const SizedBox(height: 2),
           Text('${_utcFmt.format(utcTime)} UTC', style: AppTextStyles.value()),
-          if (hasModifier) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
+          if (hasModifier && !hasAcceleration && isPinned) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
                 onPressed: onBackToNow,
-                icon: const Icon(Icons.my_location, size: 17),
-                label: Text('CLEAR MODIFIERS · RETURN TO LIVE TIME',
-                  style: AppTextStyles.label(size: 10).copyWith(
-                    color: const Color(0xFF101010), fontWeight: FontWeight.w700,
-                  ),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: _modifierColor,
-                  foregroundColor: const Color(0xFF101010),
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-                ),
+                child: const Text('Return to live time'),
               ),
             ),
           ],
