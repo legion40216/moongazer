@@ -61,7 +61,7 @@ class ClockState {
   static const double skipFactor = 3600.0; // 1 hour per second
 
   ClockState._({
-    required this.modifiers,
+    required Set<ClockModifier> modifiers,
     required this.displayTime,
     required this.jumpCount,
     required this.accelerationMultiplier,
