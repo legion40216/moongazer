@@ -100,7 +100,7 @@ void main() {
     await tester.tap(find.text('2×  Double'));
     await tester.pump();
     expect(find.text('Advancing 2 simulated hours per real second'), findsOneWidget);
-    expect(find.text('Pause Skip'), findsOneWidget);
+    expect(find.text('Normal Time'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });
