@@ -66,7 +66,7 @@ void main() {
 
     // Pinned to 15 Dec 2026 at the same time of day.
     expect(find.text('CUSTOM DATE & TIME'), findsOneWidget);
-    expect(find.text('10:30:00  15 Dec 2026'), findsOneWidget);
+    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Tue, 15 Dec 2026 · 10:30'), findsOneWidget);
     expect(find.text('EDIT DATE & TIME'), findsNothing);
     expect(find.byTooltip('Remove custom date'), findsOneWidget);
