@@ -124,7 +124,9 @@ void main() {
       final pinned = DateTime(2024, 4, 8, 12);
       c.jumpTo(pinned);
       c.toggleSkip();
-      expect(c.state.mode, ClockMode.skip);
+      expect(c.state.mode, ClockMode.skipPinned);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.isSkipping, isTrue);
       expect(c.state.displayTime, pinned);
       expect(c.state.jumpCount, 1, reason: 'continuous, not a jump');
       expect(c.isTimerRunning, isTrue);
@@ -143,6 +145,41 @@ void main() {
       expect(c.state.mode, ClockMode.live);
       expect(c.state.displayTime, fakeNow);
       expect(c.state.jumpCount, 1);
+    });
+
+
+    test('selecting the current minute while pinned clears the custom date', () {
+      final c = makeClock();
+      c.jumpTo(DateTime(2024, 4, 8, 12));
+      c.jumpTo(fakeNow);
+      expect(c.state.mode, ClockMode.live);
+      expect(c.state.isPinned, isFalse);
+      expect(c.state.displayTime, fakeNow);
+      expect(c.state.jumpCount, 2);
+      expect(c.isTimerRunning, isTrue);
+    });
+
+    test('selecting the current minute while skipping clears the pin but keeps acceleration', () {
+      final c = makeClock();
+      c.jumpTo(DateTime(2024, 4, 8, 12));
+      c.toggleSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.jumpTo(fakeNow);
+      expect(c.state.mode, ClockMode.skip);
+      expect(c.state.isPinned, isFalse);
+      expect(c.state.isSkipping, isTrue);
+      expect(c.state.displayTime, fakeNow);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      expect(c.state.displayTime, fakeNow.subtract(const Duration(seconds: 2)).add(const Duration(hours: 2)));
+    });
+
+    test('selecting the current minute while already live is a no-op', () {
+      final c = makeClock();
+      final before = c.state;
+      c.jumpTo(fakeNow);
+      expect(identical(c.state, before), isTrue);
+      expect(c.state.jumpCount, 0);
     });
 
     test('cannot run past the end of the supported range', () {
