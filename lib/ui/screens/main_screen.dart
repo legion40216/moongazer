@@ -63,6 +63,8 @@ class MainScreen extends ConsumerWidget {
                           localTime: state.displayTime,
                           utcTime: state.utcTime,
                           isSkipping: state.isSkippingTime,
+                          hasAcceleration: clock.hasAcceleration,
+                          isAccelerationPaused: clock.isAccelerationPaused,
                           isPinned: state.isPinned,
                           accelerationMultiplier: clock.accelerationMultiplier,
                           onChangeAccelerationMultiplier: (multiplier) => ref
@@ -72,6 +74,17 @@ class MainScreen extends ConsumerWidget {
                           onBackToNow: () => ref
                               .read(simulationClockProvider.notifier)
                               .returnToLive(),
+                          onPauseResumeAcceleration: () {
+                            final notifier = ref.read(simulationClockProvider.notifier);
+                            if (clock.isAccelerationPaused) {
+                              notifier.resumeSkip();
+                            } else {
+                              notifier.pauseSkip();
+                            }
+                          },
+                          onStopAcceleration: () => ref
+                              .read(simulationClockProvider.notifier)
+                              .stopSkip(),
                         ),
 
                         const SizedBox(height: 4),
@@ -98,12 +111,12 @@ class MainScreen extends ConsumerWidget {
 
                 // ── Sticky bottom controls ───────────────────────────────
                 BottomControls(
-                  isSkipping: clock.isSkipping,
+                  hasAcceleration: clock.hasAcceleration,
                   isPinned: clock.isPinned,
                   isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
-                  onToggleSkip: () =>
-                      ref.read(simulationClockProvider.notifier).toggleSkip(),
+                  onStartSkip: () =>
+                      ref.read(simulationClockProvider.notifier).startSkip(ref.read(simulationClockProvider.notifier).realNow()),
                   onPickDate: () => pickMoonDateTime(context, ref),
                   // A quick tap picks the opposite hemisphere explicitly;
                   // "Auto" can be restored from the location sheet.
@@ -213,21 +226,29 @@ class _TimeCard extends StatelessWidget {
   final DateTime localTime;
   final DateTime utcTime;
   final bool isSkipping;
+  final bool hasAcceleration;
+  final bool isAccelerationPaused;
   final bool isPinned;
   final int accelerationMultiplier;
   final ValueChanged<int> onChangeAccelerationMultiplier;
   final VoidCallback onEditDateTime;
   final VoidCallback onBackToNow;
+  final VoidCallback onPauseResumeAcceleration;
+  final VoidCallback onStopAcceleration;
 
   const _TimeCard({
     required this.localTime,
     required this.utcTime,
     required this.isSkipping,
+    required this.hasAcceleration,
+    required this.isAccelerationPaused,
     required this.isPinned,
     required this.accelerationMultiplier,
     required this.onChangeAccelerationMultiplier,
     required this.onEditDateTime,
     required this.onBackToNow,
+    required this.onPauseResumeAcceleration,
+    required this.onStopAcceleration,
   });
 
   static const _modifierColor = Color(0xFFFFC46B);
@@ -284,8 +305,8 @@ class _TimeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasModifier = isPinned || isSkipping;
-    final activeCount = (isPinned ? 1 : 0) + (isSkipping ? 1 : 0);
+    final hasModifier = isPinned || hasAcceleration;
+    final activeCount = (isPinned ? 1 : 0) + (hasAcceleration ? 1 : 0);
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -359,17 +380,19 @@ class _TimeCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (isSkipping) const SizedBox(height: 8),
+              if (hasAcceleration) const SizedBox(height: 8),
             ],
-            if (isSkipping)
+            if (hasAcceleration)
               _modifierRow(
                 icon: Icons.fast_forward_rounded,
                 color: _skipColor,
                 title: 'TIME ACCELERATION',
-                description: 'Advancing ${accelerationMultiplier} simulated ${accelerationMultiplier == 1 ? 'hour' : 'hours'} per real second',
-                status: 'RUNNING',
+                description: isAccelerationPaused
+                    ? 'Paused at the current simulated moment'
+                    : 'Advancing ${accelerationMultiplier} simulated ${accelerationMultiplier == 1 ? 'hour' : 'hours'} per real second',
+                status: isAccelerationPaused ? 'PAUSED' : 'RUNNING',
               ),
-            if (isSkipping) ...[
+            if (hasAcceleration) ...[
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -423,6 +446,38 @@ class _TimeCard extends StatelessWidget {
                   ],
                 ],
               ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: onPauseResumeAcceleration,
+                      icon: Icon(isAccelerationPaused ? Icons.play_arrow : Icons.pause, size: 17),
+                      label: Text(isAccelerationPaused ? 'Resume' : 'Pause'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _skipColor,
+                        side: BorderSide(color: _skipColor.withValues(alpha: 0.55)),
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: onStopAcceleration,
+                      icon: const Icon(Icons.stop, size: 17),
+                      label: const Text('Stop'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFFFA18A),
+                        side: BorderSide(color: const Color(0xFFFFA18A).withValues(alpha: 0.55)),
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
             const SizedBox(height: 12),
           ],
@@ -432,7 +487,9 @@ class _TimeCard extends StatelessWidget {
           const SizedBox(height: 3),
           Text(_localFmt.format(localTime),
             style: AppTextStyles.hero(size: 17).copyWith(
-              color: isSkipping ? _skipColor : (isPinned ? _pinnedColor : AppColors.accent),
+              color: (isSkipping || isAccelerationPaused)
+                  ? _skipColor
+                  : (isPinned ? _pinnedColor : AppColors.accent),
             ),
           ),
           const SizedBox(height: 8),
