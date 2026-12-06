@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/astronomy/moon_calculator.dart';
-import '../../core/clock/simulation_clock.dart';
 import '../../core/models/hemisphere.dart';
 import '../../core/models/moon_state.dart';
 import '../../providers/providers.dart';
@@ -14,6 +13,8 @@ import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
+import '../widgets/app_header.dart';
+import '../widgets/observation_panel.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/reminders_sheet.dart';
 import '../../providers/reminder_providers.dart';
@@ -21,16 +22,42 @@ import '../../providers/reminder_providers.dart';
 final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
 final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
 
-class MainScreen extends ConsumerWidget {
+class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MainScreen> createState() => _MainScreenState();
+}
+
+class _MainScreenState extends ConsumerState<MainScreen> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(moonStateProvider);
     final realTime = ref.watch(realTimeProvider).value ?? DateTime.now();
     final settings = ref.watch(settingsProvider);
     final clock = ref.watch(simulationClockProvider);
+    final notifier = ref.read(simulationClockProvider.notifier);
     final screenSize = MediaQuery.of(context).size;
+
+    // The observation panel sits at the top, so bring it into view when a
+    // modifier is switched on or another moment is chosen.
+    ref.listen(simulationClockProvider, (previous, next) {
+      if (previous == null || next.isLive || !_scroll.hasClients) return;
+      if (previous.isLive || previous.jumpCount != next.jumpCount) {
+        _scroll.jumpTo(0);
+      }
+    });
+
+    // Keyed so the moon keeps its state when the panel appears above it.
+    final hero = _HeroSection(key: const ValueKey('hero'), state: state);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -48,45 +75,51 @@ class MainScreen extends ConsumerWidget {
           SafeArea(
             child: Column(
               children: [
+                AppHeader(
+                  isNorthern: state.isNorthernHemisphere,
+                  // Picks a hemisphere explicitly; "Auto" can be restored
+                  // from the location sheet.
+                  onSelectHemisphere: (north) => ref
+                      .read(settingsProvider.notifier)
+                      .setHemisphereMode(
+                          north ? HemisphereMode.north : HemisphereMode.south),
+                ),
                 Expanded(
                   child: SingleChildScrollView(
+                    controller: _scroll,
                     physics: Theme.of(context).platform == TargetPlatform.iOS
                         ? const BouncingScrollPhysics()
                         : const ClampingScrollPhysics(),
                     child: Column(
                       children: [
-                        // ── Hero section: moon + time + hemisphere ──────
-                        _HeroSection(state: state),
-
-                        const SizedBox(height: 8),
-
                         // ── Which moment the screen shows ───────────────
-                        _ViewingCard(
-                          viewing: state.displayTime,
-                          now: realTime,
-                          isPinned: clock.isPinned,
-                          hasAcceleration: clock.hasAcceleration,
-                          isAccelerationPaused: clock.isAccelerationPaused,
-                          rate: clock.rate,
-                          onChangeRate: (rate) => ref
-                              .read(simulationClockProvider.notifier)
-                              .setAccelerationRate(rate),
-                          onPauseResume: () {
-                            final notifier =
-                                ref.read(simulationClockProvider.notifier);
-                            if (clock.isAccelerationPaused) {
-                              notifier.resumeSkip();
-                            } else {
-                              notifier.pauseSkip();
-                            }
-                          },
-                          onClearDate: () => ref
-                              .read(simulationClockProvider.notifier)
-                              .clearCustomDateTime(),
-                          onBackToNow: () => ref
-                              .read(simulationClockProvider.notifier)
-                              .returnToLive(),
-                        ),
+                        // Live: moon, then the VIEWING card. With a modifier:
+                        // the observation panel comes first.
+                        if (clock.isLive) ...[
+                          hero,
+                          const SizedBox(height: 8),
+                          _ViewingCard(viewing: state.displayTime),
+                        ] else ...[
+                          ObservationPanel(
+                            viewing: state.displayTime,
+                            now: realTime,
+                            // Only while standing still on the event itself.
+                            eventTitle: clock.isSkipping
+                                ? null
+                                : presetAt(clock.displayTime)?.label,
+                            isRunning: clock.isSkipping,
+                            showClearDate: clock.isPinned && clock.isFast,
+                            rate: clock.rate,
+                            onChangeRate: notifier.setAccelerationRate,
+                            onPauseResume: () => clock.isSkipping
+                                ? notifier.pauseSkip()
+                                : notifier.play(),
+                            onClearDate: notifier.clearCustomDateTime,
+                            onBackToNow: notifier.returnToLive,
+                          ),
+                          hero,
+                          const SizedBox(height: 8),
+                        ],
 
                         const SizedBox(height: 4),
 
@@ -112,26 +145,17 @@ class MainScreen extends ConsumerWidget {
 
                 // ── Sticky bottom controls ───────────────────────────────
                 BottomControls(
-                  hasAcceleration: clock.hasAcceleration,
+                  isFast: clock.isFast,
                   isPinned: clock.isPinned,
-                  isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
                   onToggleSkip: () {
-                    final notifier = ref.read(simulationClockProvider.notifier);
-                    if (clock.hasAcceleration) {
+                    if (clock.isFast) {
                       notifier.stopSkip();
                     } else {
                       notifier.startSkip();
                     }
                   },
                   onPickDate: () => pickMoonDateTime(context, ref),
-                  // A quick tap picks the opposite hemisphere explicitly;
-                  // "Auto" can be restored from the location sheet.
-                  onToggleHemisphere: () => ref
-                      .read(settingsProvider.notifier)
-                      .setHemisphereMode(state.isNorthernHemisphere
-                          ? HemisphereMode.south
-                          : HemisphereMode.north),
                   onToggleSound: () async {
                     await ref.read(settingsProvider.notifier).toggleSound();
                     final enabled =
@@ -157,7 +181,7 @@ class MainScreen extends ConsumerWidget {
 class _HeroSection extends StatelessWidget {
   final MoonState state;
 
-  const _HeroSection({required this.state});
+  const _HeroSection({super.key, required this.state});
 
   @override
   Widget build(BuildContext context) {
@@ -206,13 +230,6 @@ class _HeroSection extends StatelessWidget {
             ),
           ),
 
-          // Hemisphere badge – top right
-          Positioned(
-            top: 12,
-            right: 16,
-            child: _HemisphereBadge(isNorthern: state.isNorthernHemisphere),
-          ),
-
           // Phase label – bottom centre, over the moon
           Positioned(
             bottom: 12,
@@ -237,116 +254,14 @@ class _HeroSection extends StatelessWidget {
   }
 }
 
-class _HemisphereBadge extends StatelessWidget {
-  final bool isNorthern;
-  const _HemisphereBadge({required this.isNorthern});
+// ── Viewing card (live) ────────────────────────────────────────────────────────
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.accentFaint,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: Text(
-        isNorthern ? '🌐  N' : '🌐  S',
-        style: AppTextStyles.label(size: 11)
-            .copyWith(color: AppColors.accentDim),
-      ),
-    );
-  }
-}
-
-// ── Viewing card ───────────────────────────────────────────────────────────────
-
-/// The one place that says *which moment* the whole screen is about.
-///
-/// The big clock is always the moment being viewed (local and UTC), exactly as
-/// in the original program. When that is not the real time, a small "Now" line
-/// shows the real time for reference and the badges say why they differ.
+/// The live clock, local and UTC. As soon as a date is selected or time is
+/// being run, [ObservationPanel] takes its place.
 class _ViewingCard extends StatelessWidget {
   final DateTime viewing;
-  final DateTime now;
-  final bool isPinned;
-  final bool hasAcceleration;
-  final bool isAccelerationPaused;
-  final AccelerationRate rate;
-  final ValueChanged<AccelerationRate> onChangeRate;
-  final VoidCallback onPauseResume;
-  final VoidCallback onClearDate;
-  final VoidCallback onBackToNow;
 
-  const _ViewingCard({
-    required this.viewing,
-    required this.now,
-    required this.isPinned,
-    required this.hasAcceleration,
-    required this.isAccelerationPaused,
-    required this.rate,
-    required this.onChangeRate,
-    required this.onPauseResume,
-    required this.onClearDate,
-    required this.onBackToNow,
-  });
-
-  static const _selectedColor = Color(0xFFFFC46B);
-  static const _accelColor = Color(0xFF75C9FF);
-
-  bool get _isLive => !isPinned && !hasAcceleration;
-
-  Color get _clockColor => _isLive
-      ? AppColors.accent
-      : (hasAcceleration && !isAccelerationPaused ? _accelColor : _selectedColor);
-
-  Widget _badge(String text, Color color) => Container(
-        margin: const EdgeInsets.only(left: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          border: Border.all(color: color.withValues(alpha: 0.55)),
-          borderRadius: BorderRadius.circular(3),
-        ),
-        child: Text(text,
-            style: AppTextStyles.label(size: 9)
-                .copyWith(color: color, fontWeight: FontWeight.w700)),
-      );
-
-  Widget _rateChip(AccelerationRate r) {
-    final selected = r == rate;
-    return Expanded(
-      child: Padding(
-        padding: EdgeInsets.only(right: r == AccelerationRate.values.last ? 0 : 6),
-        child: ChoiceChip(
-          label: SizedBox(
-            width: double.infinity,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(r.label),
-            ),
-          ),
-          selected: selected,
-          onSelected: (_) => onChangeRate(r),
-          showCheckmark: false,
-          labelPadding: EdgeInsets.zero,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          labelStyle: AppTextStyles.label(size: 10).copyWith(
-            color: selected ? const Color(0xFF101010) : _accelColor,
-            fontWeight: FontWeight.w700,
-          ),
-          selectedColor: _accelColor,
-          backgroundColor: _accelColor.withValues(alpha: 0.08),
-          side: BorderSide(
-              color: _accelColor.withValues(alpha: selected ? 1 : 0.35)),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.compact,
-        ),
-      ),
-    );
-  }
+  const _ViewingCard({required this.viewing});
 
   @override
   Widget build(BuildContext context) {
@@ -356,11 +271,7 @@ class _ViewingCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        border: Border.all(
-          color: _isLive
-              ? AppColors.cardBorder
-              : _clockColor.withValues(alpha: 0.55),
-        ),
+        border: Border.all(color: AppColors.cardBorder),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(
@@ -375,77 +286,31 @@ class _ViewingCard extends StatelessWidget {
                       letterSpacing: 0.6,
                     )),
               ),
-              if (_isLive) _badge('LIVE', AppColors.accent),
-              if (isPinned) _badge('SELECTED', _selectedColor),
-              if (hasAcceleration)
-                _badge(isAccelerationPaused ? 'PAUSED' : 'ACCELERATING',
-                    _accelColor),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.accent.withValues(alpha: 0.14),
+                  border: Border.all(
+                      color: AppColors.accent.withValues(alpha: 0.55)),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+                child: Text('LIVE',
+                    style: AppTextStyles.label(size: 9).copyWith(
+                        color: AppColors.accent, fontWeight: FontWeight.w700)),
+              ),
             ],
           ),
           const SizedBox(height: 8),
           Text('Local time:', style: AppTextStyles.label()),
           const SizedBox(height: 3),
           Text(_localFmt.format(viewing.toLocal()),
-              style: AppTextStyles.hero(size: 17).copyWith(color: _clockColor)),
+              style: AppTextStyles.hero(size: 17)),
           const SizedBox(height: 8),
           Text('Universal time (GMT):', style: AppTextStyles.label()),
           const SizedBox(height: 2),
           Text('${_utcFmt.format(viewing.toUtc())} UTC',
               style: AppTextStyles.value()),
-          if (!_isLive) ...[
-            const SizedBox(height: 8),
-            Text('Now: ${_localFmt.format(now.toLocal())}',
-                style: AppTextStyles.label(size: 10)
-                    .copyWith(color: AppColors.textSecondary)),
-          ],
-          if (hasAcceleration) ...[
-            const SizedBox(height: 10),
-            Text('SPEED',
-                style: AppTextStyles.label(size: 9).copyWith(
-                  color: _accelColor,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
-                )),
-            const SizedBox(height: 6),
-            Row(children: [for (final r in AccelerationRate.values) _rateChip(r)]),
-          ],
-          if (!_isLive) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (hasAcceleration)
-                  OutlinedButton.icon(
-                    onPressed: onPauseResume,
-                    icon: Icon(
-                        isAccelerationPaused ? Icons.play_arrow : Icons.pause,
-                        size: 17),
-                    label: Text(isAccelerationPaused ? 'Resume' : 'Pause'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _accelColor,
-                      side: BorderSide(
-                          color: _accelColor.withValues(alpha: 0.55)),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 6),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(4)),
-                    ),
-                  ),
-                if (isPinned && hasAcceleration)
-                  TextButton(
-                    onPressed: onClearDate,
-                    child: const Text('Clear date'),
-                  ),
-                TextButton.icon(
-                  onPressed: onBackToNow,
-                  icon: const Icon(Icons.history, size: 17),
-                  label: const Text('Back to now'),
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );

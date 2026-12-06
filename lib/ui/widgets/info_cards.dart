@@ -322,28 +322,25 @@ class RemindersCard extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 class BottomControls extends StatelessWidget {
-  final bool hasAcceleration;
+  /// Time is running (or paused) faster than normal speed.
+  final bool isFast;
   final bool isPinned;
-  final bool isNorthern;
   final bool soundOn;
   final VoidCallback onToggleSkip;
   final VoidCallback onPickDate;
-  final VoidCallback onToggleHemisphere;
   final VoidCallback onToggleSound;
 
   const BottomControls({
     super.key,
-    required this.hasAcceleration,
+    required this.isFast,
     required this.isPinned,
-    required this.isNorthern,
     required this.soundOn,
     required this.onToggleSkip,
     required this.onPickDate,
-    required this.onToggleHemisphere,
     required this.onToggleSound,
   });
 
-  // Equal-width slots so four buttons fit on a narrow phone; the label
+  // Equal-width slots so the buttons fit on a narrow phone; the label
   // shrinks instead of overflowing.
   static Widget _slot(Widget child) =>
       Expanded(child: Center(child: child));
@@ -359,9 +356,9 @@ class BottomControls extends StatelessWidget {
       child: Row(
         children: [
           _slot(_CtrlButton(
-            label: hasAcceleration ? 'Normal Time' : 'Skip Time',
-            icon: hasAcceleration ? Icons.restore : Icons.fast_forward,
-            active: hasAcceleration,
+            label: isFast ? 'Normal Time' : 'Skip Time',
+            icon: isFast ? Icons.restore : Icons.fast_forward,
+            active: isFast,
             onTap: onToggleSkip,
           )),
           _slot(_CtrlButton(
@@ -369,12 +366,6 @@ class BottomControls extends StatelessWidget {
             icon: Icons.calendar_month,
             active: isPinned,
             onTap: onPickDate,
-          )),
-          _slot(_CtrlButton(
-            label: isNorthern ? 'View: North' : 'View: South',
-            icon: Icons.public,
-            active: false,
-            onTap: onToggleHemisphere,
           )),
           _slot(_CtrlButton(
             label: soundOn ? 'Sound On' : 'Sound Off',

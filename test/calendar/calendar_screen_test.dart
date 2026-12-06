@@ -96,8 +96,8 @@ void main() {
 
     // Back on the main screen, viewing 12 Jan 2027 at the usual time of day.
     expect(find.text('PHASE CALENDAR'), findsNothing);
-    expect(find.text('SELECTED'), findsOneWidget);
-    expect(find.text('10:30:00  12 Jan 2027'), findsOneWidget);
+    expect(find.text('OBSERVATION DATE'), findsOneWidget);
+    expect(find.text('12 Jan 2027'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });
@@ -114,7 +114,7 @@ void main() {
     await pumpFor(tester);
 
     expect(find.text('PHASE CALENDAR'), findsNothing);
-    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('OBSERVATION DATE'), findsOneWidget);
     // 24 Dec 2026 01:28 UTC is the full moon; the exact local clock depends on
     // the zone, the month and year do not.
     expect(find.textContaining('Dec 2026'), findsWidgets);
@@ -128,14 +128,14 @@ void main() {
     // First pick another day, then come back and tap today.
     await tester.tap(find.byKey(const Key('cal-day-20')));
     await pumpFor(tester);
-    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('OBSERVATION DATE'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('open-calendar')));
     await pumpFor(tester);
     await tester.tap(find.byKey(const Key('cal-day-3')));
     await pumpFor(tester);
 
-    expect(find.text('SELECTED'), findsNothing);
+    expect(find.text('OBSERVATION DATE'), findsNothing);
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
 

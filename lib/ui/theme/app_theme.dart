@@ -22,6 +22,17 @@ class AppColors {
   static const moonGlow = Color(0xFFFFFFAA);
 }
 
+/// The softer palette of the header and the observation panel.
+class PanelColors {
+  PanelColors._();
+
+  static const background = Color(0xFF111310);
+  static const divider = Color(0xFF2A3427);
+  static const accent = Color(0xFFBFE889);
+  static const text = Color(0xFFF0F2EC);
+  static const muted = Color(0xFF8F9887);
+}
+
 class AppTextStyles {
   AppTextStyles._();
 
@@ -31,6 +42,18 @@ class AppTextStyles {
     FontWeight weight = FontWeight.w400,
   }) =>
       GoogleFonts.spaceMono(
+        fontSize: size,
+        color: color,
+        fontWeight: weight,
+      );
+
+  /// JetBrains Mono, used by the header and the observation panel.
+  static TextStyle panel({
+    double size = 11,
+    Color color = PanelColors.text,
+    FontWeight weight = FontWeight.w400,
+  }) =>
+      GoogleFonts.jetBrainsMono(
         fontSize: size,
         color: color,
         fontWeight: weight,

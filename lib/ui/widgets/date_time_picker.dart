@@ -28,6 +28,14 @@ final List<MoonPreset> moonPresets = [
   MoonPreset('Year 2100', '1 Jan 2100', DateTime.utc(2100, 1, 1)),
 ];
 
+/// The famous event happening at exactly [t], if any.
+MoonPreset? presetAt(DateTime t) {
+  for (final p in moonPresets) {
+    if (p.utc.isAtSameMomentAs(t)) return p;
+  }
+  return null;
+}
+
 /// Offer the quick jumps, or a date and time of the person's own choosing.
 ///
 /// A preset jumps at once. "Choose date & time" asks for a date, then a time,

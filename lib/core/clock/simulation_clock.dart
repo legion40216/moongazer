@@ -44,6 +44,8 @@ class ClockRange {
 
 /// How fast simulated time runs while acceleration is on.
 enum AccelerationRate {
+  /// Normal speed: what Resume uses on a freshly selected date.
+  real(1, '1x'),
   minute(60, '1 min/s'),
   hour(3600, '1 hour/s'),
   day(86400, '1 day/s'),
@@ -100,6 +102,9 @@ class ClockState {
   bool get isSkipping => hasAcceleration && !isAccelerationPaused;
   bool get isPinned => modifiers.contains(ClockModifier.customDateTime);
 
+  /// A Skip Time session faster than normal speed (running or paused).
+  bool get isFast => hasAcceleration && rate != AccelerationRate.real;
+
   /// Compatibility view for consumers that need a single display mode.
   /// The actual state is the independent [modifiers] set above.
   ClockMode get mode {
@@ -127,13 +132,13 @@ class ClockState {
       );
 
   /// Enable acceleration without removing an already selected custom date.
-  ClockState startSkip(DateTime now) {
+  ClockState startSkip(DateTime now, {AccelerationRate? rate}) {
     final from = isLive ? now : displayTime;
     return ClockState._(
       modifiers: {...modifiers, ClockModifier.timeAcceleration},
       displayTime: from,
       jumpCount: jumpCount,
-      rate: rate,
+      rate: rate ?? this.rate,
       isAccelerationPaused: false,
       refReal: now,
       refSim: from,
@@ -141,21 +146,18 @@ class ClockState {
     );
   }
 
-  /// Select a custom moment. If acceleration is already active, keep it active
-  /// and restart its reference point at the newly selected moment.
-  ClockState pinnedAt(DateTime when, {DateTime? now}) {
+  /// Select a custom moment. It is always held still, even if time was running,
+  /// so the Moon at that moment can be read. Normal speed is preselected for
+  /// when the person resumes.
+  ClockState pinnedAt(DateTime when) {
     final t = ClockRange.clamp(when);
-    final keepAcceleration = hasAcceleration;
-    final realNow = now ?? DateTime.now();
     return ClockState._(
-      modifiers: {...modifiers, ClockModifier.customDateTime},
+      modifiers: const {ClockModifier.customDateTime},
       displayTime: t,
       jumpCount: jumpCount + 1,
-      rate: rate,
-      isAccelerationPaused: isAccelerationPaused,
-      refReal: keepAcceleration && !isAccelerationPaused ? realNow : t,
+      rate: AccelerationRate.real,
+      refReal: t,
       refSim: t,
-      accelerationOrigin: keepAcceleration ? t : null,
     );
   }
 
@@ -176,8 +178,20 @@ class ClockState {
 
   /// Change acceleration without causing a discontinuity in displayed time.
   /// The current simulated moment becomes the new reference point.
+  /// On a stopped custom date this only chooses the speed Resume will use.
   ClockState withRate(AccelerationRate newRate, DateTime now) {
-    if (!hasAcceleration || newRate == rate) return this;
+    if (newRate == rate) return this;
+    if (!hasAcceleration) {
+      if (!isPinned) return this;
+      return ClockState._(
+        modifiers: modifiers,
+        displayTime: displayTime,
+        jumpCount: jumpCount,
+        rate: newRate,
+        refReal: _refReal,
+        refSim: _refSim,
+      );
+    }
     final current = tick(now);
     return ClockState._(
       modifiers: current.modifiers,
@@ -227,7 +241,7 @@ class ClockState {
       modifiers: modifiers.difference({ClockModifier.timeAcceleration}),
       displayTime: rollbackTime,
       jumpCount: jumpCount + 1,
-      rate: rate,
+      rate: AccelerationRate.real,
       refReal: rollbackTime,
       refSim: rollbackTime,
     );
@@ -303,22 +317,38 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     state = state.tick(_now());
   }
 
-  /// Toggle time acceleration. Stopping returns to the moment acceleration
-  /// started from: the selected date if there is one, otherwise live time.
+  /// The Skip Time button: stop if running fast, otherwise start.
   void toggleSkip() {
-    if (state.isSkipping) {
-      state = state.isPinned ? state.stopSkip(_now()) : state.backToLive(_now());
+    if (state.isSkipping && state.isFast) {
+      stopSkip();
     } else {
-      state = state.startSkip(_now());
+      startSkip();
     }
+  }
+
+  /// Run time faster than normal, from the live clock, a selected date or a
+  /// paused moment. If only normal speed is selected, use the original Skip
+  /// Time speed.
+  void startSkip() {
+    if (state.isSkipping && state.isFast) return;
+    final speed = state.rate == AccelerationRate.real
+        ? AccelerationRate.standard
+        : state.rate;
+    state = state.isSkipping
+        ? state.withRate(speed, _now())
+        : state.startSkip(_now(), rate: speed);
     _startTimer(); // restart with the right interval
   }
 
-  /// Start acceleration from the live clock or resume it from a paused moment.
-  void startSkip() {
-    if (state.hasAcceleration && !state.isAccelerationPaused) return;
-    state = state.startSkip(_now());
-    _startTimer();
+  /// The Resume button: continue from the moment on screen at the selected
+  /// speed (normal speed for a freshly selected date).
+  void play() {
+    if (state.isAccelerationPaused) {
+      resumeSkip();
+    } else if (state.isPinned && !state.hasAcceleration) {
+      state = state.startSkip(_now());
+      _startTimer();
+    }
   }
 
   /// Pause acceleration at the latest simulated instant.
@@ -345,7 +375,7 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
 
   /// Choose how fast simulated time runs. The displayed time does not jump.
   void setAccelerationRate(AccelerationRate rate) {
-    if (!state.hasAcceleration || rate == state.rate) return;
+    if (rate == state.rate) return;
     state = state.withRate(rate, _now());
   }
 
@@ -354,10 +384,9 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
   ///
   /// This is always an ordinary pick: choosing a moment that happens to be
   /// "now" still selects it. Use [returnToLive] to go back to the real clock.
-  /// If acceleration is running it continues from the picked moment, and that
-  /// moment becomes the point Stop returns to.
+  /// Any running acceleration stops; [play] continues from the picked moment.
   void jumpTo(DateTime when) {
-    state = state.pinnedAt(when, now: _now());
+    state = state.pinnedAt(when);
     _startTimer();
   }
 
