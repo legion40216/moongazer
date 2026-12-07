@@ -106,7 +106,10 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         // in the main content, followed by the primary VIEWING
                         // panel and its simulation controls.
                         if (!clock.isLive) ...[
-                          RealWorldTimePanel(now: realTime),
+                          RealWorldTimePanel(
+                            now: realTime,
+                            onReturnToLive: notifier.returnToLive,
+                          ),
                           const SizedBox(height: 8),
                         ],
                         hero,
@@ -295,7 +298,7 @@ class _HemisphereBadge extends StatelessWidget {
 // ── Primary viewing card ────────────────────────────────────────────────────
 
 /// Displays the selected/simulated moment and owns all simulation controls.
-/// The real-world reference above the Moon is intentionally informational only.
+/// The real-world reset control lives in the panel above the Moon.
 class _ViewingCard extends StatelessWidget {
   final DateTime viewing;
   final ClockState clock;
