@@ -118,6 +118,20 @@ The Selected Date component owns date selection and Clear Date.
 
 A selected date and an active Skip session can coexist in the sense that the Skip session can have the selected/frozen date as its rollback origin. Selecting a *new* date during an active Skip session cancels that session.
 
+## 6a. Time offset
+
+A **time offset** shifts *live* time by up to ±6 hours ("what will the Moon look like later tonight?"). It is a property of live time, **not** a fifth state and not a clock modifier: a shifted clock is still `live` (or `livePaused`), still follows the real clock, and the playback table in section 2 is unchanged.
+
+- Zero is the default and the centre of the control. The offset lives only in memory: it is zero when the app starts and is never saved.
+- Live shows `real now + offset`. Pause freezes that shifted moment; Play resumes from `real now + offset`, so the offset is kept.
+- Skip Time started from live or live-paused starts at the shifted moment. While Skip is running or paused the offset cannot be changed; it is carried through, and Stop returns to live with the same offset (or, from a live-paused origin, to the same frozen moment, still paused).
+- Changing the offset while live-paused moves the frozen moment to `real now + new offset` and stays paused.
+- Picking a date **clears** the offset. While a date is selected the offset cannot be changed, and Clear Date, Back to selected date and "today" in the calendar all leave it at zero.
+- Changing the offset is a small step, not a jump: it does not bump the jump counter, so cached astronomy for the day is kept. Only the eclipse cache is refreshed when time moves backwards.
+- The control is available only when no date is selected and no Skip session is active (`ClockState.canChangeOffset`); otherwise it is dimmed.
+- Offset live time is tagged **OFFSET** in the VIEWING card instead of **LIVE**.
+- The control is a normal scrolling card above the VIEWING card. It has no Skip button; Skip Time stays in the bottom bar. It shows the device time as its reference, in a line of fixed height, so nothing moves while the slider is dragged.
+
 ## 7. Background and foreground behaviour
 
 When the app returns from the background:
@@ -150,6 +164,7 @@ Preserve the existing MoonGazer visual hierarchy. The Moon remains the main visu
 
 - Keep Hemisphere, Play/Pause, and Skip Time/Stop in the bottom control bar.
 - Do not move simulation controls into the Viewing card.
+- The time offset strip is a normal scrolling card directly above the Viewing card (section 6a).
 - Do not introduce an extra “MoonGazer” header strip.
 - The compact Real-World Time reference is separate from the header and appears when simulated time differs from actual real-world time.
 - The Real-World Time reference replaces the previous Observation Panel content/label rather than becoming another prominent card.
@@ -196,6 +211,17 @@ Sound is independent of playback pause. Pausing or resuming the simulation must 
 - Selecting a date never starts acceleration.
 - Clear Date from any state cancels Skip and resumes at actual current time in Live.
 - Stop does not clear the selected date when the Skip session began from a selected/frozen date.
+
+### Time offset
+- A new clock has no offset; offset live time ticks at `real now + offset` and is still live.
+- The offset is limited to ±6 hours; nudging past a limit changes nothing.
+- Pause freezes the shifted moment; Play resumes at `real now + offset`.
+- Skip from an offset live clock starts at the shifted moment; pause, resume, speed changes and backgrounding keep the offset; Stop returns to live with it.
+- Skip from an offset live-paused clock stops back at the same frozen moment, still paused.
+- The offset cannot be changed while a date is selected or while Skip is running or paused.
+- Picking a date clears the offset; Clear Date and Back to selected date never bring it back.
+- Returning to live (calendar "today") drops the offset.
+- Changing the offset never discards the time caches.
 
 ### Lifecycle
 - Returning from background in Live recalculates actual current time.
