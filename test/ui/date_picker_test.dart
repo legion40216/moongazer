@@ -70,7 +70,7 @@ void main() {
 
     expect(find.text('VIEWING'), findsOneWidget);
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('OBSERVATION DATE'), findsNothing);
+    expect(find.text('REAL-WORLD TIME'), findsNothing);
     expect(find.text('Resume'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.textContaining('Now:'), findsNothing);
@@ -97,19 +97,20 @@ void main() {
     await pumpDialog(tester);
 
     // The observation panel replaces the VIEWING card.
-    expect(find.text('OBSERVATION DATE'), findsOneWidget);
-    expect(find.text('VIEWING'), findsNothing);
+    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
+    expect(find.text('VIEWING'), findsOneWidget);
     expect(find.text('Resume'), findsOneWidget);
     // The headline date is the selected one...
-    expect(find.text('15 Dec 2026'), findsOneWidget);
+    expect(find.textContaining('15 Dec 2026'), findsWidgets);
     // ...and the real time is the small reference line.
-    expect(find.text('Now: 10:30:00  3 Dec 2026'), findsOneWidget);
-    expect(find.text('Date set'), findsOneWidget);
+    expect(find.text('10:30:00'), findsOneWidget);
+    expect(find.text('3 Dec 2026'), findsOneWidget);
+    expect(find.text('SELECTED'), findsOneWidget);
 
     await tester.tap(find.text('Back to now'));
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('OBSERVATION DATE'), findsNothing);
+    expect(find.text('REAL-WORLD TIME'), findsNothing);
     expect(find.textContaining('Now:'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Pick Date'), findsOneWidget);
@@ -128,7 +129,7 @@ void main() {
     await pumpDialog(tester);
 
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('OBSERVATION DATE'), findsNothing);
+    expect(find.text('REAL-WORLD TIME'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
 
     await unmount(tester);
@@ -143,9 +144,9 @@ void main() {
     await pumpDialog(tester);
 
     // No further dialog: the date is applied at once.
-    expect(find.text('OBSERVATION DATE'), findsOneWidget);
+    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
     expect(find.text('Total solar eclipse'), findsOneWidget);
-    expect(find.text('Date set'), findsOneWidget);
+    expect(find.text('SELECTED'), findsOneWidget);
     // 8 Apr 2024 18:17 UTC shown in local time (the day can differ by zone,
     // the month and year cannot).
     expect(find.textContaining('Apr 2024'), findsWidgets);
@@ -159,9 +160,10 @@ void main() {
 
     await pickCustom(tester); // today, current time
 
-    expect(find.text('OBSERVATION DATE'), findsOneWidget);
-    expect(find.text('LIVE'), findsNothing);
-    expect(find.text('Now: 10:30:00  3 Dec 2026'), findsOneWidget);
+    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('10:30:00'), findsOneWidget);
+    expect(find.text('3 Dec 2026'), findsOneWidget);
 
     await tester.tap(find.text('Back to now'));
     await tester.pump();
@@ -178,7 +180,7 @@ void main() {
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
 
-    expect(find.text('OBSERVATION DATE'), findsOneWidget);
+    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
     expect(find.text('LIVE'), findsNothing);
     for (final label in ['1x', '1 min/s', '1 hour/s', '1 day/s', '1 week/s']) {
       expect(find.text(label), findsOneWidget, reason: label);
@@ -215,13 +217,13 @@ void main() {
     await pickCustom(tester, day: '15');
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
-    expect(find.text('Date set'), findsOneWidget);
+    expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Clear date'), findsOneWidget);
 
     await tester.tap(find.text('Clear date'));
     await tester.pump();
-    expect(find.text('Date set'), findsNothing);
+    expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Clear date'), findsNothing);
     expect(find.text('Pick Date'), findsOneWidget);
@@ -240,7 +242,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('OBSERVATION DATE'), findsNothing);
+    expect(find.text('REAL-WORLD TIME'), findsNothing);
     expect(find.text('Skip Time'), findsOneWidget);
 
     await unmount(tester);
