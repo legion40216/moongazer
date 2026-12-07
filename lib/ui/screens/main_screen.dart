@@ -114,6 +114,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           viewing: state.displayTime,
                           clock: clock,
                           onClearDate: notifier.clearCustomDateTime,
+                          onChangeRate: notifier.setAccelerationRate,
                         ),
 
                         const SizedBox(height: 4),
@@ -291,10 +292,13 @@ class _ViewingCard extends StatelessWidget {
   final ClockState clock;
   final VoidCallback onClearDate;
 
+  final ValueChanged<AccelerationRate> onChangeRate;
+
   const _ViewingCard({
     required this.viewing,
     required this.clock,
     required this.onClearDate,
+    required this.onChangeRate,
   });
 
   // Same colours as the original card: amber for a chosen / frozen moment,
@@ -302,15 +306,58 @@ class _ViewingCard extends StatelessWidget {
   static const _selectedColor = Color(0xFFFFC46B);
   static const _accelColor = Color(0xFF75C9FF);
 
+  Widget _badge(String text, Color color) => Container(
+        margin: const EdgeInsets.only(left: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          border: Border.all(color: color.withValues(alpha: 0.55)),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: Text(text,
+            style: AppTextStyles.label(size: 9)
+                .copyWith(color: color, fontWeight: FontWeight.w700)),
+      );
+
+  // The Skip Time speeds. "1x" is the normal pace, not a Skip speed.
+  static final _skipRates =
+      AccelerationRate.values.where((r) => r != AccelerationRate.real).toList();
+
+  Widget _rateChip(AccelerationRate r) {
+    final selected = r == clock.rate;
+    return Expanded(
+      child: Padding(
+        padding: EdgeInsets.only(right: r == _skipRates.last ? 0 : 6),
+        child: ChoiceChip(
+          label: SizedBox(
+            width: double.infinity,
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(r.label)),
+          ),
+          selected: selected,
+          onSelected: (_) => onChangeRate(r),
+          showCheckmark: false,
+          labelPadding: EdgeInsets.zero,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          labelStyle: AppTextStyles.label(size: 10).copyWith(
+            color: selected ? const Color(0xFF101010) : _accelColor,
+            fontWeight: FontWeight.w700,
+          ),
+          selectedColor: _accelColor,
+          backgroundColor: _accelColor.withValues(alpha: 0.08),
+          side: BorderSide(
+              color: _accelColor.withValues(alpha: selected ? 1 : 0.35)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.compact,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isLive = clock.isLive;
     final isRunning = clock.isSkipping;
-    final statusColor = isLive
-        ? AppColors.accent
-        : (isRunning || clock.isAccelerationPaused)
-            ? _accelColor
-            : _selectedColor;
     final clockColor = isLive
         ? AppColors.accent
         : (isRunning ? _accelColor : _selectedColor);
@@ -352,27 +399,16 @@ class _ViewingCard extends StatelessWidget {
                       letterSpacing: 0.6,
                     )),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.14),
-                  border: Border.all(
-                      color: statusColor.withValues(alpha: 0.55)),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-                child: Text(
-                  isLive
-                      ? 'LIVE'
-                      : isRunning
-                          ? 'ACCELERATING'
-                          : clock.isAccelerationPaused
-                              ? 'PAUSED'
-                              : 'SELECTED',
-                  style: AppTextStyles.label(size: 9).copyWith(
-                      color: statusColor, fontWeight: FontWeight.w700),
-                ),
-              ),
+              // Each fact gets its own tag, so a chosen date stays marked
+              // as SELECTED while time runs or is paused. Only going back to
+              // live time clears it.
+              if (isLive) _badge('LIVE', AppColors.accent),
+              if (clock.isPinned) _badge('SELECTED', _selectedColor),
+              if (clock.hasAcceleration)
+                _badge(clock.isAccelerationPaused ? 'PAUSED' : 'ACCELERATING',
+                    _accelColor),
+              if (clock.isLivePaused && !clock.hasAcceleration)
+                _badge('PAUSED', _selectedColor),
             ],
           ),
           const SizedBox(height: 8),
@@ -385,6 +421,18 @@ class _ViewingCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text('${_utcFmt.format(viewing.toUtc())} UTC',
               style: AppTextStyles.value()),
+          // Speed choices while time is skipping (running or paused).
+          if (clock.isFast) ...[
+            const SizedBox(height: 10),
+            Text('SPEED',
+                style: AppTextStyles.label(size: 9).copyWith(
+                  color: _accelColor,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.5,
+                )),
+            const SizedBox(height: 6),
+            Row(children: [for (final r in _skipRates) _rateChip(r)]),
+          ],
           if (clock.isPinned) ...[
             const SizedBox(height: 10),
             const Divider(height: 1),

@@ -179,7 +179,24 @@ void main() {
     expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Stop'), findsOneWidget);
-    expect(find.text('1 hour/s'), findsNothing);
+    // Skip Time brings the four speed choices, 1 hour/s first selected.
+    for (final label in ['1 min/s', '1 hour/s', '1 day/s', '1 week/s']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    expect(find.text('1x'), findsNothing);
+    expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '1 hour/s'))
+            .selected,
+        isTrue);
+
+    await tester.tap(find.text('1 day/s'));
+    await tester.pump();
+    expect(
+        tester
+            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '1 day/s'))
+            .selected,
+        isTrue);
 
     await tester.tap(find.text('Pause'));
     await tester.pump();
@@ -196,6 +213,7 @@ void main() {
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('Skip Time'), findsOneWidget);
+    expect(find.text('1 day/s'), findsNothing);
 
     await unmount(tester);
   });
@@ -208,6 +226,8 @@ void main() {
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
     expect(find.text('ACCELERATING'), findsOneWidget);
+    expect(find.text('SELECTED'), findsOneWidget,
+        reason: 'the chosen date is still applied while time runs');
     expect(find.text('Date set'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Clear Date'), findsOneWidget);
@@ -216,6 +236,7 @@ void main() {
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('ACCELERATING'), findsNothing);
+    expect(find.text('SELECTED'), findsNothing);
     expect(find.text('Date set'), findsNothing);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Clear Date'), findsNothing);
@@ -260,6 +281,39 @@ void main() {
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Skip Time'), findsOneWidget,
         reason: 'normal speed is not skipping');
+
+    await unmount(tester);
+  });
+
+  testWidgets('Skip Time from Sputnik drops the event name but keeps SELECTED',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+
+    await tester.tap(find.text('Pick Date'));
+    await pumpDialog(tester);
+    await tester.tap(find.text('Sputnik 1 launch'));
+    await pumpDialog(tester);
+    expect(find.text('Sputnik 1 launch'), findsOneWidget);
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('1 hour/s'), findsNothing, reason: 'not skipping yet');
+
+    await tester.tap(find.text('Skip Time'));
+    await tester.pump();
+    expect(find.text('Sputnik 1 launch'), findsNothing);
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('ACCELERATING'), findsOneWidget);
+    expect(find.text('Date set'), findsOneWidget);
+    expect(find.text('1 week/s'), findsOneWidget);
+
+    await tester.tap(find.text('Pause'));
+    await tester.pump();
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('PAUSED'), findsOneWidget);
+
+    await tester.tap(find.text('Clear Date'));
+    await tester.pump();
+    expect(find.text('SELECTED'), findsNothing);
+    expect(find.text('LIVE'), findsOneWidget);
 
     await unmount(tester);
   });
