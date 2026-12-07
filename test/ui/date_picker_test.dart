@@ -267,15 +267,15 @@ void main() {
   testWidgets('the bottom bar switches between north and south', (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
-    final startsNorth = find.text('North').evaluate().isNotEmpty;
-    final startsSouth = find.text('South').evaluate().isNotEmpty;
+    final startsNorth = find.text('N. Hemisphere').evaluate().isNotEmpty;
+    final startsSouth = find.text('S. Hemisphere').evaluate().isNotEmpty;
     expect(startsNorth || startsSouth, isTrue,
         reason: 'Hemisphere control should be visible in the bottom bar');
 
-    await tester.tap(startsNorth ? find.text('North') : find.text('South'));
+    await tester.tap(startsNorth ? find.text('N. Hemisphere') : find.text('S. Hemisphere'));
     await tester.pump();
     expect(
-      startsNorth ? find.text('South') : find.text('North'),
+      startsNorth ? find.text('S. Hemisphere') : find.text('N. Hemisphere'),
       findsOneWidget,
       reason: 'Tapping the hemisphere control should switch hemispheres',
     );

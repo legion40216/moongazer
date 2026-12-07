@@ -360,9 +360,9 @@ class BottomControls extends StatelessWidget {
       child: Row(children: [
         _slot(_CtrlButton(
           key: Key(isNorthern ? 'hemisphere-north' : 'hemisphere-south'),
-          label: isNorthern ? 'North' : 'South',
+          label: isNorthern ? 'N. Hemisphere' : 'S. Hemisphere',
           icon: Icons.public,
-          active: true,
+          active: false,
           onTap: () => onSelectHemisphere(!isNorthern),
         )),
         _slot(_CtrlButton(
