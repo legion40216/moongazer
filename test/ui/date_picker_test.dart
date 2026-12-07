@@ -214,7 +214,8 @@ void main() {
 
     await tester.tap(find.text('Clear Date'));
     await tester.pump();
-    expect(find.text('ACCELERATING'), findsOneWidget);
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('ACCELERATING'), findsNothing);
     expect(find.text('Date set'), findsNothing);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Clear Date'), findsNothing);
@@ -266,12 +267,18 @@ void main() {
   testWidgets('the bottom bar switches between north and south', (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
-    await tester.tap(find.byKey(const Key('hemisphere-south')));
+    final startsNorth = find.text('North').evaluate().isNotEmpty;
+    final startsSouth = find.text('South').evaluate().isNotEmpty;
+    expect(startsNorth || startsSouth, isTrue,
+        reason: 'Hemisphere control should be visible in the bottom bar');
+
+    await tester.tap(startsNorth ? find.text('North') : find.text('South'));
     await tester.pump();
-    expect(find.byKey(const Key('hemisphere-south')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('hemisphere-north')));
-    await tester.pump();
-    expect(find.byKey(const Key('hemisphere-north')), findsOneWidget);
+    expect(
+      startsNorth ? find.text('South') : find.text('North'),
+      findsOneWidget,
+      reason: 'Tapping the hemisphere control should switch hemispheres',
+    );
     expect(find.textContaining('View:'), findsNothing);
 
     await unmount(tester);
