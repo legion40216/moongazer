@@ -372,7 +372,7 @@ void main() {
       expect(c.isTimerRunning, isFalse);
     });
 
-    test('removing the date while accelerating restarts from the real time', () {
+    test('clearing a date during Skip cancels acceleration and returns to Live', () {
       final c = makeClock();
       c.jumpTo(DateTime(2024, 4, 8, 12));
       c.toggleSkip();
@@ -380,15 +380,58 @@ void main() {
       c.tick();
       c.clearCustomDateTime();
       expect(c.state.isPinned, isFalse);
-      expect(c.state.isSkipping, isTrue, reason: 'only the date is removed');
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.isLive, isTrue);
       expect(c.state.displayTime, fakeNow);
-      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      expect(c.isTimerRunning, isTrue);
+    });
+
+    test('Pause and Play control normal Live playback', () {
+      final c = makeClock();
+      final start = fakeNow;
+      c.pause();
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.displayTime, start);
+      expect(c.isTimerRunning, isFalse);
+      fakeNow = fakeNow.add(const Duration(minutes: 2));
       c.tick();
-      expect(c.state.displayTime,
-          fakeNow.subtract(const Duration(seconds: 2)).add(const Duration(hours: 2)));
-      // Stop now returns to live (there is no date to go back to).
+      expect(c.state.displayTime, start);
+      c.play();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.displayTime, fakeNow);
+      expect(c.isTimerRunning, isTrue);
+    });
+
+    test('Stop after Skip from Live Paused restores the frozen moment', () {
+      final c = makeClock();
+      final frozen = fakeNow;
+      c.pause();
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(hours: 5)));
+      c.stopSkip();
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.displayTime, frozen);
+      expect(c.isTimerRunning, isFalse);
+    });
+
+    test('backgrounding pauses Skip without losing its rollback origin', () {
+      final c = makeClock();
+      final origin = fakeNow;
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 4));
+      c.tick();
+      final pausedAt = origin.add(const Duration(hours: 4));
+      c.onBackground();
+      expect(c.state.isAccelerationPaused, isTrue);
+      expect(c.state.displayTime, pausedAt);
+      fakeNow = fakeNow.add(const Duration(minutes: 1));
+      c.onForeground();
+      expect(c.state.displayTime, pausedAt);
       c.stopSkip();
       expect(c.state.isLive, isTrue);
+      expect(c.state.displayTime, fakeNow);
     });
 
     test('returnToLive clears the date and the acceleration together', () {
