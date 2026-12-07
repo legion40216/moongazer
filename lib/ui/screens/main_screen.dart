@@ -115,6 +115,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           clock: clock,
                           onClearDate: notifier.clearCustomDateTime,
                           onChangeRate: notifier.setAccelerationRate,
+                          onBackToSelected: notifier.returnToSelectedDate,
                         ),
 
                         const SizedBox(height: 4),
@@ -293,12 +294,14 @@ class _ViewingCard extends StatelessWidget {
   final VoidCallback onClearDate;
 
   final ValueChanged<AccelerationRate> onChangeRate;
+  final VoidCallback onBackToSelected;
 
   const _ViewingCard({
     required this.viewing,
     required this.clock,
     required this.onClearDate,
     required this.onChangeRate,
+    required this.onBackToSelected,
   });
 
   // Same colours as the original card: amber for a chosen / frozen moment,
@@ -438,13 +441,32 @@ class _ViewingCard extends StatelessWidget {
             const Divider(height: 1),
             Align(
               alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: onClearDate,
-                style: TextButton.styleFrom(
-                  foregroundColor: AppColors.textSecondary,
-                  visualDensity: VisualDensity.compact,
-                ),
-                child: const Text('Clear Date'),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 4,
+                children: [
+                  // Only once the clock has moved away from the picked moment.
+                  if (clock.selectedMoment != null &&
+                      !clock.displayTime
+                          .isAtSameMomentAs(clock.selectedMoment!))
+                    TextButton(
+                      onPressed: onBackToSelected,
+                      style: TextButton.styleFrom(
+                        foregroundColor: _selectedColor,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      child: const Text('Back to selected date'),
+                    ),
+                  TextButton(
+                    onPressed: onClearDate,
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.textSecondary,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    child: const Text('Clear Date'),
+                  ),
+                ],
               ),
             ),
           ],

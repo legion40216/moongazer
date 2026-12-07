@@ -17,10 +17,13 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
+  // The clock's idea of "now". Frozen unless a test moves it on.
+  var clockNow = DateTime(2026, 12, 3, 10, 30);
+
   Widget app(DateTime fakeNow) => ProviderScope(
         overrides: [
           simulationClockProvider.overrideWith(
-            (ref) => SimulationClockNotifier(now: () => fakeNow),
+            (ref) => SimulationClockNotifier(now: () => clockNow),
           ),
           realTimeProvider.overrideWith(
             (ref) => Stream<DateTime>.value(fakeNow),
@@ -40,6 +43,7 @@ void main() {
     tester.view.physicalSize = const Size(1200, 2600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
+    clockNow = fakeNow;
     await tester.pumpWidget(app(fakeNow));
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -296,10 +300,16 @@ void main() {
     expect(find.text('Sputnik 1 launch'), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('1 hour/s'), findsNothing, reason: 'not skipping yet');
+    expect(find.text('Back to selected date'), findsNothing,
+        reason: 'still on the picked moment');
 
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
+    // Let some time pass so the clock moves off the picked moment.
+    clockNow = clockNow.add(const Duration(minutes: 5));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Sputnik 1 launch'), findsNothing);
+    expect(find.text('Back to selected date'), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('Date set'), findsOneWidget);
@@ -309,6 +319,14 @@ void main() {
     await tester.pump();
     expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('PAUSED'), findsOneWidget);
+
+    await tester.tap(find.text('Back to selected date'));
+    await tester.pump();
+    expect(find.text('Sputnik 1 launch'), findsOneWidget);
+    expect(find.text('Back to selected date'), findsNothing);
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('PAUSED'), findsNothing);
+    expect(find.text('Play'), findsOneWidget);
 
     await tester.tap(find.text('Clear Date'));
     await tester.pump();
