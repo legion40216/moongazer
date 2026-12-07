@@ -6,18 +6,29 @@ import '../theme/app_theme.dart';
 final _realTimeDateFmt = DateFormat('d MMM yyyy');
 final _realTimeClockFmt = DateFormat('HH:mm:ss');
 
-/// A temporary, low-emphasis reference to device time while the astronomy
-/// clock is pinned or accelerated. It contains no simulation controls.
+/// A reference to device time while the astronomy clock is away from live
+/// time. Tapping it resets the simulation to the current real-world time.
 class RealWorldTimePanel extends StatelessWidget {
   final DateTime now;
+  final VoidCallback onReturnToLive;
 
-  const RealWorldTimePanel({super.key, required this.now});
+  const RealWorldTimePanel({
+    super.key,
+    required this.now,
+    required this.onReturnToLive,
+  });
 
   @override
   Widget build(BuildContext context) {
     final localNow = now.toLocal();
 
-    return Container(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const Key('return-to-live-time'),
+        onTap: onReturnToLive,
+        borderRadius: BorderRadius.circular(5),
+        child: Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -66,7 +77,21 @@ class RealWorldTimePanel extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              'TAP TO RETURN TO LIVE  →',
+              style: AppTextStyles.label(size: 9).copyWith(
+                color: AppColors.accentDim,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.35,
+              ),
+            ),
+          ),
         ],
+      ),
+        ),
       ),
     );
   }
