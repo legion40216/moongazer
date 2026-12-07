@@ -251,7 +251,6 @@ void main() {
 
     expect(find.text('Sputnik 1 launch'), findsOneWidget);
     expect(find.text('Play'), findsOneWidget);
-    expect(
     expect(find.text('Clear Date'), findsOneWidget);
 
     await tester.tap(find.text('Play'));
