@@ -310,8 +310,9 @@ class _ViewingCard extends StatelessWidget {
     final isRunning = clock.isSkipping;
     // Keep the selected preset's name visible while stopped on that exact
     // historical moment; it naturally disappears once simulated time moves.
-    final eventTitle =
-        clock.isPinned ? presetAt(viewing.toUtc())?.label : null;
+    final eventTitle = clock.isPinned && !clock.isSkipping
+        ? presetAt(viewing.toUtc())?.label
+        : null;
 
     return Container(
       width: double.infinity,
