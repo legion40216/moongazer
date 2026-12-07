@@ -502,18 +502,144 @@ void main() {
       expect(c.state.displayTime, sputnik.add(const Duration(days: 2)));
     });
 
-    test('Skip Time speeds up normal playback and Stop returns to the date', () {
+    test('Stop after Skip returns to where Skip began, not the picked date', () {
       final c = makeClock();
       c.jumpTo(sputnik);
       c.play();
-      fakeNow = fakeNow.add(const Duration(seconds: 4));
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
       c.startSkip();
       expect(c.state.rate, AccelerationRate.hour);
-      expect(c.state.displayTime, sputnik.add(const Duration(seconds: 4)));
+      expect(c.state.displayTime, sputnik.add(const Duration(minutes: 5)));
+
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      expect(c.state.displayTime,
+          sputnik.add(const Duration(minutes: 5, hours: 3)));
+
+      c.stopSkip();
+      expect(c.state.displayTime, sputnik.add(const Duration(minutes: 5)));
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.rate, AccelerationRate.real);
+      expect(c.isTimerRunning, isFalse);
+    });
+
+    test('Skip from paused normal playback also begins from that moment', () {
+      final c = makeClock();
+      c.jumpTo(sputnik);
+      c.play();
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      c.pauseSkip();
+      fakeNow = fakeNow.add(const Duration(minutes: 20));
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+
+      c.stopSkip();
+      expect(c.state.displayTime, sputnik.add(const Duration(minutes: 5)));
+    });
+
+    test('Skip straight from a picked date still returns to that date', () {
+      final c = makeClock();
+      c.jumpTo(sputnik);
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 4));
+      c.tick();
 
       c.stopSkip();
       expect(c.state.displayTime, sputnik);
+    });
+
+    test('changing speed or pausing keeps the same Skip restore point', () {
+      final c = makeClock();
+      c.jumpTo(sputnik);
+      c.play();
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 1));
+      c.setAccelerationRate(AccelerationRate.day);
+      fakeNow = fakeNow.add(const Duration(seconds: 1));
+      c.pauseSkip();
+      fakeNow = fakeNow.add(const Duration(minutes: 3));
+      c.resumeSkip();
+
+      c.stopSkip();
+      expect(c.state.displayTime, sputnik.add(const Duration(minutes: 5)));
+    });
+
+    test('the picked moment is remembered while time plays and skips', () {
+      final c = makeClock();
+      expect(c.state.selectedMoment, isNull);
+
+      c.jumpTo(sputnik);
+      expect(c.state.selectedMoment, sputnik);
+
+      c.play();
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.setAccelerationRate(AccelerationRate.day);
+      c.pauseSkip();
+      expect(c.state.selectedMoment, sputnik);
+      c.resumeSkip();
+      c.stopSkip();
+      expect(c.state.selectedMoment, sputnik);
+      expect(c.state.displayTime, sputnik.add(const Duration(minutes: 5)));
+    });
+
+    test('Back to selected date returns to the pick, stopped', () {
+      final c = makeClock();
+      c.jumpTo(sputnik);
+      c.play();
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      c.setAccelerationRate(AccelerationRate.week);
+
+      c.returnToSelectedDate();
+      expect(c.state.displayTime, sputnik);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.hasAcceleration, isFalse);
       expect(c.state.rate, AccelerationRate.real);
+      expect(c.isTimerRunning, isFalse);
+      expect(c.state.selectedMoment, sputnik);
+
+      // A fresh Skip from here restores here, not the earlier moment.
+      c.play();
+      fakeNow = fakeNow.add(const Duration(minutes: 1));
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 1));
+      c.tick();
+      c.stopSkip();
+      expect(c.state.displayTime, sputnik.add(const Duration(minutes: 1)));
+    });
+
+    test('the picked moment is forgotten when the date is cleared', () {
+      final c = makeClock();
+      c.jumpTo(sputnik);
+      c.play();
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      c.clearCustomDateTime();
+      expect(c.state.selectedMoment, isNull);
+      c.returnToSelectedDate();
+      expect(c.state.isLive, isTrue, reason: 'nothing to go back to');
+
+      c.jumpTo(sputnik);
+      c.returnToLive();
+      expect(c.state.selectedMoment, isNull);
+    });
+
+    test('picking another date replaces the remembered one', () {
+      final c = makeClock();
+      c.jumpTo(sputnik);
+      c.play();
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      final other = DateTime(2024, 4, 8, 12);
+      c.jumpTo(other);
+      expect(c.state.selectedMoment, other);
+      c.returnToSelectedDate();
+      expect(c.state.displayTime, other);
     });
 
     test('play does nothing while live', () {

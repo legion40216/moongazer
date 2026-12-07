@@ -83,6 +83,11 @@ class ClockState {
   /// is paused and resumed.
   final DateTime? _accelerationOrigin;
 
+  /// The moment the person picked. It stays put while time plays, skips or is
+  /// paused, so they can return to it; it is forgotten when the date is cleared
+  /// or the clock goes back to live.
+  final DateTime? _selectedMoment;
+
   ClockState._({
     required Set<ClockModifier> modifiers,
     required this.displayTime,
@@ -92,16 +97,21 @@ class ClockState {
     required DateTime refReal,
     required DateTime refSim,
     DateTime? accelerationOrigin,
+    DateTime? selectedMoment,
   })  : modifiers = Set.unmodifiable(modifiers),
         _refReal = refReal,
         _refSim = refSim,
-        _accelerationOrigin = accelerationOrigin;
+        _accelerationOrigin = accelerationOrigin,
+        _selectedMoment = selectedMoment;
 
   bool get isLive => modifiers.isEmpty;
   bool get isLivePaused => modifiers.contains(ClockModifier.livePaused);
   bool get hasAcceleration => modifiers.contains(ClockModifier.timeAcceleration);
   bool get isSkipping => hasAcceleration && !isAccelerationPaused;
   bool get isPinned => modifiers.contains(ClockModifier.customDateTime);
+
+  /// The picked moment while a date is selected, wherever the clock has moved.
+  DateTime? get selectedMoment => isPinned ? _selectedMoment : null;
 
   /// A Skip Time session faster than normal speed (running or paused).
   bool get isFast => hasAcceleration && rate != AccelerationRate.real;
@@ -136,6 +146,7 @@ class ClockState {
   ClockState startSkip(DateTime now, {AccelerationRate? rate}) {
     final from = isLive ? now : displayTime;
     return ClockState._(
+        selectedMoment: _selectedMoment,
       modifiers: {...modifiers, ClockModifier.timeAcceleration},
       displayTime: from,
       jumpCount: jumpCount,
@@ -143,7 +154,11 @@ class ClockState {
       isAccelerationPaused: false,
       refReal: now,
       refSim: from,
-      accelerationOrigin: hasAcceleration ? (_accelerationOrigin ?? from) : from,
+      // A fast session being resumed keeps its restore point. Starting Skip
+      // from anything else, including normal-speed playback of a selected
+      // date, saves the moment on screen as the new restore point.
+      accelerationOrigin:
+          (hasAcceleration && isFast) ? (_accelerationOrigin ?? from) : from,
     );
   }
 
@@ -153,6 +168,7 @@ class ClockState {
   ClockState pinnedAt(DateTime when) {
     final t = ClockRange.clamp(when);
     return ClockState._(
+        selectedMoment: t,
       modifiers: const {ClockModifier.customDateTime},
       displayTime: t,
       jumpCount: jumpCount + 1,
@@ -173,6 +189,7 @@ class ClockState {
     if (!hasAcceleration) {
       if (!isPinned) return this;
       return ClockState._(
+        selectedMoment: _selectedMoment,
         modifiers: modifiers,
         displayTime: displayTime,
         jumpCount: jumpCount,
@@ -183,6 +200,7 @@ class ClockState {
     }
     final current = tick(now);
     return ClockState._(
+        selectedMoment: _selectedMoment,
       modifiers: current.modifiers,
       displayTime: current.displayTime,
       jumpCount: current.jumpCount,
@@ -201,6 +219,7 @@ class ClockState {
   /// Freeze the current simulated moment while keeping acceleration available
   /// to resume later. The modifier remains active in the paused state.
   ClockState pauseSkip() => ClockState._(
+        selectedMoment: _selectedMoment,
         modifiers: modifiers,
         displayTime: displayTime,
         jumpCount: jumpCount,
@@ -213,6 +232,7 @@ class ClockState {
 
   /// Resume acceleration from the exact moment at which it was paused.
   ClockState resumeSkip(DateTime now) => ClockState._(
+        selectedMoment: _selectedMoment,
         modifiers: modifiers,
         displayTime: displayTime,
         jumpCount: jumpCount,
@@ -231,6 +251,7 @@ class ClockState {
     if (!isPinned && !isLivePaused) return backToLive(now);
     final rollbackTime = _accelerationOrigin ?? displayTime;
     return ClockState._(
+        selectedMoment: _selectedMoment,
       modifiers: modifiers.difference({ClockModifier.timeAcceleration}),
       displayTime: rollbackTime,
       jumpCount: jumpCount + 1,
@@ -249,6 +270,7 @@ class ClockState {
     if (isPinned && !isSkipping) return this;
     if (!isSkipping) {
       return ClockState._(
+        selectedMoment: _selectedMoment,
         modifiers: modifiers,
         displayTime: now,
         jumpCount: jumpCount,
@@ -263,6 +285,7 @@ class ClockState {
     final simMs = realElapsed.inMilliseconds * rate.secondsPerSecond;
     final simTime = ClockRange.clamp(_refSim.add(Duration(milliseconds: simMs)));
     return ClockState._(
+        selectedMoment: _selectedMoment,
       modifiers: modifiers,
       displayTime: simTime,
       jumpCount: jumpCount,
@@ -338,9 +361,11 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     final speed = state.rate == AccelerationRate.real
         ? AccelerationRate.standard
         : state.rate;
-    state = state.isSkipping
-        ? state.withRate(speed, _now())
-        : state.startSkip(_now(), rate: speed);
+    // Normal-speed playback of a selected date is not a Skip session, so
+    // Skip Time begins a new one from the moment on screen: Stop then returns
+    // here, not to the date that was first picked.
+    final now = _now();
+    state = state.tick(now).startSkip(now, rate: speed);
     _startTimer(); // restart with the right interval
   }
 
@@ -406,6 +431,14 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
   void jumpTo(DateTime when) {
     state = state.pinnedAt(when);
     _startTimer();
+  }
+
+  /// Go back to the moment that was picked, stopped there, as if it had just
+  /// been selected. Does nothing when no date is selected.
+  void returnToSelectedDate() {
+    final moment = state.selectedMoment;
+    if (moment == null) return;
+    jumpTo(moment);
   }
 
   /// Remove only the custom date modifier, preserving time acceleration
