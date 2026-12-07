@@ -47,8 +47,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final notifier = ref.read(simulationClockProvider.notifier);
     final screenSize = MediaQuery.of(context).size;
 
-    // The observation panel sits at the top, so bring it into view when a
-    // modifier is switched on or another moment is chosen.
+    // The real-world time strip sits at the top; reveal it when a modifier
+    // is switched on or another moment is chosen.
     ref.listen(simulationClockProvider, (previous, next) {
       if (previous == null || next.isLive || !_scroll.hasClients) return;
       if (previous.isLive || previous.jumpCount != next.jumpCount) {
