@@ -353,7 +353,9 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
       state = state.resumeLive(_now());
       _startTimer();
     } else if (state.isPinned && !state.hasAcceleration) {
-      state = state.startSkip(_now(), rate: state.rate);
+      // A selected date is a frozen inspection point, not a hidden
+      // 1x acceleration session. Play reconnects to the real clock.
+      state = state.resumeLive(_now());
       _startTimer();
     }
   }
