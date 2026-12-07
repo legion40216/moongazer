@@ -171,46 +171,36 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Skip Time shows the speed presets; pause and resume work',
-      (tester) async {
+  testWidgets('Skip Time can be paused, resumed, and stopped', (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
-    expect(find.text('1 hour/s'), findsNothing);
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
-
-    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
-    expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('ACCELERATING'), findsOneWidget);
-    for (final label in ['1x', '1 min/s', '1 hour/s', '1 day/s', '1 week/s']) {
-      expect(find.text(label), findsOneWidget, reason: label);
-    }
-    ChoiceChip chip(String label) =>
-        tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label));
-    expect(chip('1 hour/s').selected, isTrue, reason: 'the original speed');
-
-    await tester.tap(find.text('1 day/s'));
-    await tester.pump();
-    expect(chip('1 day/s').selected, isTrue);
-    expect(chip('1 hour/s').selected, isFalse);
+    expect(find.text('Pause'), findsOneWidget);
+    expect(find.text('Stop'), findsOneWidget);
+    expect(find.text('1 hour/s'), findsNothing);
 
     await tester.tap(find.text('Pause'));
     await tester.pump();
+    expect(find.text('PAUSED'), findsOneWidget);
     expect(find.text('Play'), findsOneWidget);
+    expect(find.text('Stop'), findsOneWidget);
 
     await tester.tap(find.text('Play'));
     await tester.pump();
+    expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
 
     await tester.tap(find.text('Stop'));
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('1 hour/s'), findsNothing);
+    expect(find.text('Skip Time'), findsOneWidget);
 
     await unmount(tester);
   });
 
-  testWidgets('Clear date removes only the date while accelerating',
+  testWidgets('Clear Date cancels Skip and returns to Live',
       (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
@@ -227,7 +217,7 @@ void main() {
     expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('Date set'), findsNothing);
     expect(find.text('Pause'), findsOneWidget);
-    expect(find.text('Clear date'), findsNothing);
+    expect(find.text('Clear Date'), findsNothing);
     expect(find.text('Pick Date'), findsOneWidget);
 
     await unmount(tester);
@@ -264,7 +254,7 @@ void main() {
     expect(
     expect(find.text('Clear Date'), findsOneWidget);
 
-    await tester.tap(find.text('Resume'));
+    await tester.tap(find.text('Play'));
     await tester.pump();
     expect(find.text('Sputnik 1 launch'), findsNothing);
     expect(find.text('Pause'), findsOneWidget);
