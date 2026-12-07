@@ -160,7 +160,7 @@ void main() {
     await pickCustom(tester); // today, current time
 
     expect(find.text('REAL-WORLD TIME'), findsOneWidget);
-    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('10:30:00'), findsOneWidget);
     expect(find.text('3 Dec 2026'), findsOneWidget);
 
@@ -200,7 +200,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Clear Date cancels Skip and returns to Live',
+  testWidgets('Clear Date cancels Skip and returns to Live from a selected date',
       (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
