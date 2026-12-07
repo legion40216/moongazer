@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/clock/simulation_clock.dart';
 import '../../core/models/hemisphere.dart';
 import '../../core/models/moon_state.dart';
+import '../../core/astronomy/moon_calculator.dart';
 import '../../providers/providers.dart';
 import '../../services/audio_service.dart';
 import '../theme/app_theme.dart';
