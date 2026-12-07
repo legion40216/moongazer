@@ -75,7 +75,8 @@ void main() {
       for (var i = 1; i < days.length; i++) {
         final elapsed = sampleTime(days[i]).difference(sampleTime(days[i - 1]));
         final step = (days[i].elongation - days[i - 1].elongation + 360) % 360;
-        final degreesPer24Hours = step * Duration.hoursPerDay / elapsed.inHours;
+        final degreesPer24Hours =
+            step * Duration(hours: 24).inMicroseconds / elapsed.inMicroseconds;
         expect(degreesPer24Hours, inInclusiveRange(8, 18),
             reason: 'day ${i + 1}: $step degrees over $elapsed '
                 '($degreesPer24Hours degrees per 24 hours)');
