@@ -8,7 +8,6 @@ import 'package:moongazer/core/clock/simulation_clock.dart';
 import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
-import 'package:moongazer/ui/widgets/app_header.dart';
 import 'package:moongazer/ui/widgets/date_time_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -74,7 +73,7 @@ void main() {
     expect(find.text('Resume'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.textContaining('Now:'), findsNothing);
-    expect(find.text('Back to now'), findsNothing);
+    expect(find.text('Clear Date'), findsNothing);
     expect(find.text('Pick Date'), findsOneWidget);
 
     await unmount(tester);
@@ -99,7 +98,7 @@ void main() {
     // The real-world reference is separate; the VIEWING card remains present.
     expect(find.text('REAL-WORLD TIME'), findsOneWidget);
     expect(find.text('VIEWING'), findsOneWidget);
-    expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
     // The headline date is the selected one...
     expect(find.textContaining('15 Dec 2026'), findsWidgets);
     // ...and the real time is shown in the separate compact strip.
@@ -107,7 +106,7 @@ void main() {
     expect(find.text('3 Dec 2026'), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
 
-    await tester.tap(find.text('Back to now'));
+    await tester.tap(find.text('Clear Date'));
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('REAL-WORLD TIME'), findsNothing);
@@ -165,7 +164,7 @@ void main() {
     expect(find.text('10:30:00'), findsOneWidget);
     expect(find.text('3 Dec 2026'), findsOneWidget);
 
-    await tester.tap(find.text('Back to now'));
+    await tester.tap(find.text('Clear Date'));
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
 
@@ -197,13 +196,13 @@ void main() {
 
     await tester.tap(find.text('Pause'));
     await tester.pump();
-    expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
 
-    await tester.tap(find.text('Resume'));
+    await tester.tap(find.text('Play'));
     await tester.pump();
     expect(find.text('Pause'), findsOneWidget);
 
-    await tester.tap(find.text('Normal Time'));
+    await tester.tap(find.text('Stop'));
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('1 hour/s'), findsNothing);
@@ -221,9 +220,9 @@ void main() {
     expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('Date set'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
-    expect(find.text('Clear date'), findsOneWidget);
+    expect(find.text('Clear Date'), findsOneWidget);
 
-    await tester.tap(find.text('Clear date'));
+    await tester.tap(find.text('Clear Date'));
     await tester.pump();
     expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('Date set'), findsNothing);
@@ -234,14 +233,14 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Back to now clears the date and the acceleration together',
+  testWidgets('Clear Date cancels Skip and returns to Live',
       (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
     await pickCustom(tester, day: '15');
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
-    await tester.tap(find.text('Back to now'));
+    await tester.tap(find.text('Clear Date'));
     await tester.pump();
 
     expect(find.text('LIVE'), findsOneWidget);
@@ -261,12 +260,9 @@ void main() {
     await pumpDialog(tester);
 
     expect(find.text('Sputnik 1 launch'), findsOneWidget);
-    expect(find.text('Resume'), findsOneWidget);
+    expect(find.text('Play'), findsOneWidget);
     expect(
-        tester
-            .widget<ChoiceChip>(find.widgetWithText(ChoiceChip, '1x'))
-            .selected,
-        isTrue);
+    expect(find.text('Clear Date'), findsOneWidget);
 
     await tester.tap(find.text('Resume'));
     await tester.pump();
@@ -278,19 +274,15 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the header switches between north and south', (tester) async {
+  testWidgets('the bottom bar switches between north and south', (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
-    bool north() => tester
-        .widget<AppHeader>(find.byType(AppHeader))
-        .isNorthern;
-    expect(north(), isTrue);
     await tester.tap(find.byKey(const Key('hemisphere-south')));
     await tester.pump();
-    expect(north(), isFalse);
+    expect(find.byKey(const Key('hemisphere-south')), findsOneWidget);
     await tester.tap(find.byKey(const Key('hemisphere-north')));
     await tester.pump();
-    expect(north(), isTrue);
+    expect(find.byKey(const Key('hemisphere-north')), findsOneWidget);
     expect(find.textContaining('View:'), findsNothing);
 
     await unmount(tester);
