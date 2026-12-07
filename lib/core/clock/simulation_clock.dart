@@ -60,6 +60,13 @@ enum AccelerationRate {
   static const AccelerationRate standard = AccelerationRate.hour;
 }
 
+/// How far the live clock can be shifted either way (the time offset).
+const Duration kMaxTimeOffset = Duration(hours: 6);
+
+/// [d] limited to [-kMaxTimeOffset]..[kMaxTimeOffset].
+Duration clampTimeOffset(Duration d) =>
+    d > kMaxTimeOffset ? kMaxTimeOffset : (d < -kMaxTimeOffset ? -kMaxTimeOffset : d);
+
 /// Independent modifiers can be combined. Add new modifier types here as
 /// the simulation grows; the clock state stores a set rather than a single mode.
 enum ClockModifier { customDateTime, timeAcceleration, livePaused }
@@ -88,6 +95,12 @@ class ClockState {
   /// or the clock goes back to live.
   final DateTime? _selectedMoment;
 
+  /// A shift applied to live time: while following the real clock the screen
+  /// shows real now plus this. It is a property of live time, not a mode, so
+  /// pausing, resuming, skipping and stopping treat the clock as live. It is
+  /// zero for a picked date and is never saved.
+  final Duration offset;
+
   ClockState._({
     required Set<ClockModifier> modifiers,
     required this.displayTime,
@@ -98,13 +111,20 @@ class ClockState {
     required DateTime refSim,
     DateTime? accelerationOrigin,
     DateTime? selectedMoment,
+    this.offset = Duration.zero,
   })  : modifiers = Set.unmodifiable(modifiers),
         _refReal = refReal,
         _refSim = refSim,
         _accelerationOrigin = accelerationOrigin,
         _selectedMoment = selectedMoment;
 
+  /// Following the real clock, with or without a time offset.
   bool get isLive => modifiers.isEmpty;
+  bool get hasOffset => offset != Duration.zero;
+
+  /// The offset only applies to live time, so it is fixed while a date is
+  /// picked or time is skipping (running or paused).
+  bool get canChangeOffset => !isPinned && !hasAcceleration;
   bool get isLivePaused => modifiers.contains(ClockModifier.livePaused);
   bool get hasAcceleration => modifiers.contains(ClockModifier.timeAcceleration);
   bool get isSkipping => hasAcceleration && !isAccelerationPaused;
@@ -132,21 +152,24 @@ class ClockState {
     DateTime now, {
     int jumpCount = 0,
     AccelerationRate rate = AccelerationRate.standard,
+    Duration offset = Duration.zero,
   }) =>
       ClockState._(
         modifiers: const {},
-        displayTime: now,
+        displayTime: now.add(offset),
         jumpCount: jumpCount,
         rate: rate,
         refReal: now,
         refSim: now,
+        offset: offset,
       );
 
   /// Enable acceleration without removing an already selected custom date.
   ClockState startSkip(DateTime now, {AccelerationRate? rate}) {
-    final from = isLive ? now : displayTime;
+    final from = isLive ? now.add(offset) : displayTime;
     return ClockState._(
         selectedMoment: _selectedMoment,
+        offset: offset,
       modifiers: {...modifiers, ClockModifier.timeAcceleration},
       displayTime: from,
       jumpCount: jumpCount,
@@ -190,6 +213,7 @@ class ClockState {
       if (!isPinned) return this;
       return ClockState._(
         selectedMoment: _selectedMoment,
+        offset: offset,
         modifiers: modifiers,
         displayTime: displayTime,
         jumpCount: jumpCount,
@@ -201,6 +225,7 @@ class ClockState {
     final current = tick(now);
     return ClockState._(
         selectedMoment: _selectedMoment,
+        offset: offset,
       modifiers: current.modifiers,
       displayTime: current.displayTime,
       jumpCount: current.jumpCount,
@@ -212,14 +237,36 @@ class ClockState {
     );
   }
 
-  ClockState pauseLive(DateTime now) => ClockState._(modifiers: const {ClockModifier.livePaused}, displayTime: now, jumpCount: jumpCount, rate: rate, refReal: now, refSim: now);
+  /// Freeze the moment on screen (real now plus any offset). The offset is
+  /// kept, so [resumeLive] continues from live time shifted by it.
+  ClockState pauseLive(DateTime now) => ClockState._(modifiers: const {ClockModifier.livePaused}, displayTime: now.add(offset), jumpCount: jumpCount, rate: rate, refReal: now, refSim: now, offset: offset);
 
-  ClockState resumeLive(DateTime now) => ClockState.live(now, jumpCount: jumpCount, rate: rate);
+  ClockState resumeLive(DateTime now) => ClockState.live(now, jumpCount: jumpCount, rate: rate, offset: offset);
+
+  /// Shift live time by [wanted] (limited to ±[kMaxTimeOffset]). Only while
+  /// following live time: ignored for a picked date or while skipping. A paused
+  /// live clock moves its frozen moment but stays paused. This is not a jump
+  /// that invalidates time caches: the shift is small and the data layer
+  /// already refreshes anything the new moment makes stale.
+  ClockState withOffset(Duration wanted, DateTime now) {
+    final next = clampTimeOffset(wanted);
+    if (next == offset || !canChangeOffset) return this;
+    return ClockState._(
+      modifiers: modifiers,
+      displayTime: now.add(next),
+      jumpCount: jumpCount,
+      rate: rate,
+      refReal: now,
+      refSim: now,
+      offset: next,
+    );
+  }
 
   /// Freeze the current simulated moment while keeping acceleration available
   /// to resume later. The modifier remains active in the paused state.
   ClockState pauseSkip() => ClockState._(
         selectedMoment: _selectedMoment,
+        offset: offset,
         modifiers: modifiers,
         displayTime: displayTime,
         jumpCount: jumpCount,
@@ -233,6 +280,7 @@ class ClockState {
   /// Resume acceleration from the exact moment at which it was paused.
   ClockState resumeSkip(DateTime now) => ClockState._(
         selectedMoment: _selectedMoment,
+        offset: offset,
         modifiers: modifiers,
         displayTime: displayTime,
         jumpCount: jumpCount,
@@ -248,10 +296,16 @@ class ClockState {
   /// A skip-only simulation returns to the live clock.
   ClockState stopSkip(DateTime now) {
     if (!hasAcceleration) return this;
-    if (!isPinned && !isLivePaused) return backToLive(now);
+    // A skip that began from live time returns to live time, with the same
+    // offset it began with.
+    if (!isPinned && !isLivePaused) {
+      return ClockState.live(now,
+          jumpCount: jumpCount + 1, rate: rate, offset: offset);
+    }
     final rollbackTime = _accelerationOrigin ?? displayTime;
     return ClockState._(
         selectedMoment: _selectedMoment,
+        offset: offset,
       modifiers: modifiers.difference({ClockModifier.timeAcceleration}),
       displayTime: rollbackTime,
       jumpCount: jumpCount + 1,
@@ -261,7 +315,8 @@ class ClockState {
     );
   }
 
-  /// Back to the real clock. The chosen speed is remembered for next time.
+  /// Back to the real clock, with no offset. The chosen speed is remembered
+  /// for next time.
   ClockState backToLive(DateTime now) =>
       ClockState.live(now, jumpCount: jumpCount + 1, rate: rate);
 
@@ -271,8 +326,9 @@ class ClockState {
     if (!isSkipping) {
       return ClockState._(
         selectedMoment: _selectedMoment,
+        offset: offset,
         modifiers: modifiers,
-        displayTime: now,
+        displayTime: now.add(offset),
         jumpCount: jumpCount,
         rate: rate,
         refReal: _refReal,
@@ -286,6 +342,7 @@ class ClockState {
     final simTime = ClockRange.clamp(_refSim.add(Duration(milliseconds: simMs)));
     return ClockState._(
         selectedMoment: _selectedMoment,
+        offset: offset,
       modifiers: modifiers,
       displayTime: simTime,
       jumpCount: jumpCount,
@@ -441,6 +498,17 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     jumpTo(moment);
   }
 
+  /// Shift live time by [offset] (limited to ±[kMaxTimeOffset]); zero is plain
+  /// live time. Does nothing while a date is picked or time is skipping.
+  void setOffset(Duration offset) {
+    final next = state.withOffset(offset, _now());
+    if (identical(next, state)) return;
+    state = next;
+  }
+
+  /// Move the offset by [delta], stopping at the limits.
+  void nudgeOffset(Duration delta) => setOffset(state.offset + delta);
+
   /// Remove only the custom date modifier, preserving time acceleration
   /// (which then restarts from the real current time).
   void clearCustomDateTime() {
@@ -449,9 +517,10 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     _startTimer();
   }
 
-  /// Leave pinned or skip mode and show the real time again. No-op when live.
+  /// Leave pinned or skip mode and show the real time again, dropping any
+  /// offset. No-op when already on the real time.
   void returnToLive() {
-    if (state.isLive) return;
+    if (state.isLive && !state.hasOffset) return;
     state = state.backToLive(_now());
     _startTimer();
   }

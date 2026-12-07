@@ -252,8 +252,13 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
         _cachedSolarEclipse != null && _cachedSolarEclipse!.date.isBefore(dt);
     final lunarPassed =
         _cachedLunarEclipse != null && _cachedLunarEclipse!.date.isBefore(dt);
+    // The time offset is the only thing that moves time backwards without a
+    // jump; a cached eclipse found for a later moment would then be stale.
+    final movedBack =
+        _lastEclipseCalc != null && dt.isBefore(_lastEclipseCalc!);
     if (_lastEclipseCalc == null ||
         dt.difference(_lastEclipseCalc!).abs().inHours > 24 ||
+        movedBack ||
         solarPassed ||
         lunarPassed) {
       _scheduleEclipseRefresh();

@@ -648,4 +648,252 @@ void main() {
       expect(c.state.isLive, isTrue);
     });
   });
+
+  group('Time offset', () {
+    const h = Duration(hours: 1);
+    final sputnik = DateTime.utc(1957, 10, 4, 19, 28).toLocal();
+
+    test('starts with no offset', () {
+      final c = makeClock();
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.hasOffset, isFalse);
+    });
+
+    test('shifts live time and keeps following the real clock', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      expect(c.state.offset, h * 2);
+      expect(c.state.displayTime, fakeNow.add(h * 2));
+      expect(c.state.isLive, isTrue, reason: 'an offset is not a clock mode');
+      expect(c.state.mode, ClockMode.live);
+      expect(c.isTimerRunning, isTrue);
+      expect(c.state.jumpCount, 0,
+          reason: 'a small shift must not discard the time caches');
+
+      fakeNow = fakeNow.add(const Duration(seconds: 10));
+      c.tick();
+      expect(c.state.displayTime, fakeNow.add(h * 2));
+    });
+
+    test('works backwards, and zero is plain live time again', () {
+      final c = makeClock();
+      c.setOffset(-h * 3);
+      expect(c.state.displayTime, fakeNow.subtract(h * 3));
+      c.setOffset(Duration.zero);
+      expect(c.state.hasOffset, isFalse);
+      expect(c.state.displayTime, fakeNow);
+    });
+
+    test('is limited to six hours either way', () {
+      final c = makeClock();
+      c.setOffset(h * 10);
+      expect(c.state.offset, h * 6);
+      c.setOffset(-h * 10);
+      expect(c.state.offset, -h * 6);
+
+      c.setOffset(h * 6);
+      final atLimit = c.state;
+      c.nudgeOffset(h);
+      expect(identical(c.state, atLimit), isTrue, reason: 'nothing changes');
+    });
+
+    test('nudging moves it by the step', () {
+      final c = makeClock();
+      c.nudgeOffset(h);
+      c.nudgeOffset(h);
+      expect(c.state.offset, h * 2);
+      c.nudgeOffset(-h * 3);
+      expect(c.state.offset, -h);
+      expect(c.state.displayTime, fakeNow.subtract(h));
+    });
+
+    test('Pause freezes the shifted moment; Play continues from live plus it', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      final frozen = fakeNow.add(h * 2);
+
+      c.pause();
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.displayTime, frozen);
+      expect(c.state.offset, h * 2);
+      expect(c.isTimerRunning, isFalse);
+
+      fakeNow = fakeNow.add(h);
+      c.tick();
+      expect(c.state.displayTime, frozen);
+
+      c.play();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.offset, h * 2);
+      expect(c.state.displayTime, fakeNow.add(h * 2),
+          reason: 'resumes from real now, shifted, not from the frozen moment');
+      expect(c.isTimerRunning, isTrue);
+    });
+
+    test('changing the offset while paused moves the frozen moment only', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      c.pause();
+      c.setOffset(-h);
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.displayTime, fakeNow.subtract(h));
+      expect(c.isTimerRunning, isFalse);
+
+      c.play();
+      expect(c.state.displayTime, fakeNow.subtract(h));
+      expect(c.state.offset, -h);
+    });
+
+    test('Skip from live plus an offset starts there; Stop returns to it', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      final start = fakeNow;
+
+      c.startSkip();
+      expect(c.state.hasAcceleration, isTrue);
+      expect(c.state.rate, AccelerationRate.hour);
+      expect(c.state.displayTime, start.add(h * 2));
+
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      expect(c.state.displayTime, start.add(h * 2 + h * 3));
+
+      c.stopSkip();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.offset, h * 2);
+      expect(c.state.displayTime, fakeNow.add(h * 2));
+      expect(c.isTimerRunning, isTrue);
+    });
+
+    test('pausing, resuming, speed changes and backgrounding keep the offset', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 1));
+      c.pauseSkip();
+      expect(c.state.offset, h * 2);
+      c.resumeSkip();
+      c.setAccelerationRate(AccelerationRate.day);
+      expect(c.state.offset, h * 2);
+      c.onBackground();
+      expect(c.state.isAccelerationPaused, isTrue);
+      expect(c.state.offset, h * 2);
+
+      c.stopSkip();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.offset, h * 2);
+      expect(c.state.displayTime, fakeNow.add(h * 2));
+    });
+
+    test('Skip from a paused, shifted clock stops back at that moment', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      c.pause();
+      final frozen = c.state.displayTime;
+
+      c.startSkip();
+      expect(c.state.displayTime, frozen);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+
+      c.stopSkip();
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.displayTime, frozen);
+      expect(c.state.offset, h * 2);
+
+      c.play();
+      expect(c.state.displayTime, fakeNow.add(h * 2));
+    });
+
+    test('cannot be changed while skipping, running or paused', () {
+      final c = makeClock();
+      c.setOffset(h);
+      c.startSkip();
+      c.setOffset(h * 3);
+      expect(c.state.offset, h);
+
+      c.pauseSkip();
+      c.setOffset(h * 3);
+      expect(c.state.offset, h);
+      expect(c.state.canChangeOffset, isFalse);
+
+      c.stopSkip();
+      expect(c.state.canChangeOffset, isTrue);
+      c.setOffset(h * 3);
+      expect(c.state.offset, h * 3);
+    });
+
+    test('picking a date clears it, and it stays fixed while the date is set', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      c.jumpTo(sputnik);
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.hasOffset, isFalse);
+      expect(c.state.selectedMoment, sputnik);
+      expect(c.state.canChangeOffset, isFalse);
+
+      c.setOffset(h * 3);
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.displayTime, sputnik);
+    });
+
+    test('playing, skipping and going back to a picked date ignore the old offset', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      c.jumpTo(sputnik);
+      c.play();
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 1));
+      c.tick();
+      c.stopSkip();
+      expect(c.state.displayTime, sputnik.add(const Duration(minutes: 5)));
+      expect(c.state.offset, Duration.zero);
+
+      c.returnToSelectedDate();
+      expect(c.state.displayTime, sputnik);
+      expect(c.state.offset, Duration.zero);
+    });
+
+    test('Clear Date returns to plain live time, not the earlier offset', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      c.jumpTo(sputnik);
+      c.clearCustomDateTime();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.hasOffset, isFalse);
+      expect(c.state.displayTime, fakeNow);
+    });
+
+    test('returning to live drops the offset', () {
+      final c = makeClock();
+      c.setOffset(-h * 4);
+      c.returnToLive();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.hasOffset, isFalse);
+      expect(c.state.displayTime, fakeNow);
+
+      final plain = c.state;
+      c.returnToLive();
+      expect(identical(c.state, plain), isTrue, reason: 'already on real time');
+    });
+
+    test('coming back to the app refreshes a shifted clock', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      fakeNow = fakeNow.add(const Duration(minutes: 30));
+      c.onForeground();
+      expect(c.state.displayTime, fakeNow.add(h * 2));
+    });
+
+    test('a new clock never starts shifted', () {
+      final first = makeClock();
+      first.setOffset(h * 5);
+      final second = makeClock();
+      expect(second.state.offset, Duration.zero);
+      expect(second.state.displayTime, fakeNow);
+    });
+  });
 }
