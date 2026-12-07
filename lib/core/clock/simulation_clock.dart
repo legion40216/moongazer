@@ -62,7 +62,7 @@ enum AccelerationRate {
 
 /// Independent modifiers can be combined. Add new modifier types here as
 /// the simulation grows; the clock state stores a set rather than a single mode.
-enum ClockModifier { customDateTime, timeAcceleration }
+enum ClockModifier { customDateTime, timeAcceleration, livePaused }
 
 class ClockState {
   final DateTime displayTime;
@@ -98,6 +98,7 @@ class ClockState {
         _accelerationOrigin = accelerationOrigin;
 
   bool get isLive => modifiers.isEmpty;
+  bool get isLivePaused => modifiers.contains(ClockModifier.livePaused);
   bool get hasAcceleration => modifiers.contains(ClockModifier.timeAcceleration);
   bool get isSkipping => hasAcceleration && !isAccelerationPaused;
   bool get isPinned => modifiers.contains(ClockModifier.customDateTime);
@@ -108,7 +109,7 @@ class ClockState {
   /// Compatibility view for consumers that need a single display mode.
   /// The actual state is the independent [modifiers] set above.
   ClockMode get mode {
-    if (isAccelerationPaused) {
+    if (isAccelerationPaused || isLivePaused) {
       return isPinned ? ClockMode.pausedPinned : ClockMode.paused;
     }
     if (isPinned && isSkipping) return ClockMode.skipPinned;
@@ -163,18 +164,7 @@ class ClockState {
 
   /// Remove the custom date/time modifier and resume from the real clock.
   /// If acceleration is active, it remains active and starts from real now.
-  ClockState clearCustomDateTime(DateTime now) => ClockState._(
-        modifiers: hasAcceleration
-            ? const {ClockModifier.timeAcceleration}
-            : const {},
-        displayTime: now,
-        jumpCount: jumpCount + 1,
-        rate: rate,
-        isAccelerationPaused: isAccelerationPaused,
-        refReal: now,
-        refSim: now,
-        accelerationOrigin: hasAcceleration ? now : null,
-      );
+  ClockState clearCustomDateTime(DateTime now) => ClockState.live(now, jumpCount: jumpCount + 1, rate: rate);
 
   /// Change acceleration without causing a discontinuity in displayed time.
   /// The current simulated moment becomes the new reference point.
@@ -204,6 +194,10 @@ class ClockState {
       accelerationOrigin: current._accelerationOrigin,
     );
   }
+
+  ClockState pauseLive(DateTime now) => ClockState._(modifiers: const {ClockModifier.livePaused}, displayTime: now, jumpCount: jumpCount, rate: rate, refReal: now, refSim: now);
+
+  ClockState resumeLive(DateTime now) => ClockState.live(now, jumpCount: jumpCount, rate: rate);
 
   /// Freeze the current simulated moment while keeping acceleration available
   /// to resume later. The modifier remains active in the paused state.
@@ -252,7 +246,7 @@ class ClockState {
       ClockState.live(now, jumpCount: jumpCount + 1, rate: rate);
 
   ClockState tick(DateTime now) {
-    if (isAccelerationPaused) return this;
+    if (isAccelerationPaused || isLivePaused) return this;
     if (isPinned && !isSkipping) return this;
     if (!isSkipping) {
       return ClockState._(
@@ -345,8 +339,20 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
   void play() {
     if (state.isAccelerationPaused) {
       resumeSkip();
+    } else if (state.isLivePaused) {
+      state = state.resumeLive(_now());
+      _startTimer();
     } else if (state.isPinned && !state.hasAcceleration) {
-      state = state.startSkip(_now());
+      state = state.startSkip(_now(), rate: state.rate);
+      _startTimer();
+    }
+  }
+
+  void pause() {
+    if (state.isSkipping) {
+      pauseSkip();
+    } else if (state.isLive) {
+      state = state.pauseLive(_now());
       _startTimer();
     }
   }
@@ -393,7 +399,7 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
   /// Remove only the custom date modifier, preserving time acceleration
   /// (which then restarts from the real current time).
   void clearCustomDateTime() {
-    if (!state.isPinned) return;
+    if (!state.isPinned && !state.hasAcceleration && !state.isLivePaused) return;
     state = state.clearCustomDateTime(_now());
     _startTimer();
   }
