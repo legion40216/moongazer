@@ -109,7 +109,7 @@ class ClockState {
   /// Compatibility view for consumers that need a single display mode.
   /// The actual state is the independent [modifiers] set above.
   ClockMode get mode {
-    if (isAccelerationPaused || isLivePaused) {
+    if (isAccelerationPaused || (isLivePaused && !isSkipping)) {
       return isPinned ? ClockMode.pausedPinned : ClockMode.paused;
     }
     if (isPinned && isSkipping) return ClockMode.skipPinned;
@@ -297,7 +297,7 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     _timer?.cancel();
     _timer = null;
     // A pinned time never moves, so there is nothing to tick (saves battery).
-    if (state.mode == ClockMode.pinned || state.isAccelerationPaused || state.isLivePaused) return;
+    if (state.mode == ClockMode.pinned || state.isAccelerationPaused || (state.isLivePaused && !state.isSkipping)) return;
     // Fast ticks in skip mode (smooth animation), slower in live mode.
     final interval = state.isSkipping
         ? const Duration(milliseconds: 200)
