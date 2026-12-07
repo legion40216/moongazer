@@ -113,10 +113,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
-                          onChangeRate: notifier.setAccelerationRate,
-                          onPauseResume: () => clock.isSkipping || clock.isLive ? notifier.pause() : notifier.play(),
                           onClearDate: notifier.clearCustomDateTime,
-                          onBackToNow: notifier.returnToLive,
                         ),
 
                         const SizedBox(height: 4),
@@ -263,55 +260,13 @@ class _HeroSection extends StatelessWidget {
 class _ViewingCard extends StatelessWidget {
   final DateTime viewing;
   final ClockState clock;
-  final ValueChanged<AccelerationRate> onChangeRate;
-  final VoidCallback onPauseResume;
   final VoidCallback onClearDate;
-  final VoidCallback onBackToNow;
 
   const _ViewingCard({
     required this.viewing,
     required this.clock,
-    required this.onChangeRate,
-    required this.onPauseResume,
     required this.onClearDate,
-    required this.onBackToNow,
   });
-
-  Widget _rateChip(AccelerationRate rate) {
-    final selected = rate == clock.rate;
-    return Expanded(
-      child: Padding(
-        padding: EdgeInsets.only(
-            right: rate == AccelerationRate.values.last ? 0 : 4),
-        child: ChoiceChip(
-          label: SizedBox(
-            width: double.infinity,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(rate.label),
-            ),
-          ),
-          selected: selected,
-          onSelected: (_) => onChangeRate(rate),
-          showCheckmark: false,
-          labelPadding: EdgeInsets.zero,
-          padding: const EdgeInsets.symmetric(horizontal: 3),
-          labelStyle: AppTextStyles.mono(
-            size: 9,
-            color: selected ? AppColors.background : AppColors.textSecondary,
-            weight: FontWeight.w700,
-          ),
-          selectedColor: AppColors.accentDim,
-          backgroundColor: AppColors.background,
-          side: BorderSide(
-              color: selected ? AppColors.accentDim : AppColors.cardBorder),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.compact,
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
