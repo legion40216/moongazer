@@ -308,6 +308,10 @@ class _ViewingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLive = clock.isLive;
     final isRunning = clock.isSkipping;
+    // Keep the selected preset's name visible while stopped on that exact
+    // historical moment; it naturally disappears once simulated time moves.
+    final eventTitle =
+        clock.isPinned ? presetAt(viewing.toUtc())?.label : null;
 
     return Container(
       width: double.infinity,
@@ -321,6 +325,13 @@ class _ViewingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (eventTitle != null) ...[
+            Text(eventTitle,
+                style: AppTextStyles.heading(size: 13).copyWith(
+                  color: AppColors.accent,
+                )),
+            const SizedBox(height: 7),
+          ],
           Row(
             children: [
               Expanded(
@@ -390,7 +401,7 @@ class _ViewingCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4)),
                   ),
-                  child: Text(isRunning ? 'Ⅱ Pause' : '▶ Resume'),
+                  child: Text(isRunning ? 'Pause' : 'Resume'),
                 ),
                 if (clock.isPinned && clock.isFast)
                   TextButton(
