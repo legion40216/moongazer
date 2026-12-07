@@ -392,6 +392,25 @@ void main() {
       expect(c.state.isLive, isTrue);
     });
 
+    test('returnToLive resets a paused simulation to the current real time', () {
+      final c = makeClock();
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 4));
+      c.tick();
+      final pausedAt = c.state.displayTime;
+      c.pauseSkip();
+
+      fakeNow = fakeNow.add(const Duration(minutes: 2));
+      c.returnToLive();
+
+      expect(c.state.isLive, isTrue);
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.isAccelerationPaused, isFalse);
+      expect(c.state.displayTime, fakeNow);
+      expect(c.state.displayTime, isNot(pausedAt));
+      expect(c.isTimerRunning, isTrue);
+    });
+
     test('returnToLive clears the date and the acceleration together', () {
       final c = makeClock();
       c.jumpTo(DateTime(2024, 4, 8, 12));
