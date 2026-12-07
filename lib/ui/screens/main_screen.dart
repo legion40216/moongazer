@@ -104,7 +104,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         // user is away from live time. The Moon remains first
                         // in the main content, followed by the primary VIEWING
                         // panel and its simulation controls.
-                        if (!clock.isLive) ...[
+                        if (!clock.displayTime.isAtSameMomentAs(realTime)) ...[
                           RealWorldTimePanel(now: realTime),
                           const SizedBox(height: 8),
                         ],
@@ -384,51 +384,19 @@ class _ViewingCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text('${_utcFmt.format(viewing.toUtc())} UTC',
               style: AppTextStyles.value()),
-          if (!isLive) ...[
-            const SizedBox(height: 12),
+          if (clock.isPinned) ...[
+            const SizedBox(height: 10),
             const Divider(height: 1),
-            const SizedBox(height: 8),
-            Text('TIME ACCELERATION',
-                style: AppTextStyles.label(size: 10)),
-            const SizedBox(height: 6),
-            Row(children: [
-              for (final rate in AccelerationRate.values) _rateChip(rate),
-            ]),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 6,
-              runSpacing: 2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                OutlinedButton(
-                  onPressed: onPauseResume,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.accent,
-                    side: const BorderSide(color: AppColors.accentDim),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 5),
-                    visualDensity: VisualDensity.compact,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(4)),
-                  ),
-                  child: Text(isRunning ? 'Pause' : 'Resume'),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: onClearDate,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textSecondary,
+                  visualDensity: VisualDensity.compact,
                 ),
-                if (clock.isPinned)
-                  TextButton(
-                    onPressed: onClearDate,
-                    style: TextButton.styleFrom(
-                        foregroundColor: AppColors.textSecondary,
-                        visualDensity: VisualDensity.compact),
-                    child: const Text('Clear date'),
-                  ),
-                TextButton(
-                  onPressed: onBackToNow,
-                  style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
-                      visualDensity: VisualDensity.compact),
-                  child: const Text('Back to now'),
-                ),
-              ],
+                child: const Text('Clear Date'),
+              ),
             ),
           ],
         ],
