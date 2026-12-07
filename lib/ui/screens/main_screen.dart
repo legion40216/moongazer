@@ -297,10 +297,23 @@ class _ViewingCard extends StatelessWidget {
     required this.onClearDate,
   });
 
+  // Same colours as the original card: amber for a chosen / frozen moment,
+  // blue while time is running, green when live.
+  static const _selectedColor = Color(0xFFFFC46B);
+  static const _accelColor = Color(0xFF75C9FF);
+
   @override
   Widget build(BuildContext context) {
     final isLive = clock.isLive;
     final isRunning = clock.isSkipping;
+    final statusColor = isLive
+        ? AppColors.accent
+        : (isRunning || clock.isAccelerationPaused)
+            ? _accelColor
+            : _selectedColor;
+    final clockColor = isLive
+        ? AppColors.accent
+        : (isRunning ? _accelColor : _selectedColor);
     // Keep the selected preset's name visible while stopped on that exact
     // historical moment; it naturally disappears once simulated time moves.
     final eventTitle = clock.isPinned && !clock.isSkipping
@@ -313,7 +326,11 @@ class _ViewingCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        border: Border.all(color: AppColors.cardBorder),
+        border: Border.all(
+          color: isLive
+              ? AppColors.cardBorder
+              : clockColor.withValues(alpha: 0.55),
+        ),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(
@@ -339,9 +356,9 @@ class _ViewingCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.14),
+                  color: statusColor.withValues(alpha: 0.14),
                   border: Border.all(
-                      color: AppColors.accent.withValues(alpha: 0.55)),
+                      color: statusColor.withValues(alpha: 0.55)),
                   borderRadius: BorderRadius.circular(3),
                 ),
                 child: Text(
@@ -353,7 +370,7 @@ class _ViewingCard extends StatelessWidget {
                               ? 'PAUSED'
                               : 'SELECTED',
                   style: AppTextStyles.label(size: 9).copyWith(
-                      color: AppColors.accent, fontWeight: FontWeight.w700),
+                      color: statusColor, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -362,7 +379,7 @@ class _ViewingCard extends StatelessWidget {
           Text('Local time:', style: AppTextStyles.label()),
           const SizedBox(height: 3),
           Text(_localFmt.format(viewing.toLocal()),
-              style: AppTextStyles.hero(size: 17)),
+              style: AppTextStyles.hero(size: 17).copyWith(color: clockColor)),
           const SizedBox(height: 8),
           Text('Universal time (GMT):', style: AppTextStyles.label()),
           const SizedBox(height: 2),
