@@ -304,8 +304,8 @@ class _ViewingCard extends StatelessWidget {
     required this.onBackToSelected,
   });
 
-  // Same colours as the original card: amber for a chosen / frozen moment,
-  // blue while time is running, green when live.
+  // Amber marks a manually selected/frozen moment; blue marks accelerated
+  // time; green is used for live time, including when live time is paused.
   static const _selectedColor = Color(0xFFFFC46B);
   static const _accelColor = Color(0xFF75C9FF);
 
@@ -361,7 +361,7 @@ class _ViewingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLive = clock.isLive;
     final isRunning = clock.isSkipping;
-    final clockColor = isLive
+    final clockColor = (isLive || clock.isLivePaused)
         ? AppColors.accent
         : (isRunning ? _accelColor : _selectedColor);
     // Keep the selected preset's name visible while stopped on that exact
@@ -411,7 +411,7 @@ class _ViewingCard extends StatelessWidget {
                 _badge(clock.isAccelerationPaused ? 'PAUSED' : 'ACCELERATING',
                     _accelColor),
               if (clock.isLivePaused && !clock.hasAcceleration)
-                _badge('PAUSED', _selectedColor),
+                _badge('PAUSED', AppColors.accent),
             ],
           ),
           const SizedBox(height: 8),
