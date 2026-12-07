@@ -347,9 +347,10 @@ class BottomControls extends StatelessWidget {
     required this.onToggleSound,
   });
 
-  // Give every control the full width of its equal-sized slot. Centering an
-  // intrinsic-width button here makes the visible gaps change with its label.
-  static Widget _slot(Widget child) => Expanded(child: child);
+  // Keep all controls the same height and width, with a consistent gap.
+  static Widget _slot(Widget child) => Expanded(
+        child: SizedBox(height: 52, child: child),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -359,7 +360,9 @@ class BottomControls extends StatelessWidget {
         color: AppColors.card,
         border: Border(top: BorderSide(color: AppColors.cardBorder)),
       ),
-      child: Row(children: [
+      child: Row(
+        spacing: 8,
+        children: [
         _slot(_CtrlButton(
           label: isPlaying ? 'Pause' : 'Play',
           icon: isPlaying ? Icons.pause : Icons.play_arrow,
