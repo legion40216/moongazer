@@ -347,7 +347,9 @@ class BottomControls extends StatelessWidget {
     required this.onToggleSound,
   });
 
-  static Widget _slot(Widget child) => Expanded(child: Center(child: child));
+  // Give every control the full width of its equal-sized slot. Centering an
+  // intrinsic-width button here makes the visible gaps change with its label.
+  static Widget _slot(Widget child) => Expanded(child: child);
 
   @override
   Widget build(BuildContext context) {
@@ -358,13 +360,6 @@ class BottomControls extends StatelessWidget {
         border: Border(top: BorderSide(color: AppColors.cardBorder)),
       ),
       child: Row(children: [
-        _slot(_CtrlButton(
-          key: Key(isNorthern ? 'hemisphere-north' : 'hemisphere-south'),
-          label: isNorthern ? 'N. Hemisphere' : 'S. Hemisphere',
-          icon: Icons.public,
-          active: false,
-          onTap: () => onSelectHemisphere(!isNorthern),
-        )),
         _slot(_CtrlButton(
           label: isPlaying ? 'Pause' : 'Play',
           icon: isPlaying ? Icons.pause : Icons.play_arrow,
@@ -382,6 +377,13 @@ class BottomControls extends StatelessWidget {
           icon: Icons.calendar_month,
           active: isPinned,
           onTap: onPickDate,
+        )),
+        _slot(_CtrlButton(
+          key: Key(isNorthern ? 'hemisphere-north' : 'hemisphere-south'),
+          label: isNorthern ? 'N. Hemisphere' : 'S. Hemisphere',
+          icon: Icons.public,
+          active: false,
+          onTap: () => onSelectHemisphere(!isNorthern),
         )),
         _slot(_CtrlButton(
           label: soundOn ? 'Sound On' : 'Sound Off',
@@ -414,7 +416,8 @@ class _CtrlButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         decoration: BoxDecoration(
           border: Border.all(
               color: active ? AppColors.accent : AppColors.cardBorder),
