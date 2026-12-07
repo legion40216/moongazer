@@ -280,6 +280,8 @@ void main() {
       reason: 'Tapping the hemisphere control should switch hemispheres',
     );
     expect(find.textContaining('View:'), findsNothing);
+    // The small badge beside the moon follows the switch too.
+    expect(find.text(startsNorth ? '🌐  S' : '🌐  N'), findsOneWidget);
 
     await unmount(tester);
   });

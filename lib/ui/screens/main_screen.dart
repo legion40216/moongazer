@@ -229,6 +229,13 @@ class _HeroSection extends StatelessWidget {
             ),
           ),
 
+          // Hemisphere badge – top right
+          Positioned(
+            top: 12,
+            right: 16,
+            child: _HemisphereBadge(isNorthern: state.isNorthernHemisphere),
+          ),
+
           // Phase label – bottom centre, over the moon
           Positioned(
             bottom: 12,
@@ -248,6 +255,28 @@ class _HeroSection extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _HemisphereBadge extends StatelessWidget {
+  final bool isNorthern;
+  const _HemisphereBadge({required this.isNorthern});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.accentFaint,
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
+        borderRadius: BorderRadius.circular(3),
+      ),
+      child: Text(
+        isNorthern ? '🌐  N' : '🌐  S',
+        style: AppTextStyles.label(size: 11)
+            .copyWith(color: AppColors.accentDim),
       ),
     );
   }
