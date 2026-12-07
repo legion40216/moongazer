@@ -14,7 +14,6 @@ import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
-import '../widgets/app_header.dart';
 import '../widgets/real_world_time_panel.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/reminders_sheet.dart';
@@ -30,11 +29,28 @@ class MainScreen extends ConsumerStatefulWidget {
   ConsumerState<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends ConsumerState<MainScreen> {
+class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final clock = ref.read(simulationClockProvider.notifier);
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive || state == AppLifecycleState.hidden) {
+      clock.onBackground();
+    } else if (state == AppLifecycleState.resumed) {
+      clock.onForeground();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _scroll.dispose();
     super.dispose();
   }
@@ -76,15 +92,6 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           SafeArea(
             child: Column(
               children: [
-                AppHeader(
-                  isNorthern: state.isNorthernHemisphere,
-                  // Picks a hemisphere explicitly; "Auto" can be restored
-                  // from the location sheet.
-                  onSelectHemisphere: (north) => ref
-                      .read(settingsProvider.notifier)
-                      .setHemisphereMode(
-                          north ? HemisphereMode.north : HemisphereMode.south),
-                ),
                 Expanded(
                   child: SingleChildScrollView(
                     controller: _scroll,
@@ -107,9 +114,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                           viewing: state.displayTime,
                           clock: clock,
                           onChangeRate: notifier.setAccelerationRate,
-                          onPauseResume: () => clock.isSkipping
-                              ? notifier.pauseSkip()
-                              : notifier.play(),
+                          onPauseResume: () => clock.isSkipping || clock.isLive ? notifier.pause() : notifier.play(),
                           onClearDate: notifier.clearCustomDateTime,
                           onBackToNow: notifier.returnToLive,
                         ),
@@ -140,6 +145,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 BottomControls(
                   isFast: clock.isFast,
                   isPinned: clock.isPinned,
+                  isPlaying: clock.isLive || clock.isSkipping,
+                  isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
                   onToggleSkip: () {
                     if (clock.isFast) {
@@ -148,6 +155,8 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                       notifier.startSkip();
                     }
                   },
+                  onTogglePlayback: () { if (clock.isLive || clock.isSkipping) { notifier.pause(); } else { notifier.play(); } },
+                  onSelectHemisphere: (north) => ref.read(settingsProvider.notifier).setHemisphereMode(north ? HemisphereMode.north : HemisphereMode.south),
                   onPickDate: () => pickMoonDateTime(context, ref),
                   onToggleSound: () async {
                     await ref.read(settingsProvider.notifier).toggleSound();
@@ -404,7 +413,7 @@ class _ViewingCard extends StatelessWidget {
                   ),
                   child: Text(isRunning ? 'Pause' : 'Resume'),
                 ),
-                if (clock.isPinned && clock.isFast)
+                if (clock.isPinned)
                   TextButton(
                     onPressed: onClearDate,
                     style: TextButton.styleFrom(
