@@ -401,6 +401,7 @@ class _CtrlButton extends StatelessWidget {
   final VoidCallback? onTap;
 
   const _CtrlButton({
+    super.key,
     required this.label,
     required this.icon,
     required this.active,
