@@ -104,7 +104,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         // user is away from live time. The Moon remains first
                         // in the main content, followed by the primary VIEWING
                         // panel and its simulation controls.
-                        if (!clock.displayTime.isAtSameMomentAs(realTime)) ...[
+                        if (!clock.isLive) ...[
                           RealWorldTimePanel(now: realTime),
                           const SizedBox(height: 8),
                         ],
