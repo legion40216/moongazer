@@ -393,10 +393,60 @@ class _ViewingCard extends StatelessWidget {
           Text('${_utcFmt.format(viewing.toUtc())} UTC',
               style: AppTextStyles.value()),
           if (!_isLive) ...[
-            const SizedBox(height: 8),
-            Text('Now: ${_localFmt.format(now.toLocal())}',
-                style: AppTextStyles.label(size: 10)
-                    .copyWith(color: AppColors.textSecondary)),
+            const SizedBox(height: 10),
+            // This is the universal reset: tapping the real-world clock clears
+            // both a selected date and any running/paused time acceleration.
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const Key('return-to-live-time'),
+                onTap: onBackToNow,
+                borderRadius: BorderRadius.circular(5),
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+                  decoration: BoxDecoration(
+                    color: AppColors.accentFaint.withValues(alpha: 0.45),
+                    border: Border.all(
+                        color: AppColors.accent.withValues(alpha: 0.28)),
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.schedule,
+                          size: 17, color: AppColors.accentDim),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('REAL WORLD TIME',
+                                style: AppTextStyles.label(size: 9).copyWith(
+                                  color: AppColors.accentDim,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.55,
+                                )),
+                            const SizedBox(height: 2),
+                            Text(_localFmt.format(now.toLocal()),
+                                style: AppTextStyles.label(size: 11).copyWith(
+                                  color: AppColors.textPrimary,
+                                )),
+                          ],
+                        ),
+                      ),
+                      Text('Tap to return to live',
+                          style: AppTextStyles.label(size: 9).copyWith(
+                            color: AppColors.accentDim,
+                          )),
+                      const SizedBox(width: 3),
+                      const Icon(Icons.arrow_forward_ios,
+                          size: 11, color: AppColors.accentDim),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
           if (hasAcceleration) ...[
             const SizedBox(height: 10),
@@ -422,7 +472,7 @@ class _ViewingCard extends StatelessWidget {
                     icon: Icon(
                         isAccelerationPaused ? Icons.play_arrow : Icons.pause,
                         size: 17),
-                    label: Text(isAccelerationPaused ? 'Resume' : 'Pause'),
+                    label: Text(isAccelerationPaused ? 'Play' : 'Pause'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: _accelColor,
                       side: BorderSide(
@@ -438,11 +488,6 @@ class _ViewingCard extends StatelessWidget {
                     onPressed: onClearDate,
                     child: const Text('Clear date'),
                   ),
-                TextButton.icon(
-                  onPressed: onBackToNow,
-                  icon: const Icon(Icons.history, size: 17),
-                  label: const Text('Back to now'),
-                ),
               ],
             ),
           ],
