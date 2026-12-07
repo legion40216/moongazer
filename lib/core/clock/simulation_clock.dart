@@ -162,8 +162,7 @@ class ClockState {
     );
   }
 
-  /// Remove the custom date/time modifier and resume from the real clock.
-  /// If acceleration is active, it remains active and starts from real now.
+  /// Clear the selected date and any active Skip session, then resume Live.
   ClockState clearCustomDateTime(DateTime now) => ClockState.live(now, jumpCount: jumpCount + 1, rate: rate);
 
   /// Change acceleration without causing a discontinuity in displayed time.
@@ -324,7 +323,7 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
 
   /// The Skip Time button: stop if running fast, otherwise start.
   void toggleSkip() {
-    if (state.isSkipping && state.isFast) {
+    if (state.hasAcceleration && state.isFast) {
       stopSkip();
     } else {
       startSkip();
