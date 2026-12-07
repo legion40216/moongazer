@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../core/astronomy/moon_calculator.dart';
+import '../../core/clock/simulation_clock.dart';
 import '../../core/models/hemisphere.dart';
 import '../../core/models/moon_state.dart';
 import '../../providers/providers.dart';
@@ -295,7 +295,14 @@ class _ViewingCard extends StatelessWidget {
                       color: AppColors.accent.withValues(alpha: 0.55)),
                   borderRadius: BorderRadius.circular(3),
                 ),
-                child: Text('LIVE',
+                child: Text(
+                    isLive
+                        ? 'LIVE'
+                        : isRunning
+                            ? 'ACCELERATING'
+                            : clock.isAccelerationPaused
+                                ? 'PAUSED'
+                                : 'SELECTED',
                     style: AppTextStyles.label(size: 9).copyWith(
                         color: AppColors.accent, fontWeight: FontWeight.w700)),
               ),
