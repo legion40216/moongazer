@@ -15,6 +15,7 @@ import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/real_world_time_panel.dart';
+import '../widgets/time_offset_card.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/reminders_sheet.dart';
 import '../../providers/reminder_providers.dart';
@@ -110,6 +111,13 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         ],
                         hero,
                         const SizedBox(height: 8),
+                        TimeOffsetCard(
+                          offset: clock.offset,
+                          now: realTime,
+                          enabled: clock.canChangeOffset,
+                          onChanged: notifier.setOffset,
+                          onNudge: notifier.nudgeOffset,
+                        ),
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
@@ -377,7 +385,7 @@ class _ViewingCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.card,
         border: Border.all(
-          color: isLive
+          color: isLive && !clock.hasOffset
               ? AppColors.cardBorder
               : clockColor.withValues(alpha: 0.55),
         ),
@@ -405,7 +413,8 @@ class _ViewingCard extends StatelessWidget {
               // Each fact gets its own tag, so a chosen date stays marked
               // as SELECTED while time runs or is paused. Only going back to
               // live time clears it.
-              if (isLive) _badge('LIVE', AppColors.accent),
+              if (isLive && !clock.hasOffset) _badge('LIVE', AppColors.accent),
+              if (isLive && clock.hasOffset) _badge('OFFSET', AppColors.accent),
               if (clock.isPinned) _badge('SELECTED', _selectedColor),
               if (clock.hasAcceleration)
                 _badge(clock.isAccelerationPaused ? 'PAUSED' : 'ACCELERATING',

@@ -108,8 +108,11 @@ Future<void> _pickCustomDateTime(BuildContext context, WidgetRef ref) async {
   final clock = ref.read(simulationClockProvider);
   final notifier = ref.read(simulationClockProvider.notifier);
 
-  // Never the simulated time of Skip mode – that is a moving target.
-  final basis = clock.isPinned ? clock.displayTime : notifier.realNow();
+  // Never the simulated time of Skip mode – that is a moving target. A live
+  // time offset is a steady shift, so the picker starts from the shifted time.
+  final basis = (clock.isPinned || (clock.hasOffset && !clock.hasAcceleration))
+      ? clock.displayTime
+      : notifier.realNow();
 
   var initialDate = DateUtils.dateOnly(basis);
   if (initialDate.isBefore(pickerFirstDate)) initialDate = pickerFirstDate;
