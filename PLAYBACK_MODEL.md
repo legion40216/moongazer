@@ -1,0 +1,223 @@
+# MoonGazer Playback Model
+
+**Status:** Agreed behaviour specification — Phase 1  
+**Scope:** Simulation clock, playback controls, selected dates, Skip Time, lifecycle handling, and related UI behaviour.
+
+This document records the agreed playback behaviour before implementation. It is a specification, not a statement that the behaviour is already implemented.
+
+## 1. Authority and design priority
+
+The user's original **“MoonGazer — Complete Proposal Before Implementation”** remains the primary source of truth. This document records the agreed clarification that Play/Pause operates on whichever playback mode is active.
+
+Supporting specifications, recovered legacy UI details, later summaries, and implementation suggestions must not silently override the original proposal. If an implementation detail appears to conflict with it, flag the conflict for approval rather than changing the agreed behaviour.
+
+Preserve the existing MoonGazer experience, Moon calculations, and unrelated UI. Do not introduce a broad redesign or unnecessary architecture.
+
+## 2. Core model: two cooperating axes
+
+Treat playback as two related dimensions:
+
+1. **Running state:** Is simulated time advancing or frozen?
+2. **Skip session:** Is an accelerated session active, with a saved origin that Stop can restore?
+
+The user-facing model has four playback states:
+
+| State | Clock behaviour | Skip session |
+|---|---|---|
+| `live` | Advances with real-world time at 1× | None |
+| `livePaused` | Frozen at a selected moment | None |
+| `skip` | Advances at the existing accelerated rate | Active; origin saved |
+| `skipPaused` | Frozen at the current simulated moment | Active; origin saved |
+
+A paused Skip session remains an active Skip session. Pausing must not discard or change its saved origin.
+
+## 3. One authoritative clock
+
+Use one authoritative `SimulationClock`, one ticker, and one source of simulated time.
+
+The conceptual clock model uses:
+
+- `anchorSim`: simulated date/time at the anchor
+- `anchorReal`: real date/time at the anchor
+- `rate`: simulated-time rate relative to real time
+- `skipOrigin`: saved rollback origin for an active Skip session
+
+Conceptual calculation:
+
+`simulatedNow = anchorSim + (realNow - anchorReal) × rate`
+
+Transitions must re-anchor the clock so that changing state does not cause unintended jumps.
+
+Use the existing Skip Time acceleration factor. Do not invent or change the factor as part of this work; inspect the current implementation first.
+
+Do not create separate competing timers for Live, Skip, or date selection.
+
+## 4. Control responsibilities
+
+| Control | Responsibility |
+|---|---|
+| Select Date | Select a historical/future moment; cancel any active Skip session and freeze at the selected moment |
+| Clear Date | Cancel any active Skip session and return to actual current time in Live |
+| Play/Pause | Freeze or resume whichever playback mode is currently active |
+| Skip Time/Stop | Start an accelerated session, or end it and restore its saved origin |
+| Hemisphere | Change display orientation only; never change playback |
+
+These controls are distinct functions that cooperate when necessary.
+
+### Play/Pause during Skip
+
+Play/Pause is context-sensitive:
+
+- In Live, Pause freezes normal playback.
+- In Live Paused, Play resumes Live at 1×, reconnecting to actual current time.
+- In Skip, Pause freezes the accelerated simulation but keeps the Skip session and its origin.
+- In Skip Paused, Play resumes the accelerated simulation at the existing Skip rate.
+
+Therefore, Play after pausing Skip resumes at the accelerated rate, not 1×. The Skip session is not cancelled by Pause.
+
+### Skip Time and Stop
+
+- Starting Skip Time from Live records a `FromLive` origin.
+- Starting Skip Time from Live Paused records a `FromFrozen(moment)` origin.
+- Stop from a `FromLive` session returns to actual current time and resumes Live.
+- Stop from a `FromFrozen(moment)` session returns to that exact frozen starting moment and remains Live Paused.
+- Stop must not clear a selected date.
+- Pause and Play during Skip must never modify `skipOrigin`.
+
+## 5. State transition rules
+
+| Current state | User action | Result |
+|---|---|---|
+| Live | Pause | Live Paused |
+| Live Paused | Play | Live, following actual current time |
+| Live | Skip Time | Skip, origin = FromLive |
+| Live Paused | Skip Time | Skip, origin = FromFrozen(selected/frozen moment) |
+| Skip | Pause | Skip Paused; preserve origin |
+| Skip Paused | Play | Skip; preserve origin |
+| Skip or Skip Paused | Stop | Restore saved origin according to its type |
+| Any state | Select Date | Cancel Skip session; freeze at selected date/time |
+| Any state | Clear Date | Cancel Skip session; return to actual current time in Live |
+| Any state | Change Hemisphere | Change orientation only; playback unchanged |
+
+Selecting a new date while Skip is active replaces the current simulation moment and discards the previous Skip session. It must not later restore the previous Skip origin.
+
+Clearing a date while Skip is active cancels acceleration and returns to actual current date/time.
+
+Selecting a date must never start acceleration by itself.
+
+## 6. Selected Date behaviour
+
+The Selected Date component owns date selection and Clear Date.
+
+- Selecting a date cancels any active Skip session and freezes the clock at the selected date/time.
+- Clear Date is visible whenever a custom date is selected.
+- Clear Date cancels Skip if necessary, clears the custom date, and resumes Live at actual current time.
+- A Skip session started from a selected/frozen date saves that date/time as its origin.
+- Stopping that Skip session restores the saved date/time and remains paused.
+- Do not add a separate “Back to Now” button.
+
+A selected date and an active Skip session can coexist in the sense that the Skip session can have the selected/frozen date as its rollback origin. Selecting a *new* date during an active Skip session cancels that session.
+
+## 7. Background and foreground behaviour
+
+When the app returns from the background:
+
+- Live: recalculate from actual current time.
+- Live Paused: remain frozen at the same moment.
+- Skip: become Skip Paused, preserving the current simulated moment and the original Skip origin.
+- Skip Paused: remain frozen, preserving the origin.
+
+If the user resumes after backgrounding a Skip session, Play resumes accelerated playback. Stop still restores the original Skip origin.
+
+## 8. Hemisphere behaviour
+
+Hemisphere is a display preference only.
+
+Changing it must not:
+
+- reset or jump the clock;
+- pause or resume playback;
+- change playback speed;
+- start or cancel Skip Time;
+- change or clear the Skip origin;
+- change the selected date.
+
+Keep Hemisphere in the bottom control bar.
+
+## 9. UI placement and presentation
+
+Preserve the existing MoonGazer visual hierarchy. The Moon remains the main visual focus, and the Viewing component remains in its existing purpose and position.
+
+- Keep Hemisphere, Play/Pause, and Skip Time/Stop in the bottom control bar.
+- Do not move simulation controls into the Viewing card.
+- Do not introduce an extra “MoonGazer” header strip.
+- The compact Real-World Time reference is separate from the header and appears when simulated time differs from actual real-world time.
+- The Real-World Time reference replaces the previous Observation Panel content/label rather than becoming another prominent card.
+- Keep the Selected Date and Clear Date affordance distinct.
+- Do not add a “Normal Time” caption.
+- Do not add a separate “Back to Now” button.
+- Do not add unnecessary icons to the Real-World Time reference.
+- Do not make the playback controls compete visually with the Moon.
+
+The exact rate indicator/presentation should be reviewed against the existing UI and implementation. If a rate is shown, it must accurately reflect the active mode; do not assume a particular label or layout in advance.
+
+## 10. Sound
+
+Sound is independent of playback pause. Pausing or resuming the simulation must not change the user's sound setting.
+
+## 11. Implementation principles
+
+- One `SimulationClock` is the source of truth.
+- One ticker drives simulated time.
+- UI reads the simulated moment from that same clock.
+- Date selection, Clear Date, Skip, Stop, and lifecycle handling all transition that same clock.
+- Keep Skip origin explicit and stable until the Skip session is ended or cancelled.
+- Preserve the existing Skip acceleration factor after inspecting the code.
+- Avoid unrelated refactors and preserve Moon calculations and existing functionality.
+
+## 12. Acceptance tests
+
+### Normal playback
+- Live advances at 1×.
+- Pause freezes Live.
+- Play from Live Paused reconnects to actual current time and resumes at 1×.
+
+### Skip playback
+- Skip from Live starts acceleration and saves a Live origin.
+- Skip from Live Paused starts acceleration and saves the exact frozen origin.
+- Pause during Skip freezes the current simulated moment without discarding the session or origin.
+- Play during Skip Paused resumes at the accelerated rate.
+- Stop from a Live-origin Skip returns to actual current time and Live.
+- Stop from a frozen-origin Skip restores the exact frozen starting moment and remains paused.
+
+### Date selection
+- Selecting a date from any state cancels any active Skip session and freezes at the selected date/time.
+- Selecting a new date during Skip does not later restore the previous Skip origin.
+- Selecting a date never starts acceleration.
+- Clear Date from any state cancels Skip and resumes at actual current time in Live.
+- Stop does not clear the selected date when the Skip session began from a selected/frozen date.
+
+### Lifecycle
+- Returning from background in Live recalculates actual current time.
+- Returning in Live Paused preserves the frozen moment.
+- Returning in Skip converts it to Skip Paused while preserving both current simulated moment and original Skip origin.
+- Returning in Skip Paused preserves its frozen moment and origin.
+
+### Independence and regression
+- Hemisphere changes do not affect clock state, speed, selected date, or Skip origin.
+- Sound setting is unchanged by playback pause/resume.
+- There is one authoritative clock and no competing time sources.
+- Existing Moon calculations and unrelated UI remain intact.
+- Controls remain in the agreed locations and the extra header strip is not introduced.
+
+## 13. Implementation sequence
+
+1. Record and review this playback model before code changes.
+2. Inspect the current clock, Skip acceleration factor, date selection, and lifecycle implementation.
+3. Update `SimulationClock` to implement the agreed state and origin transitions.
+4. Connect the existing UI controls without relocating them or redesigning unrelated UI.
+5. Implement background/foreground handling.
+6. Add and run transition and regression tests.
+7. Review the UI against the original proposal and this document.
+
+**Do not begin implementation by assuming the current branch already matches this specification. Inspect the actual code first.**
