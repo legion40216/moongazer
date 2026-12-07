@@ -305,6 +305,17 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     _timer = Timer.periodic(interval, (_) => tick());
   }
 
+  /// A Skip session is frozen when the app leaves the foreground.
+  /// Its origin remains intact so Stop can still roll back correctly.
+  void onBackground() {
+    if (state.isSkipping) pauseSkip();
+  }
+
+  /// Live reads actual time again on the next tick. Paused states remain frozen.
+  void onForeground() {
+    if (state.isLive) tick();
+  }
+
   /// Advance the displayed time. Called by the timer; public so tests can
   /// drive the clock without waiting.
   void tick() {
