@@ -360,10 +360,10 @@ class _ViewingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLive = clock.isLive;
-    final isRunning = clock.isSkipping;
+    // Keep accelerated time blue while it is running or paused.
     final clockColor = (isLive || clock.isLivePaused)
         ? AppColors.accent
-        : (isRunning ? _accelColor : _selectedColor);
+        : (clock.hasAcceleration ? _accelColor : _selectedColor);
     // Keep the selected preset's name visible while stopped on that exact
     // historical moment; it naturally disappears once simulated time moves.
     final eventTitle = clock.isPinned && !clock.isSkipping
