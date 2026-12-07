@@ -229,7 +229,7 @@ class ClockState {
   /// A skip-only simulation returns to the live clock.
   ClockState stopSkip(DateTime now) {
     if (!hasAcceleration) return this;
-    if (!isPinned) return backToLive(now);
+    if (!isPinned && !isLivePaused) return backToLive(now);
     final rollbackTime = _accelerationOrigin ?? displayTime;
     return ClockState._(
       modifiers: modifiers.difference({ClockModifier.timeAcceleration}),
@@ -246,7 +246,7 @@ class ClockState {
       ClockState.live(now, jumpCount: jumpCount + 1, rate: rate);
 
   ClockState tick(DateTime now) {
-    if (isAccelerationPaused || isLivePaused) return this;
+    if (isAccelerationPaused || (isLivePaused && !isSkipping)) return this;
     if (isPinned && !isSkipping) return this;
     if (!isSkipping) {
       return ClockState._(
