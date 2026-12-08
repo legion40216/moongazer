@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moongazer/core/astronomy/eclipse_calculator.dart';
 import 'package:moongazer/core/astronomy/moon_calculator.dart';
+import 'package:moongazer/core/astronomy/rise_set_calculator.dart';
 import 'package:moongazer/core/clock/simulation_clock.dart';
 import 'package:moongazer/core/data/cities.dart';
 import 'package:moongazer/core/models/hemisphere.dart';
@@ -45,6 +46,30 @@ void main() {
     expect(actual.difference(expected).abs() <= tol, isTrue,
         reason: 'expected $expected ±${tol.inMinutes}min, got $actual');
   }
+
+  test('stepping a few minutes back across a moonrise shows it again',
+      () async {
+    final city = kCities.first; // Karachi
+    final rise = RiseSetCalculator.next(
+            fakeNow, city.latitude, city.longitude)
+        .nextRise!;
+    fakeNow = rise.add(const Duration(minutes: 2));
+
+    final c = makeContainer();
+    c.read(moonStateProvider);
+    await c.read(locationProvider.notifier).useCity(city);
+    await settle();
+    expect(
+        c.read(moonStateProvider).nextMoonrise!.isAfter(
+            rise.add(const Duration(hours: 1))),
+        isTrue,
+        reason: 'just after the rise, the next one is about a day away');
+
+    clockOf(c).setOffset(const Duration(minutes: -5));
+
+    expectNear(c.read(moonStateProvider).nextMoonrise!, rise,
+        const Duration(minutes: 2));
+  });
 
   group('A picked date drives the whole MoonState', () {
     test('starts live, from the injected real time', () async {
