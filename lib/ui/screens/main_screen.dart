@@ -393,7 +393,10 @@ class _ViewingCard extends StatelessWidget {
         : (clock.hasAcceleration ? _accelColor : _selectedColor);
     // Keep the selected preset's name visible while stopped on that exact
     // historical moment; it naturally disappears once simulated time moves.
-    final eventTitle = clock.isPinned && !clock.isSkipping
+    final eventTitle = clock.isPinned &&
+            !clock.isSkipping &&
+            clock.selectedMoment != null &&
+            clock.displayTime.isAtSameMomentAs(clock.selectedMoment!)
         ? presetAt(viewing.toUtc())?.label
         : null;
 
@@ -433,7 +436,9 @@ class _ViewingCard extends StatelessWidget {
               // as SELECTED while time runs or is paused. Only going back to
               // live time clears it.
               if (isLive && !clock.hasOffset) _badge('LIVE', AppColors.accent),
-              if (isLive && clock.hasOffset) _badge('OFFSET', AppColors.accent),
+              if ((isLive || clock.isLivePlayback || clock.isLivePaused) &&
+                  clock.hasOffset)
+                _badge('OFFSET', AppColors.accent),
               if (clock.isPinned) _badge('SELECTED', _selectedColor),
               if (clock.hasAcceleration)
                 _badge(clock.isAccelerationPaused ? 'PAUSED' : 'ACCELERATING',
