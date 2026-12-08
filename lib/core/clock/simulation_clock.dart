@@ -327,11 +327,24 @@ class ClockState {
     if (!hasAcceleration) return this;
     // A skip that began from live time returns to live time, with the same
     // offset it began with.
-    if (!isPinned && !isLivePaused) {
+    if (!isPinned && !isLivePaused && !isLivePlayback) {
       return ClockState.live(now,
           jumpCount: jumpCount + 1, rate: rate, offset: offset);
     }
     final rollbackTime = _accelerationOrigin ?? displayTime;
+    if (isLivePlayback) {
+      // Skip began during normal-speed simulated playback. Stop restores its
+      // origin and leaves it paused; it must not jump to real-world now.
+      return ClockState._(
+        modifiers: const {ClockModifier.livePaused},
+        displayTime: rollbackTime,
+        jumpCount: jumpCount + 1,
+        rate: AccelerationRate.real,
+        refReal: now,
+        refSim: rollbackTime,
+        offset: offset,
+      );
+    }
     return ClockState._(
         selectedMoment: _selectedMoment,
         offset: offset,
