@@ -249,7 +249,11 @@ class ClockState {
 
   /// Resume normal-speed playback from the frozen displayed moment.
   ClockState resumeLive(DateTime now) => ClockState._(
-        modifiers: const {ClockModifier.livePlayback},
+        selectedMoment: _selectedMoment,
+        modifiers: {
+          ...modifiers.difference({ClockModifier.livePaused}),
+          ClockModifier.livePlayback,
+        },
         displayTime: displayTime,
         jumpCount: jumpCount,
         rate: AccelerationRate.real,
@@ -258,14 +262,29 @@ class ClockState {
         offset: offset,
       );
 
+  /// Start normal-speed playback from a selected date.
+  ClockState startPlayback(DateTime now) => ClockState._(
+        selectedMoment: _selectedMoment,
+        modifiers: {...modifiers, ClockModifier.livePlayback},
+        displayTime: displayTime,
+        jumpCount: jumpCount,
+        rate: AccelerationRate.real,
+        refReal: now,
+        refSim: displayTime,
+      );
+
   /// Pause normal-speed playback without changing the displayed moment.
   ClockState pausePlayback(DateTime now) {
     final current = tick(now);
     return ClockState._(
-      modifiers: const {ClockModifier.livePaused},
+      selectedMoment: _selectedMoment,
+      modifiers: {
+        ...current.modifiers.difference({ClockModifier.livePlayback}),
+        ClockModifier.livePaused,
+      },
       displayTime: current.displayTime,
       jumpCount: jumpCount,
-      rate: rate,
+      rate: AccelerationRate.real,
       refReal: now,
       refSim: current.displayTime,
       offset: offset,
@@ -332,6 +351,19 @@ class ClockState {
           jumpCount: jumpCount + 1, rate: rate, offset: offset);
     }
     final rollbackTime = _accelerationOrigin ?? displayTime;
+    if (isPinned) {
+      // A selected date remains selected when Skip Time is stopped, even if
+      // acceleration was started during normal-speed playback from that date.
+      return ClockState._(
+        selectedMoment: _selectedMoment,
+        modifiers: const {ClockModifier.customDateTime},
+        displayTime: rollbackTime,
+        jumpCount: jumpCount + 1,
+        rate: AccelerationRate.real,
+        refReal: now,
+        refSim: rollbackTime,
+      );
+    }
     if (isLivePlayback) {
       // Skip began during normal-speed simulated playback. Stop restores its
       // origin and leaves it paused; it must not jump to real-world now.
@@ -364,14 +396,15 @@ class ClockState {
 
   ClockState tick(DateTime now) {
     if (isAccelerationPaused || (isLivePaused && !isSkipping)) return this;
-    if (isPinned && !isSkipping) return this;
-    if (isLivePlayback) {
+    if (isPinned && !isSkipping && !isLivePlayback) return this;
+    if (isLivePlayback && !isSkipping) {
       final simTime = ClockRange.clamp(_refSim.add(now.difference(_refReal)));
       return ClockState._(
+        selectedMoment: _selectedMoment,
         modifiers: modifiers,
         displayTime: simTime,
         jumpCount: jumpCount,
-        rate: rate,
+        rate: AccelerationRate.real,
         refReal: _refReal,
         refSim: _refSim,
         offset: offset,
@@ -489,9 +522,9 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
       state = state.resumeLive(_now());
       _startTimer();
     } else if (state.isPinned && !state.hasAcceleration) {
-      // Play resumes from the selected moment at the chosen rate. At 1x this
-      // is normal playback from that date; Skip Time can accelerate it later.
-      state = state.startSkip(_now(), rate: state.rate);
+      // Play is ordinary 1x playback from the selected date. Skip Time owns
+      // acceleration and is activated only by its own control.
+      state = state.startPlayback(_now());
       _startTimer();
     }
   }
