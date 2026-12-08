@@ -395,6 +395,7 @@ class _ViewingCard extends StatelessWidget {
     // historical moment; it naturally disappears once simulated time moves.
     final eventTitle = clock.isPinned &&
             !clock.isSkipping &&
+            !clock.isLivePlayback &&
             clock.selectedMoment != null &&
             clock.displayTime.isAtSameMomentAs(clock.selectedMoment!)
         ? presetAt(viewing.toUtc())?.label
