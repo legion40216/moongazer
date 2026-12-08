@@ -880,7 +880,11 @@ void main() {
       expect(c.state.offset, h * 2);
 
       c.play();
-      expect(c.state.displayTime, fakeNow.add(h * 2));
+      expect(c.state.displayTime, frozen,
+          reason: 'Play resumes from the frozen shifted moment, not real now');
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(seconds: 2)));
     });
 
     test('cannot be changed while skipping, running or paused', () {
