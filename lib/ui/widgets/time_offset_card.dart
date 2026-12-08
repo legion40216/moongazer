@@ -39,6 +39,7 @@ class TimeOffsetCard extends StatelessWidget {
   });
 
   static const _step = Duration(hours: 1);
+  static const _fineStep = Duration(minutes: 5);
 
   @override
   Widget build(BuildContext context) {
@@ -151,6 +152,22 @@ class TimeOffsetCard extends StatelessWidget {
                   key: const Key('timeOffsetForward'),
                   label: '1h →',
                   onTap: canForward ? () => onNudge(_step) : null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _NudgeButton(
+                  key: const Key('timeOffsetBack5m'),
+                  label: '← 5m',
+                  onTap: canBack ? () => onNudge(-_fineStep) : null,
+                ),
+                _NudgeButton(
+                  key: const Key('timeOffsetForward5m'),
+                  label: '5m →',
+                  onTap: canForward ? () => onNudge(_fineStep) : null,
                 ),
               ],
             ),
