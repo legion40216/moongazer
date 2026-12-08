@@ -33,7 +33,6 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
 
-
   @override
   void initState() {
     super.initState();
@@ -57,7 +56,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     super.dispose();
   }
 
-
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(moonStateProvider);
@@ -75,7 +73,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
         _scroll.jumpTo(0);
       }
     });
-
 
     // Keyed so the moon keeps its state when the panel appears above it.
     final hero = _HeroSection(key: const ValueKey('hero'), state: state);
@@ -111,7 +108,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         if (!clock.isLive || clock.hasOffset) ...[
                           RealWorldTimePanel(
                             now: realTime,
-                            onReturnToLive: _returnToLive,
+                            onReturnToLive: notifier.returnToLive,
                           ),
                           const SizedBox(height: 8),
                         ],
