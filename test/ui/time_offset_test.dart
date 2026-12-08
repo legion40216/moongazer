@@ -51,6 +51,8 @@ void main() {
 
   final forward = find.byKey(const Key('timeOffsetForward'));
   final back = find.byKey(const Key('timeOffsetBack'));
+  final forward5m = find.byKey(const Key('timeOffsetForward5m'));
+  final back5m = find.byKey(const Key('timeOffsetBack5m'));
   final sliderFinder = find.byKey(const Key('timeOffsetSlider'));
   // The REAL-WORLD TIME panel is the one way back to the present.
   final panel = find.byKey(const Key('return-to-live-time'));
@@ -140,7 +142,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('passing through zero keeps the panel, so nothing jumps',
+  testWidgets('returning the offset slider to zero hides the panel',
       (tester) async {
     await setUpScreen(tester);
     final top = tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy;
@@ -149,19 +151,24 @@ void main() {
     expect(panel, findsOneWidget);
     final withPanel =
         tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy;
-    expect(withPanel, greaterThan(top), reason: 'the panel pushed it down once');
+    expect(withPanel, greaterThan(top));
 
-    // Back to zero by hand: still on the offset, panel and layout unchanged.
+    // Returning to zero means the viewing time is live again.
     await nudge(tester, back);
     expect(value(tester), '0h');
-    expect(panel, findsOneWidget);
+    expect(panel, findsNothing);
     expect(tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy,
-        withPanel);
-    // And through to the other side: still the same place.
+        lessThan(withPanel));
+
+    // Moving away from zero in the opposite direction shows it again.
     await nudge(tester, back);
     expect(value(tester), '-1h');
-    expect(tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy,
-        withPanel);
+    expect(panel, findsOneWidget);
+
+    // Returning to zero from a negative offset also hides it.
+    await nudge(tester, forward);
+    expect(value(tester), '0h');
+    expect(panel, findsNothing);
 
     await unmount(tester);
   });
@@ -189,6 +196,35 @@ void main() {
     await tester.pump();
     expect(panel, findsNothing);
     expect(value(tester), '0h');
+
+    await unmount(tester);
+  });
+
+  testWidgets('five-minute buttons move the offset by one slider step',
+      (tester) async {
+    await setUpScreen(tester);
+
+    await nudge(tester, forward5m);
+    expect(value(tester), '+5m');
+    expect(slider(tester).value, 5);
+    expect(find.text('10:35:00  3 Dec 2026'), findsOneWidget);
+    expect(panel, findsOneWidget);
+
+    await nudge(tester, back5m);
+    expect(value(tester), '0h');
+    expect(slider(tester).value, 0);
+    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expect(panel, findsNothing);
+
+    await nudge(tester, back5m);
+    expect(value(tester), '-5m');
+    expect(slider(tester).value, -5);
+    expect(find.text('10:25:00  3 Dec 2026'), findsOneWidget);
+    expect(panel, findsOneWidget);
+
+    await nudge(tester, forward5m);
+    expect(value(tester), '0h');
+    expect(panel, findsNothing);
 
     await unmount(tester);
   });
