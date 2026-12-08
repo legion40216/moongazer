@@ -378,8 +378,9 @@ class BottomControls extends StatelessWidget {
         _slot(_CtrlButton(
           label: isPinned ? 'Date set' : 'Pick Date',
           icon: Icons.calendar_month,
+          // The control stays in its normal live-green style. Amber is
+          // reserved for the selected-date indicator in the VIEWING card.
           active: isPinned,
-          activeColor: AppColors.dateSelected,
           onTap: onPickDate,
         )),
         _slot(_CtrlButton(
