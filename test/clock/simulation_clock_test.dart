@@ -378,7 +378,7 @@ void main() {
       c.toggleSkip();
       fakeNow = fakeNow.add(const Duration(seconds: 3));
       c.tick();
-      c.clearCustomDateTime();
+      c.returnToLive();
       expect(c.state.isPinned, isFalse);
       expect(c.state.hasAcceleration, isFalse);
       expect(c.state.isLive, isTrue);
@@ -639,7 +639,7 @@ void main() {
       c.jumpTo(sputnik);
       c.play();
       fakeNow = fakeNow.add(const Duration(minutes: 5));
-      c.clearCustomDateTime();
+      c.returnToLive();
       expect(c.state.selectedMoment, isNull);
       c.returnToSelectedDate();
       expect(c.state.isLive, isTrue, reason: 'nothing to go back to');
@@ -876,11 +876,11 @@ void main() {
       expect(c.state.offset, Duration.zero);
     });
 
-    test('Clear Date returns to plain live time, not the earlier offset', () {
+    test('returning to live after a picked date has no earlier offset', () {
       final c = makeClock();
       c.setOffset(h * 2);
       c.jumpTo(sputnik);
-      c.clearCustomDateTime();
+      c.returnToLive();
       expect(c.state.isLive, isTrue);
       expect(c.state.hasOffset, isFalse);
       expect(c.state.displayTime, fakeNow);
@@ -897,6 +897,70 @@ void main() {
       final plain = c.state;
       c.returnToLive();
       expect(identical(c.state, plain), isTrue, reason: 'already on real time');
+    });
+
+    test('the one reset returns to playing live time from every state', () {
+      final states = <String, void Function(SimulationClockNotifier)>{
+        'offset': (c) => c.setOffset(h * 2),
+        'paused offset': (c) {
+          c.setOffset(h * 2);
+          c.pause();
+        },
+        'skip from offset': (c) {
+          c.setOffset(h * 2);
+          c.startSkip();
+        },
+        'paused skip from offset': (c) {
+          c.setOffset(-h);
+          c.startSkip();
+          c.pauseSkip();
+        },
+        'picked date': (c) => c.jumpTo(sputnik),
+        'picked date, played on': (c) {
+          c.jumpTo(sputnik);
+          c.play();
+        },
+        'picked date, skipping': (c) {
+          c.jumpTo(sputnik);
+          c.startSkip();
+        },
+      };
+      for (final entry in states.entries) {
+        final c = makeClock();
+        entry.value(c);
+        fakeNow = fakeNow.add(const Duration(minutes: 3));
+        c.returnToLive();
+        final reason = entry.key;
+        expect(c.state.isLive, isTrue, reason: reason);
+        expect(c.state.hasOffset, isFalse, reason: reason);
+        expect(c.state.isPinned, isFalse, reason: reason);
+        expect(c.state.selectedMoment, isNull, reason: reason);
+        expect(c.state.hasAcceleration, isFalse, reason: reason);
+        expect(c.state.displayTime, fakeNow, reason: reason);
+        expect(c.isTimerRunning, isTrue, reason: reason);
+      }
+    });
+
+    test('crossing midnight moves to the next day, month, year and leap day', () {
+      for (final start in [
+        DateTime(2026, 12, 3, 23, 0),
+        DateTime(2026, 12, 31, 23, 0),
+        DateTime(2028, 2, 28, 23, 0),
+      ]) {
+        fakeNow = start;
+        final c = makeClock();
+        c.setOffset(h * 3);
+        final shown = c.state.displayTime;
+        expect(shown, start.add(h * 3));
+        expect(shown.day != start.day, isTrue);
+
+        // It keeps following the real clock, and works backwards too.
+        fakeNow = fakeNow.add(h);
+        c.tick();
+        expect(c.state.displayTime, fakeNow.add(h * 3));
+        c.setOffset(-h * 6);
+        expect(c.state.displayTime, fakeNow.subtract(h * 6));
+      }
     });
 
     test('coming back to the app refreshes a shifted clock', () {

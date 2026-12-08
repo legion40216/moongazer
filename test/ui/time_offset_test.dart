@@ -36,12 +36,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
   }
 
-  Future<void> setUpScreen(WidgetTester tester) async {
+  Future<void> setUpScreen(WidgetTester tester, [DateTime? at]) async {
     SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1200, 2600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
-    clockNow = DateTime(2026, 12, 3, 10, 30);
+    clockNow = at ?? DateTime(2026, 12, 3, 10, 30);
     await tester.pumpWidget(app());
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -52,6 +52,8 @@ void main() {
   final forward = find.byKey(const Key('timeOffsetForward'));
   final back = find.byKey(const Key('timeOffsetBack'));
   final sliderFinder = find.byKey(const Key('timeOffsetSlider'));
+  // The REAL-WORLD TIME panel is the one way back to the present.
+  final panel = find.byKey(const Key('return-to-live-time'));
 
   String value(WidgetTester tester) => tester
       .widget<Text>(find.byKey(const Key('timeOffsetValue')))
@@ -80,13 +82,19 @@ void main() {
     expect(find.text('TIME SOURCE'), findsOneWidget);
     expect(find.text('TIME OFFSET'), findsOneWidget);
     expect(value(tester), '0h');
-    expect(caption(tester), 'Following your device clock');
+    expect(caption(tester), 'Moves the Moon, not your device clock');
     expect(slider(tester).value, 0);
     expect(slider(tester).min, -360);
     expect(slider(tester).max, 360);
     expect(slider(tester).onChanged, isNotNull);
     expect(find.text('-6h'), findsOneWidget);
     expect(find.text('+6h'), findsOneWidget);
+    expect(find.text('PAST'), findsOneWidget);
+    expect(find.text('NOW'), findsOneWidget);
+    expect(find.text('FUTURE'), findsOneWidget);
+    // The strip has no reset of its own; going back is the panel's job.
+    expect(find.byKey(const Key('timeOffsetReturn')), findsNothing);
+    expect(find.text('RETURN TO LIVE'), findsNothing);
 
     // Above VIEWING, below the Moon; no Skip control of its own.
     expect(tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy,
@@ -102,18 +110,25 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the hour buttons shift live time and tag it OFFSET',
-      (tester) async {
+  testWidgets('the hour buttons shift live time; the real-world panel shows '
+      'the device time and date', (tester) async {
     await setUpScreen(tester);
 
     await nudge(tester, forward, 2);
     expect(value(tester), '+2h');
-    expect(caption(tester), 'Device time 10:30:00');
+    expect(caption(tester), 'Moves the Moon, not your device clock');
     expect(find.text('OFFSET'), findsOneWidget);
-    expect(find.text('LIVE'), findsNothing);
     expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
     expect(slider(tester).value, 120);
-    // A steady shift is not away from live time: nothing is pinned.
+
+    // The existing panel carries the real time; the strip does not repeat it.
+    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
+    expect(find.text('10:30:00'), findsOneWidget);
+    expect(find.text('3 Dec 2026'), findsOneWidget);
+    expect(find.text('TAP TO RETURN TO LIVE  →'), findsOneWidget);
+    // Its own small LIVE tag is the only one: VIEWING says OFFSET.
+    expect(find.text('LIVE'), findsOneWidget);
+    // A steady shift is not a picked date.
     expect(find.text('SELECTED'), findsNothing);
     expect(find.text('Clear Date'), findsNothing);
     expect(find.text('Pick Date'), findsOneWidget);
@@ -122,10 +137,146 @@ void main() {
     expect(value(tester), '-1h');
     expect(find.text('09:30:00  3 Dec 2026'), findsOneWidget);
 
+    await unmount(tester);
+  });
+
+  testWidgets('passing through zero keeps the panel, so nothing jumps',
+      (tester) async {
+    await setUpScreen(tester);
+    final top = tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy;
+
     await nudge(tester, forward);
+    expect(panel, findsOneWidget);
+    final withPanel =
+        tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy;
+    expect(withPanel, greaterThan(top), reason: 'the panel pushed it down once');
+
+    // Back to zero by hand: still on the offset, panel and layout unchanged.
+    await nudge(tester, back);
     expect(value(tester), '0h');
+    expect(panel, findsOneWidget);
+    expect(tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy,
+        withPanel);
+    // And through to the other side: still the same place.
+    await nudge(tester, back);
+    expect(value(tester), '-1h');
+    expect(tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy,
+        withPanel);
+
+    await unmount(tester);
+  });
+
+  testWidgets('tapping the panel returns to live, clears the offset and '
+      'plays', (tester) async {
+    await setUpScreen(tester);
+    await nudge(tester, forward, 2);
+
+    await tester.tap(panel);
+    await tester.pump();
+    expect(panel, findsNothing);
+    expect(find.text('REAL-WORLD TIME'), findsNothing);
+    expect(value(tester), '0h');
+    expect(slider(tester).value, 0);
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('OFFSET'), findsNothing);
+    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expect(find.text('Pause'), findsOneWidget);
+
+    // A second visit works the same way.
+    await nudge(tester, forward, 3);
+    expect(panel, findsOneWidget);
+    await tester.tap(panel);
+    await tester.pump();
+    expect(panel, findsNothing);
+    expect(value(tester), '0h');
+
+    await unmount(tester);
+  });
+
+  testWidgets('the panel resets a paused offset to playing live time',
+      (tester) async {
+    await setUpScreen(tester);
+    await nudge(tester, forward, 2);
+    await tester.tap(find.text('Pause'));
+    await tester.pump();
+    expect(find.text('PAUSED'), findsOneWidget);
+
+    clockNow = clockNow.add(const Duration(minutes: 7));
+    await tester.tap(panel);
+    await tester.pump();
+    expect(panel, findsNothing);
+    expect(find.text('PAUSED'), findsNothing);
+    expect(find.text('Pause'), findsOneWidget);
+    expect(value(tester), '0h');
+    expect(find.text('10:37:00  3 Dec 2026'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('the panel resets Skip Time that began from an offset',
+      (tester) async {
+    await setUpScreen(tester);
+    await nudge(tester, forward, 2);
+    await tester.tap(find.text('Skip Time'));
+    await tester.pump();
+    expect(find.text('ACCELERATING'), findsOneWidget);
+
+    await tester.tap(panel);
+    await tester.pump();
+    expect(panel, findsNothing);
+    expect(find.text('ACCELERATING'), findsNothing);
+    expect(find.text('Skip Time'), findsOneWidget);
+    expect(value(tester), '0h');
+    expect(find.text('LIVE'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('the panel is the reset for a picked date, and there is no Clear Date',
+      (tester) async {
+    Future<void> pickDay15() async {
+      await tester.tap(find.text('Pick Date'));
+      await pumpDialog(tester);
+      await tester.tap(find.byKey(const Key('pickCustomDate')));
+      await pumpDialog(tester);
+      await tester.tap(find.text('15'));
+      await tester.pump();
+      await tester.tap(find.text('OK'));
+      await pumpDialog(tester);
+      await tester.tap(find.text('OK'));
+      await pumpDialog(tester);
+    }
+
+    await setUpScreen(tester);
+    await nudge(tester, forward, 2);
+    await pickDay15();
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('Clear Date'), findsNothing);
+    expect(find.text('OFFSET'), findsNothing, reason: 'picking cleared it');
+
+    await tester.tap(panel);
+    await tester.pump();
+    expect(find.text('SELECTED'), findsNothing);
+    expect(find.text('Clear Date'), findsNothing);
+    expect(panel, findsNothing);
+    expect(find.text('LIVE'), findsOneWidget);
+    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expect(value(tester), '0h');
+
+    await unmount(tester);
+  });
+
+  testWidgets('crossing midnight shows the real day in the panel and the new '
+      'day in VIEWING', (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 23, 0));
+
+    await nudge(tester, forward, 3);
+    expect(find.text('23:00:00'), findsOneWidget);
+    expect(find.text('3 Dec 2026'), findsOneWidget);
+    expect(find.text('02:00:00  4 Dec 2026'), findsOneWidget);
+
+    await nudge(tester, back, 6);
+    expect(find.text('20:00:00  3 Dec 2026'), findsOneWidget);
 
     await unmount(tester);
   });
@@ -238,7 +389,7 @@ void main() {
     expect(caption(tester), 'Available on live time only');
 
     // Clearing the date goes back to plain live time, not the old offset.
-    await tester.tap(find.text('Clear Date'));
+    await tester.tap(panel);
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
     expect(value(tester), '0h');

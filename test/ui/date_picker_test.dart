@@ -17,6 +17,9 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
+  // The REAL-WORLD TIME panel: the one way back to the present.
+  final panel = find.byKey(const Key('return-to-live-time'));
+
   // The clock's idea of "now". Frozen unless a test moves it on.
   var clockNow = DateTime(2026, 12, 3, 10, 30);
 
@@ -110,7 +113,7 @@ void main() {
     expect(find.text('3 Dec 2026'), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
 
-    await tester.tap(find.text('Clear Date'));
+    await tester.tap(panel);
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('REAL-WORLD TIME'), findsNothing);
@@ -168,7 +171,7 @@ void main() {
     expect(find.text('10:30:00'), findsOneWidget);
     expect(find.text('3 Dec 2026'), findsOneWidget);
 
-    await tester.tap(find.text('Clear Date'));
+    await tester.tap(panel);
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
 
@@ -222,7 +225,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Clear Date cancels Skip and returns to Live from a selected date',
+  testWidgets('the panel cancels Skip and returns to Live from a selected date',
       (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
@@ -234,9 +237,9 @@ void main() {
         reason: 'the chosen date is still applied while time runs');
     expect(find.text('Date set'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
-    expect(find.text('Clear Date'), findsOneWidget);
+    expect(find.text('Clear Date'), findsNothing);
 
-    await tester.tap(find.text('Clear Date'));
+    await tester.tap(panel);
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('ACCELERATING'), findsNothing);
@@ -249,14 +252,14 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Clear Date cancels Skip and returns to Live',
+  testWidgets('the panel cancels Skip and returns to Live',
       (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
     await pickCustom(tester, day: '15');
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
-    await tester.tap(find.text('Clear Date'));
+    await tester.tap(panel);
     await tester.pump();
 
     expect(find.text('LIVE'), findsOneWidget);
@@ -277,7 +280,7 @@ void main() {
 
     expect(find.text('Sputnik 1 launch'), findsOneWidget);
     expect(find.text('Play'), findsOneWidget);
-    expect(find.text('Clear Date'), findsOneWidget);
+    expect(find.text('Clear Date'), findsNothing);
 
     await tester.tap(find.text('Play'));
     await tester.pump();
@@ -328,7 +331,7 @@ void main() {
     expect(find.text('PAUSED'), findsNothing);
     expect(find.text('Play'), findsOneWidget);
 
-    await tester.tap(find.text('Clear Date'));
+    await tester.tap(panel);
     await tester.pump();
     expect(find.text('SELECTED'), findsNothing);
     expect(find.text('LIVE'), findsOneWidget);

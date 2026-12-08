@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/clock/simulation_clock.dart';
 import '../theme/app_theme.dart';
-
-final _deviceClockFmt = DateFormat('HH:mm:ss');
 
 /// "-6h" … "+6h" as shown beside the slider; zero reads "0h".
 String formatTimeOffset(Duration offset) {
@@ -22,13 +19,13 @@ String formatTimeOffset(Duration offset) {
 /// so it is only available while the clock is following the real clock (or
 /// is paused on it); it is dimmed while a date is picked or time is skipping.
 ///
-/// The card is a fixed height whatever the offset is, so nothing around it
-/// moves while the slider is being dragged.
+/// The card only explores past and future times. The real time, and the way
+/// back to it, belong to the REAL-WORLD TIME panel above the Moon: there is no
+/// second reset control here. The card is a fixed height whatever the offset
+/// is, so nothing around it moves while the slider is being dragged.
 class TimeOffsetCard extends StatelessWidget {
   final Duration offset;
 
-  /// Real device time, shown as the reference the offset is measured from.
-  final DateTime now;
   final bool enabled;
   final ValueChanged<Duration> onChanged;
   final ValueChanged<Duration> onNudge;
@@ -36,7 +33,6 @@ class TimeOffsetCard extends StatelessWidget {
   const TimeOffsetCard({
     super.key,
     required this.offset,
-    required this.now,
     required this.enabled,
     required this.onChanged,
     required this.onNudge,
@@ -51,14 +47,9 @@ class TimeOffsetCard extends StatelessWidget {
     final canBack = enabled && offset > -kMaxTimeOffset;
     final canForward = enabled && offset < kMaxTimeOffset;
 
-    final String caption;
-    if (!enabled) {
-      caption = 'Available on live time only';
-    } else if (active) {
-      caption = 'Device time ${_deviceClockFmt.format(now.toLocal())}';
-    } else {
-      caption = 'Following your device clock';
-    }
+    final caption = enabled
+        ? 'Moves the Moon, not your device clock'
+        : 'Available on live time only';
 
     return Opacity(
       opacity: enabled ? 1 : 0.55,
@@ -133,26 +124,34 @@ class TimeOffsetCard extends StatelessWidget {
               ),
             ),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('-6h',
-                    style: AppTextStyles.label(size: 9)
-                        .copyWith(color: AppColors.textDim)),
-                const Spacer(),
+                Expanded(
+                    child: _endLabel('-6h', 'PAST', CrossAxisAlignment.start)),
+                Text('NOW',
+                    key: const Key('timeOffsetNow'),
+                    style: AppTextStyles.label(size: 9).copyWith(
+                      color: active ? AppColors.textSecondary : accent,
+                      fontWeight: FontWeight.w700,
+                    )),
+                Expanded(
+                    child: _endLabel('+6h', 'FUTURE', CrossAxisAlignment.end)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
                 _NudgeButton(
                   key: const Key('timeOffsetBack'),
                   label: '← 1h',
                   onTap: canBack ? () => onNudge(-_step) : null,
                 ),
-                const SizedBox(width: 8),
                 _NudgeButton(
                   key: const Key('timeOffsetForward'),
                   label: '1h →',
                   onTap: canForward ? () => onNudge(_step) : null,
                 ),
-                const Spacer(),
-                Text('+6h',
-                    style: AppTextStyles.label(size: 9)
-                        .copyWith(color: AppColors.textDim)),
               ],
             ),
           ],
@@ -161,6 +160,18 @@ class TimeOffsetCard extends StatelessWidget {
     );
   }
 }
+
+Widget _endLabel(String hours, String side, CrossAxisAlignment align) => Column(
+      crossAxisAlignment: align,
+      children: [
+        Text(hours,
+            style: AppTextStyles.label(size: 9)
+                .copyWith(color: AppColors.textSecondary)),
+        Text(side,
+            style: AppTextStyles.label(size: 8)
+                .copyWith(color: AppColors.textDim)),
+      ],
+    );
 
 class _NudgeButton extends StatelessWidget {
   final String label;

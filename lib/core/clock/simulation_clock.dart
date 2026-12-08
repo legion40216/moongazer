@@ -201,9 +201,6 @@ class ClockState {
     );
   }
 
-  /// Clear the selected date and any active Skip session, then resume Live.
-  ClockState clearCustomDateTime(DateTime now) => ClockState.live(now, jumpCount: jumpCount + 1, rate: rate);
-
   /// Change acceleration without causing a discontinuity in displayed time.
   /// The current simulated moment becomes the new reference point.
   /// On a stopped custom date this only chooses the speed Resume will use.
@@ -509,16 +506,10 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
   /// Move the offset by [delta], stopping at the limits.
   void nudgeOffset(Duration delta) => setOffset(state.offset + delta);
 
-  /// Remove only the custom date modifier, preserving time acceleration
-  /// (which then restarts from the real current time).
-  void clearCustomDateTime() {
-    if (!state.isPinned && !state.hasAcceleration && !state.isLivePaused) return;
-    state = state.clearCustomDateTime(_now());
-    _startTimer();
-  }
-
-  /// Leave pinned or skip mode and show the real time again, dropping any
-  /// offset. No-op when already on the real time.
+  /// The one reset to the present, used by the real-world time panel and the
+  /// calendar's "today": leave a picked date, Skip Time or a pause, drop any
+  /// offset, and show the real time again, playing. No-op when already on the
+  /// real time.
   void returnToLive() {
     if (state.isLive && !state.hasOffset) return;
     state = state.backToLive(_now());

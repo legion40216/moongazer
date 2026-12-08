@@ -57,7 +57,7 @@ Do not create separate competing timers for Live, Skip, or date selection.
 | Control | Responsibility |
 |---|---|
 | Select Date | Select a historical/future moment; cancel any active Skip session and freeze at the selected moment |
-| Clear Date | Cancel any active Skip session and return to actual current time in Live |
+| Real-World Time panel (tap) | The one reset: cancel Skip, any pause, any selected date and any offset, and return to actual current time in Live |
 | Play/Pause | Freeze or resume whichever playback mode is currently active |
 | Skip Time/Stop | Start an accelerated session, or end it and restore its saved origin |
 | Hemisphere | Change display orientation only; never change playback |
@@ -96,7 +96,7 @@ Therefore, Play after pausing Skip resumes at the accelerated rate, not 1×. The
 | Skip Paused | Play | Skip; preserve origin |
 | Skip or Skip Paused | Stop | Restore saved origin according to its type |
 | Any state | Select Date | Cancel Skip session; freeze at selected date/time |
-| Any state | Clear Date | Cancel Skip session; return to actual current time in Live |
+| Any state | Tap Real-World Time panel | Cancel Skip session, pause, selected date and offset; return to actual current time in Live |
 | Any state | Change Hemisphere | Change orientation only; playback unchanged |
 
 Selecting a new date while Skip is active replaces the current simulation moment and discards the previous Skip session. It must not later restore the previous Skip origin.
@@ -107,11 +107,11 @@ Selecting a date must never start acceleration by itself.
 
 ## 6. Selected Date behaviour
 
-The Selected Date component owns date selection and Clear Date.
+The Selected Date component owns date selection. There is no Clear Date button: the Real-World Time panel is the way back (section 6b).
 
 - Selecting a date cancels any active Skip session and freezes the clock at the selected date/time.
-- Clear Date is visible whenever a custom date is selected.
-- Clear Date cancels Skip if necessary, clears the custom date, and resumes Live at actual current time.
+- The Real-World Time panel is visible whenever a custom date is selected, and tapping it cancels Skip if necessary, clears the custom date, and resumes Live at actual current time.
+- **Back to selected date** appears in the VIEWING card once time has moved on from the picked moment.
 - A Skip session started from a selected/frozen date saves that date/time as its origin.
 - Stopping that Skip session restores the saved date/time and remains paused.
 - Do not add a separate “Back to Now” button.
@@ -126,11 +126,22 @@ A **time offset** shifts *live* time by up to ±6 hours ("what will the Moon loo
 - Live shows `real now + offset`. Pause freezes that shifted moment; Play resumes from `real now + offset`, so the offset is kept.
 - Skip Time started from live or live-paused starts at the shifted moment. While Skip is running or paused the offset cannot be changed; it is carried through, and Stop returns to live with the same offset (or, from a live-paused origin, to the same frozen moment, still paused).
 - Changing the offset while live-paused moves the frozen moment to `real now + new offset` and stays paused.
-- Picking a date **clears** the offset. While a date is selected the offset cannot be changed, and Clear Date, Back to selected date and "today" in the calendar all leave it at zero.
+- Picking a date **clears** the offset. While a date is selected the offset cannot be changed, and the panel reset, Back to selected date and "today" in the calendar all leave it at zero.
 - Changing the offset is a small step, not a jump: it does not bump the jump counter, so cached astronomy for the day is kept. Only the eclipse cache is refreshed when time moves backwards.
 - The control is available only when no date is selected and no Skip session is active (`ClockState.canChangeOffset`); otherwise it is dimmed.
 - Offset live time is tagged **OFFSET** in the VIEWING card instead of **LIVE**.
-- The control is a normal scrolling card above the VIEWING card. It has no Skip button; Skip Time stays in the bottom bar. It shows the device time as its reference, in a line of fixed height, so nothing moves while the slider is dragged.
+- The control is a normal scrolling card above the VIEWING card. It has no Skip button; Skip Time stays in the bottom bar. It only explores past and future times (slider with PAST / NOW / FUTURE marks, ← 1h, 1h →). It has no reset of its own and does not repeat the device time.
+- While an offset is in use, the existing REAL-WORLD TIME panel above the Moon shows the real device time and date, exactly as it does for a picked date or Skip Time. There is never a second real-world container. The viewed time and its date stay in the VIEWING card, so a shift across midnight shows the real day in the panel and the new day in VIEWING.
+- Using the offset starts an *offset session* that keeps the panel on screen even when the slider passes through zero, so the layout does not jump under a finger. The session ends when the reset below is used, when a date is picked, or when Skip Time starts.
+- **Tapping the REAL-WORLD TIME panel is the one reset to the present** (section 6b).
+
+## 6b. The one reset to the present
+
+The REAL-WORLD TIME panel is the single, consistent way back to live time. It is tappable whenever it is on screen (a time offset, a picked date, a paused clock, Skip Time) and says so ("TAP TO RETURN TO LIVE").
+
+- Tapping it clears the offset and any selected date, ends any Skip session or pause, and resumes Live at the actual current time, playing.
+- It is implemented once, as `SimulationClockNotifier.returnToLive`. The panel and the calendar's "today" both call it. There is no separate Clear Date button or method, and nothing else resets the clock.
+- It is not a new button and not a "Back to Now" control: it is the existing panel.
 
 ## 7. Background and foreground behaviour
 
@@ -168,7 +179,7 @@ Preserve the existing MoonGazer visual hierarchy. The Moon remains the main visu
 - Do not introduce an extra “MoonGazer” header strip.
 - The compact Real-World Time reference is separate from the header and appears when simulated time differs from actual real-world time.
 - The Real-World Time reference replaces the previous Observation Panel content/label rather than becoming another prominent card.
-- Keep the Selected Date and Clear Date affordance distinct.
+- Do not add a Clear Date button: the tappable Real-World Time panel is the single way back to live time.
 - Do not add a “Normal Time” caption.
 - Do not add a separate “Back to Now” button.
 - Do not add unnecessary icons to the Real-World Time reference.
@@ -185,7 +196,7 @@ Sound is independent of playback pause. Pausing or resuming the simulation must 
 - One `SimulationClock` is the source of truth.
 - One ticker drives simulated time.
 - UI reads the simulated moment from that same clock.
-- Date selection, Clear Date, Skip, Stop, and lifecycle handling all transition that same clock.
+- Date selection, the panel reset, Skip, Stop, and lifecycle handling all transition that same clock.
 - Keep Skip origin explicit and stable until the Skip session is ended or cancelled.
 - Preserve the existing Skip acceleration factor after inspecting the code.
 - Avoid unrelated refactors and preserve Moon calculations and existing functionality.
@@ -209,7 +220,7 @@ Sound is independent of playback pause. Pausing or resuming the simulation must 
 - Selecting a date from any state cancels any active Skip session and freezes at the selected date/time.
 - Selecting a new date during Skip does not later restore the previous Skip origin.
 - Selecting a date never starts acceleration.
-- Clear Date from any state cancels Skip and resumes at actual current time in Live.
+- Tapping the Real-World Time panel from any state cancels Skip and resumes at actual current time in Live.
 - Stop does not clear the selected date when the Skip session began from a selected/frozen date.
 
 ### Time offset
@@ -219,9 +230,12 @@ Sound is independent of playback pause. Pausing or resuming the simulation must 
 - Skip from an offset live clock starts at the shifted moment; pause, resume, speed changes and backgrounding keep the offset; Stop returns to live with it.
 - Skip from an offset live-paused clock stops back at the same frozen moment, still paused.
 - The offset cannot be changed while a date is selected or while Skip is running or paused.
-- Picking a date clears the offset; Clear Date and Back to selected date never bring it back.
+- Picking a date clears the offset; the panel reset and Back to selected date never bring it back.
 - Returning to live (calendar "today") drops the offset.
 - Changing the offset never discards the time caches.
+- Tapping the REAL-WORLD TIME panel from an offset, a paused offset, Skip from an offset, a picked date, or Skip from a picked date returns to playing live time with no offset and no selected date.
+- There is no Clear Date button.
+- Passing the slider through zero keeps the panel on screen, and nothing moves.
 
 ### Lifecycle
 - Returning from background in Live recalculates actual current time.

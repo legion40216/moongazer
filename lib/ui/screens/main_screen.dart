@@ -33,6 +33,11 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
 
+  /// True from the moment the time offset is first used until the person
+  /// returns to live. It keeps the real-world panel on screen while the slider
+  /// passes through zero, so the controls do not jump about under a finger.
+  bool _offsetSession = false;
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +61,12 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     super.dispose();
   }
 
+  /// Back to the real time: tapping the real-world panel is the one way here.
+  void _returnToLive() {
+    setState(() => _offsetSession = false);
+    ref.read(simulationClockProvider.notifier).returnToLive();
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(moonStateProvider);
@@ -73,6 +84,15 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
         _scroll.jumpTo(0);
       }
     });
+
+    // Derived from the clock alone: any offset starts a session; leaving the
+    // states where an offset can be set (a picked date, Skip Time) ends it.
+    if (clock.hasOffset) {
+      _offsetSession = true;
+    } else if (!clock.canChangeOffset) {
+      _offsetSession = false;
+    }
+    final offsetInUse = clock.canChangeOffset && _offsetSession;
 
     // Keyed so the moon keeps its state when the panel appears above it.
     final hero = _HeroSection(key: const ValueKey('hero'), state: state);
@@ -105,10 +125,10 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         // user is away from live time. The Moon remains first
                         // in the main content, followed by the primary VIEWING
                         // panel and its simulation controls.
-                        if (!clock.isLive) ...[
+                        if (!clock.isLive || offsetInUse) ...[
                           RealWorldTimePanel(
                             now: realTime,
-                            onReturnToLive: notifier.returnToLive,
+                            onReturnToLive: _returnToLive,
                           ),
                           const SizedBox(height: 8),
                         ],
@@ -116,7 +136,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         const SizedBox(height: 8),
                         TimeOffsetCard(
                           offset: clock.offset,
-                          now: realTime,
                           enabled: clock.canChangeOffset,
                           onChanged: notifier.setOffset,
                           onNudge: notifier.nudgeOffset,
@@ -124,7 +143,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
-                          onClearDate: notifier.clearCustomDateTime,
                           onChangeRate: notifier.setAccelerationRate,
                           onBackToSelected: notifier.returnToSelectedDate,
                         ),
@@ -302,7 +320,6 @@ class _HemisphereBadge extends StatelessWidget {
 class _ViewingCard extends StatelessWidget {
   final DateTime viewing;
   final ClockState clock;
-  final VoidCallback onClearDate;
 
   final ValueChanged<AccelerationRate> onChangeRate;
   final VoidCallback onBackToSelected;
@@ -310,7 +327,6 @@ class _ViewingCard extends StatelessWidget {
   const _ViewingCard({
     required this.viewing,
     required this.clock,
-    required this.onClearDate,
     required this.onChangeRate,
     required this.onBackToSelected,
   });
@@ -448,37 +464,23 @@ class _ViewingCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(children: [for (final r in _skipRates) _rateChip(r)]),
           ],
-          if (clock.isPinned) ...[
+          // Only once the clock has moved away from the picked moment. Going
+          // back to the present is the real-world panel's job, not a button
+          // here.
+          if (clock.isPinned &&
+              clock.selectedMoment != null &&
+              !clock.displayTime.isAtSameMomentAs(clock.selectedMoment!)) ...[
             const SizedBox(height: 10),
             const Divider(height: 1),
             Align(
               alignment: Alignment.centerRight,
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
-                children: [
-                  // Only once the clock has moved away from the picked moment.
-                  if (clock.selectedMoment != null &&
-                      !clock.displayTime
-                          .isAtSameMomentAs(clock.selectedMoment!))
-                    TextButton(
-                      onPressed: onBackToSelected,
-                      style: TextButton.styleFrom(
-                        foregroundColor: _selectedColor,
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      child: const Text('Back to selected date'),
-                    ),
-                  TextButton(
-                    onPressed: onClearDate,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.textSecondary,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                    child: const Text('Clear Date'),
-                  ),
-                ],
+              child: TextButton(
+                onPressed: onBackToSelected,
+                style: TextButton.styleFrom(
+                  foregroundColor: _selectedColor,
+                  visualDensity: VisualDensity.compact,
+                ),
+                child: const Text('Back to selected date'),
               ),
             ),
           ],
