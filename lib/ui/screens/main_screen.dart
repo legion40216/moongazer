@@ -14,6 +14,7 @@ import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
+import '../widgets/next_event_card.dart';
 import '../widgets/real_world_time_panel.dart';
 import '../widgets/time_offset_card.dart';
 import '../widgets/location_sheet.dart';
@@ -120,6 +121,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           onChanged: notifier.setOffset,
                           onNudge: notifier.nudgeOffset,
                         ),
+                        NextEventCard(state: state),
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,

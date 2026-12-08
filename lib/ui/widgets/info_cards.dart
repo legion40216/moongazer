@@ -19,7 +19,7 @@ String _fmtDT(DateTime dt) => _dtFmt.format(dt.toLocal());
 String _fmtDate(DateTime dt) => _dateFmt.format(dt.toLocal());
 
 /// "in 121d 3h 12m" — mirrors the original's days/hours/minutes formatter.
-String _countdown(DateTime from, DateTime to) {
+String formatCountdown(DateTime from, DateTime to) {
   final d = to.difference(from);
   if (d.isNegative) return '';
   final days = d.inDays;
@@ -273,7 +273,7 @@ class EclipseCard extends StatelessWidget {
     String describe(EclipseEvent? e) => e == null
         ? 'Calculating…'
         : '${_fmtDate(e.date)}  ${e.typeLabel}\n'
-            '${_countdown(state.displayTime, e.date)}';
+            '${formatCountdown(state.displayTime, e.date)}';
 
     return _InfoCard(
       title: '🌑  Eclipses',
