@@ -33,10 +33,6 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
 
-  /// True from the moment the time offset is first used until the person
-  /// returns to live. It keeps the real-world panel on screen while the slider
-  /// passes through zero, so the controls do not jump about under a finger.
-  bool _offsetSession = false;
 
   @override
   void initState() {
@@ -61,11 +57,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     super.dispose();
   }
 
-  /// Back to the real time: tapping the real-world panel is the one way here.
-  void _returnToLive() {
-    setState(() => _offsetSession = false);
-    ref.read(simulationClockProvider.notifier).returnToLive();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,14 +76,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
       }
     });
 
-    // Derived from the clock alone: any offset starts a session; leaving the
-    // states where an offset can be set (a picked date, Skip Time) ends it.
-    if (clock.hasOffset) {
-      _offsetSession = true;
-    } else if (!clock.canChangeOffset) {
-      _offsetSession = false;
-    }
-    final offsetInUse = clock.canChangeOffset && _offsetSession;
 
     // Keyed so the moon keeps its state when the panel appears above it.
     final hero = _HeroSection(key: const ValueKey('hero'), state: state);
@@ -125,7 +108,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         // user is away from live time. The Moon remains first
                         // in the main content, followed by the primary VIEWING
                         // panel and its simulation controls.
-                        if (!clock.isLive || offsetInUse) ...[
+                        if (!clock.isLive || clock.hasOffset) ...[
                           RealWorldTimePanel(
                             now: realTime,
                             onReturnToLive: _returnToLive,
