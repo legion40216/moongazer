@@ -130,9 +130,9 @@ A **time offset** shifts *live* time by up to ±6 hours ("what will the Moon loo
 - Changing the offset is a small step, not a jump: it does not bump the jump counter, so cached astronomy for the day is kept. Only the eclipse cache is refreshed when time moves backwards.
 - The control is available only when no date is selected and no Skip session is active (`ClockState.canChangeOffset`); otherwise it is dimmed.
 - Offset live time is tagged **OFFSET** in the VIEWING card instead of **LIVE**.
-- The control is a normal scrolling card above the VIEWING card. It has no Skip button; Skip Time stays in the bottom bar. It only explores past and future times (slider with PAST / NOW / FUTURE marks, ← 1h, 1h →). It has no reset of its own and does not repeat the device time.
+- The control is a normal scrolling card above the VIEWING card. It has no Skip button; Skip Time stays in the bottom bar. It only explores past and future times (slider with PAST / NOW / FUTURE marks, ← 1h / 1h → and ← 5m / 5m → buttons). The slider moves in five-minute increments. It has no reset of its own and does not repeat the device time.
 - While an offset is in use, the existing REAL-WORLD TIME panel above the Moon shows the real device time and date, exactly as it does for a picked date or Skip Time. There is never a second real-world container. The viewed time and its date stay in the VIEWING card, so a shift across midnight shows the real day in the panel and the new day in VIEWING.
-- Using the offset starts an *offset session* that keeps the panel on screen even when the slider passes through zero, so the layout does not jump under a finger. The session ends when the reset below is used, when a date is picked, or when Skip Time starts.
+- The REAL-WORLD TIME panel is visible while the offset is non-zero and disappears immediately when the offset returns to zero. Moving the slider back to zero restores the normal live display. The panel remains visible for other states that are away from ordinary live time, such as a selected date, a paused clock or Skip Time.
 - **Tapping the REAL-WORLD TIME panel is the one reset to the present** (section 6b).
 
 ## 6b. The one reset to the present
@@ -235,7 +235,8 @@ Sound is independent of playback pause. Pausing or resuming the simulation must 
 - Changing the offset never discards the time caches.
 - Tapping the REAL-WORLD TIME panel from an offset, a paused offset, Skip from an offset, a picked date, or Skip from a picked date returns to playing live time with no offset and no selected date.
 - There is no Clear Date button.
-- Passing the slider through zero keeps the panel on screen, and nothing moves.
+- Returning the offset slider to zero hides the REAL-WORLD TIME panel immediately; moving away from zero in either direction shows it again.
+- The 5-minute nudge buttons move the offset by exactly one slider increment in either direction.
 
 ### Lifecycle
 - Returning from background in Live recalculates actual current time.
