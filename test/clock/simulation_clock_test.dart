@@ -397,9 +397,16 @@ void main() {
       c.tick();
       expect(c.state.displayTime, start);
       c.play();
-      expect(c.state.isLive, isTrue);
-      expect(c.state.displayTime, fakeNow);
+      expect(c.state.isLivePlayback, isTrue);
+      expect(c.state.displayTime, start,
+          reason: 'Play resumes from the frozen moment, not current real time');
       expect(c.isTimerRunning, isTrue);
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime, start.add(const Duration(seconds: 5)));
+      c.pause();
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.displayTime, start.add(const Duration(seconds: 5)));
     });
 
     test('Stop after Skip from Live Paused restores the frozen moment', () {
@@ -450,6 +457,22 @@ void main() {
       expect(c.state.isAccelerationPaused, isFalse);
       expect(c.state.displayTime, fakeNow);
       expect(c.state.displayTime, isNot(pausedAt));
+      expect(c.isTimerRunning, isTrue);
+    });
+
+    test('returnToLive resets normal live playback to actual current time', () {
+      final c = makeClock();
+      final frozen = fakeNow;
+      c.pause();
+      fakeNow = fakeNow.add(const Duration(minutes: 2));
+      c.play();
+      expect(c.state.isLivePlayback, isTrue);
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(seconds: 5)));
+      c.returnToLive();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.displayTime, fakeNow);
       expect(c.isTimerRunning, isTrue);
     });
 
@@ -742,10 +765,13 @@ void main() {
       expect(c.state.displayTime, frozen);
 
       c.play();
-      expect(c.state.isLive, isTrue);
+      expect(c.state.isLivePlayback, isTrue);
       expect(c.state.offset, h * 2);
-      expect(c.state.displayTime, fakeNow.add(h * 2),
-          reason: 'resumes from real now, shifted, not from the frozen moment');
+      expect(c.state.displayTime, frozen,
+          reason: 'resumes from the frozen shifted moment');
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(seconds: 5)));
       expect(c.isTimerRunning, isTrue);
     });
 
