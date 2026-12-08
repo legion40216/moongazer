@@ -69,7 +69,7 @@ Duration clampTimeOffset(Duration d) =>
 
 /// Independent modifiers can be combined. Add new modifier types here as
 /// the simulation grows; the clock state stores a set rather than a single mode.
-enum ClockModifier { customDateTime, timeAcceleration, livePaused }
+enum ClockModifier { customDateTime, timeAcceleration, livePaused, livePlayback }
 
 class ClockState {
   final DateTime displayTime;
@@ -126,6 +126,8 @@ class ClockState {
   /// picked or time is skipping (running or paused).
   bool get canChangeOffset => !isPinned && !hasAcceleration;
   bool get isLivePaused => modifiers.contains(ClockModifier.livePaused);
+  /// Playing forward from a frozen live-clock moment, not following real now.
+  bool get isLivePlayback => modifiers.contains(ClockModifier.livePlayback);
   bool get hasAcceleration => modifiers.contains(ClockModifier.timeAcceleration);
   bool get isSkipping => hasAcceleration && !isAccelerationPaused;
   bool get isPinned => modifiers.contains(ClockModifier.customDateTime);
@@ -234,11 +236,41 @@ class ClockState {
     );
   }
 
-  /// Freeze the moment on screen (real now plus any offset). The offset is
-  /// kept, so [resumeLive] continues from live time shifted by it.
-  ClockState pauseLive(DateTime now) => ClockState._(modifiers: const {ClockModifier.livePaused}, displayTime: now.add(offset), jumpCount: jumpCount, rate: rate, refReal: now, refSim: now, offset: offset);
+  /// Freeze the moment on screen. Play resumes from this exact moment.
+  ClockState pauseLive(DateTime now) => ClockState._(
+        modifiers: const {ClockModifier.livePaused},
+        displayTime: now.add(offset),
+        jumpCount: jumpCount,
+        rate: rate,
+        refReal: now,
+        refSim: now.add(offset),
+        offset: offset,
+      );
 
-  ClockState resumeLive(DateTime now) => ClockState.live(now, jumpCount: jumpCount, rate: rate, offset: offset);
+  /// Resume normal-speed playback from the frozen displayed moment.
+  ClockState resumeLive(DateTime now) => ClockState._(
+        modifiers: const {ClockModifier.livePlayback},
+        displayTime: displayTime,
+        jumpCount: jumpCount,
+        rate: AccelerationRate.real,
+        refReal: now,
+        refSim: displayTime,
+        offset: offset,
+      );
+
+  /// Pause normal-speed playback without changing the displayed moment.
+  ClockState pausePlayback(DateTime now) {
+    final current = tick(now);
+    return ClockState._(
+      modifiers: const {ClockModifier.livePaused},
+      displayTime: current.displayTime,
+      jumpCount: jumpCount,
+      rate: rate,
+      refReal: now,
+      refSim: current.displayTime,
+      offset: offset,
+    );
+  }
 
   /// Shift live time by [wanted] (limited to ±[kMaxTimeOffset]). Only while
   /// following live time: ignored for a picked date or while skipping. A paused
@@ -320,6 +352,18 @@ class ClockState {
   ClockState tick(DateTime now) {
     if (isAccelerationPaused || (isLivePaused && !isSkipping)) return this;
     if (isPinned && !isSkipping) return this;
+    if (isLivePlayback) {
+      final simTime = ClockRange.clamp(_refSim.add(now.difference(_refReal)));
+      return ClockState._(
+        modifiers: modifiers,
+        displayTime: simTime,
+        jumpCount: jumpCount,
+        rate: rate,
+        refReal: _refReal,
+        refSim: _refSim,
+        offset: offset,
+      );
+    }
     if (!isSkipping) {
       return ClockState._(
         selectedMoment: _selectedMoment,
@@ -389,7 +433,7 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
 
   /// Live reads actual time again on the next tick. Paused states remain frozen.
   void onForeground() {
-    if (state.isLive) tick();
+    if (state.isLive || state.isLivePlayback) tick();
   }
 
   /// Advance the displayed time. Called by the timer; public so tests can
@@ -442,6 +486,9 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
   void pause() {
     if (state.isSkipping) {
       pauseSkip();
+    } else if (state.isLivePlayback) {
+      state = state.pausePlayback(_now());
+      _startTimer();
     } else if (state.isLive) {
       state = state.pauseLive(_now());
       _startTimer();
