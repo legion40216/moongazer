@@ -12,6 +12,7 @@ class AppColors {
   static const accent = Color(0xFF00FF00); // classic lime green
   static const accentDim = Color(0xFF44CC44);
   static const accentFaint = Color(0xFF1A3A1A);
+  static const dateSelected = Color(0xFFFFB300); // amber: user-selected date
 
   static const textPrimary = Color(0xFF00FF00);
   static const textSecondary = Color(0xFF66BB66);

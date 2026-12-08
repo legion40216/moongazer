@@ -62,12 +62,24 @@ void main() {
       }
     });
 
-    test('the Moon advances about 8-18 degrees of elongation per day', () {
+    test('the Moon advances about 8-18 degrees per 24 hours', () {
       final days = PhaseCalendar.month(2026, 12);
+
+      // Ordinary days are sampled at local noon, while principal phase days
+      // are sampled at the exact event time. Compare angular movement over
+      // the actual elapsed time so a phase shortly after midnight is not
+      // incorrectly treated as a full 24-hour interval.
+      DateTime sampleTime(CalendarDay day) =>
+          day.eventTime ?? DateTime(day.date.year, day.date.month, day.date.day, 12);
+
       for (var i = 1; i < days.length; i++) {
+        final elapsed = sampleTime(days[i]).difference(sampleTime(days[i - 1]));
         final step = (days[i].elongation - days[i - 1].elongation + 360) % 360;
-        expect(step, inInclusiveRange(8, 18),
-            reason: 'day ${i + 1}: step $step');
+        final degreesPer24Hours =
+            step * Duration(hours: 24).inMicroseconds / elapsed.inMicroseconds;
+        expect(degreesPer24Hours, inInclusiveRange(8, 18),
+            reason: 'day ${i + 1}: $step degrees over $elapsed '
+                '($degreesPer24Hours degrees per 24 hours)');
       }
     });
 

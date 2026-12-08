@@ -322,68 +322,81 @@ class RemindersCard extends StatelessWidget {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 class BottomControls extends StatelessWidget {
-  final bool hasAcceleration;
+  final bool isFast;
   final bool isPinned;
+  final bool isPlaying;
   final bool isNorthern;
   final bool soundOn;
   final VoidCallback onToggleSkip;
+  final VoidCallback onTogglePlayback;
+  final ValueChanged<bool> onSelectHemisphere;
   final VoidCallback onPickDate;
-  final VoidCallback onToggleHemisphere;
   final VoidCallback onToggleSound;
 
   const BottomControls({
     super.key,
-    required this.hasAcceleration,
+    required this.isFast,
     required this.isPinned,
+    required this.isPlaying,
     required this.isNorthern,
     required this.soundOn,
     required this.onToggleSkip,
+    required this.onTogglePlayback,
+    required this.onSelectHemisphere,
     required this.onPickDate,
-    required this.onToggleHemisphere,
     required this.onToggleSound,
   });
 
-  // Equal-width slots so four buttons fit on a narrow phone; the label
-  // shrinks instead of overflowing.
-  static Widget _slot(Widget child) =>
-      Expanded(child: Center(child: child));
+  // Keep all controls the same height and width, with a consistent gap.
+  static Widget _slot(Widget child) => Expanded(
+        child: SizedBox(height: 52, child: child),
+      );
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
       decoration: const BoxDecoration(
         color: AppColors.card,
         border: Border(top: BorderSide(color: AppColors.cardBorder)),
       ),
       child: Row(
+        spacing: 8,
         children: [
-          _slot(_CtrlButton(
-            label: hasAcceleration ? 'Normal Time' : 'Skip Time',
-            icon: hasAcceleration ? Icons.restore : Icons.fast_forward,
-            active: hasAcceleration,
-            onTap: onToggleSkip,
-          )),
-          _slot(_CtrlButton(
-            label: isPinned ? 'Date set' : 'Pick Date',
-            icon: Icons.calendar_month,
-            active: isPinned,
-            onTap: onPickDate,
-          )),
-          _slot(_CtrlButton(
-            label: isNorthern ? 'View: North' : 'View: South',
-            icon: Icons.public,
-            active: false,
-            onTap: onToggleHemisphere,
-          )),
-          _slot(_CtrlButton(
-            label: soundOn ? 'Sound On' : 'Sound Off',
-            icon: soundOn ? Icons.volume_up : Icons.volume_off,
-            active: soundOn,
-            onTap: onToggleSound,
-          )),
-        ],
-      ),
+        _slot(_CtrlButton(
+          label: isPlaying ? 'Pause' : 'Play',
+          icon: isPlaying ? Icons.pause : Icons.play_arrow,
+          active: isPlaying,
+          onTap: onTogglePlayback,
+        )),
+        _slot(_CtrlButton(
+          label: isFast ? 'Stop' : 'Skip Time',
+          icon: isFast ? Icons.stop : Icons.fast_forward,
+          active: isFast,
+          onTap: onToggleSkip,
+        )),
+        _slot(_CtrlButton(
+          label: isPinned ? 'Date set' : 'Pick Date',
+          icon: Icons.calendar_month,
+          // The control stays in its normal live-green style. Amber is
+          // reserved for the selected-date indicator in the VIEWING card.
+          active: isPinned,
+          onTap: onPickDate,
+        )),
+        _slot(_CtrlButton(
+          key: Key(isNorthern ? 'hemisphere-north' : 'hemisphere-south'),
+          label: isNorthern ? 'N. Hemisphere' : 'S. Hemisphere',
+          icon: Icons.public,
+          active: false,
+          onTap: () => onSelectHemisphere(!isNorthern),
+        )),
+        _slot(_CtrlButton(
+          label: soundOn ? 'Sound On' : 'Sound Off',
+          icon: soundOn ? Icons.volume_up : Icons.volume_off,
+          active: soundOn,
+          onTap: onToggleSound,
+        )),
+      ]),
     );
   }
 }
@@ -395,6 +408,7 @@ class _CtrlButton extends StatelessWidget {
   final VoidCallback? onTap;
 
   const _CtrlButton({
+    super.key,
     required this.label,
     required this.icon,
     required this.active,
@@ -407,7 +421,8 @@ class _CtrlButton extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         decoration: BoxDecoration(
           border: Border.all(
               color: active ? AppColors.accent : AppColors.cardBorder),
