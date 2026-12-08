@@ -460,6 +460,23 @@ void main() {
       expect(c.isTimerRunning, isTrue);
     });
 
+    test('Skip from normal-speed playback stops at its saved origin', () {
+      final c = makeClock();
+      final origin = fakeNow;
+      c.pause();
+      c.play();
+      fakeNow = fakeNow.add(const Duration(seconds: 10));
+      c.tick();
+      final skipOrigin = origin.add(const Duration(seconds: 10));
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.stopSkip();
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.displayTime, skipOrigin);
+      expect(c.isTimerRunning, isFalse);
+    });
+
     test('returnToLive resets normal live playback to actual current time', () {
       final c = makeClock();
       final frozen = fakeNow;
