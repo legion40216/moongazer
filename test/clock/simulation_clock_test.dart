@@ -397,9 +397,16 @@ void main() {
       c.tick();
       expect(c.state.displayTime, start);
       c.play();
-      expect(c.state.isLive, isTrue);
-      expect(c.state.displayTime, fakeNow);
+      expect(c.state.isLivePlayback, isTrue);
+      expect(c.state.displayTime, start,
+          reason: 'Play resumes from the frozen moment, not current real time');
       expect(c.isTimerRunning, isTrue);
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime, start.add(const Duration(seconds: 5)));
+      c.pause();
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.displayTime, start.add(const Duration(seconds: 5)));
     });
 
     test('Stop after Skip from Live Paused restores the frozen moment', () {
@@ -453,6 +460,39 @@ void main() {
       expect(c.isTimerRunning, isTrue);
     });
 
+    test('Skip from normal-speed playback stops at its saved origin', () {
+      final c = makeClock();
+      final origin = fakeNow;
+      c.pause();
+      c.play();
+      fakeNow = fakeNow.add(const Duration(seconds: 10));
+      c.tick();
+      final skipOrigin = origin.add(const Duration(seconds: 10));
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.stopSkip();
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.displayTime, skipOrigin);
+      expect(c.isTimerRunning, isFalse);
+    });
+
+    test('returnToLive resets normal live playback to actual current time', () {
+      final c = makeClock();
+      final frozen = fakeNow;
+      c.pause();
+      fakeNow = fakeNow.add(const Duration(minutes: 2));
+      c.play();
+      expect(c.state.isLivePlayback, isTrue);
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(seconds: 5)));
+      c.returnToLive();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.displayTime, fakeNow);
+      expect(c.isTimerRunning, isTrue);
+    });
+
     test('returnToLive clears the date and the acceleration together', () {
       final c = makeClock();
       c.jumpTo(DateTime(2024, 4, 8, 12));
@@ -486,28 +526,34 @@ void main() {
   group('Resume on a selected date', () {
     final sputnik = DateTime.utc(1957, 10, 4, 19, 28).toLocal();
 
-    test('runs at normal speed from that moment', () {
+    test('Play runs at normal speed without activating Skip Time', () {
       final c = makeClock();
       c.jumpTo(sputnik);
       expect(c.state.rate, AccelerationRate.real);
 
       c.play();
-      expect(c.state.isSkipping, isTrue);
+      expect(c.state.isLivePlayback, isTrue);
+      expect(c.state.isSkipping, isFalse);
+      expect(c.state.hasAcceleration, isFalse);
       expect(c.state.isFast, isFalse);
       expect(c.isTimerRunning, isTrue);
       fakeNow = fakeNow.add(const Duration(seconds: 10));
       c.tick();
       expect(c.state.displayTime, sputnik.add(const Duration(seconds: 10)));
 
-      c.pauseSkip();
+      c.pause();
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.hasAcceleration, isFalse);
       fakeNow = fakeNow.add(const Duration(minutes: 1));
       c.play();
       fakeNow = fakeNow.add(const Duration(seconds: 5));
       c.tick();
       expect(c.state.displayTime, sputnik.add(const Duration(seconds: 15)));
+      expect(c.state.hasAcceleration, isFalse);
     });
 
-    test('a speed chosen while stopped is used, without starting time', () {
+    test('Play remains 1x; acceleration is started only by Skip Time', () {
       final c = makeClock();
       c.jumpTo(sputnik);
       c.setAccelerationRate(AccelerationRate.day);
@@ -516,9 +562,17 @@ void main() {
       expect(c.isTimerRunning, isFalse);
 
       c.play();
+      expect(c.state.hasAcceleration, isFalse);
       fakeNow = fakeNow.add(const Duration(seconds: 2));
       c.tick();
-      expect(c.state.displayTime, sputnik.add(const Duration(days: 2)));
+      expect(c.state.displayTime, sputnik.add(const Duration(seconds: 2)));
+
+      c.startSkip();
+      expect(c.state.hasAcceleration, isTrue);
+      expect(c.state.isFast, isTrue);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      expect(c.state.displayTime, sputnik.add(const Duration(seconds: 2, days: 2)));
     });
 
     test('Stop after Skip returns to where Skip began, not the picked date', () {
@@ -548,7 +602,7 @@ void main() {
       c.jumpTo(sputnik);
       c.play();
       fakeNow = fakeNow.add(const Duration(minutes: 5));
-      c.pauseSkip();
+      c.pause();
       fakeNow = fakeNow.add(const Duration(minutes: 20));
       c.startSkip();
       fakeNow = fakeNow.add(const Duration(seconds: 2));
@@ -742,10 +796,13 @@ void main() {
       expect(c.state.displayTime, frozen);
 
       c.play();
-      expect(c.state.isLive, isTrue);
+      expect(c.state.isLivePlayback, isTrue);
       expect(c.state.offset, h * 2);
-      expect(c.state.displayTime, fakeNow.add(h * 2),
-          reason: 'resumes from real now, shifted, not from the frozen moment');
+      expect(c.state.displayTime, frozen,
+          reason: 'resumes from the frozen shifted moment');
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(seconds: 5)));
       expect(c.isTimerRunning, isTrue);
     });
 
@@ -823,7 +880,11 @@ void main() {
       expect(c.state.offset, h * 2);
 
       c.play();
-      expect(c.state.displayTime, fakeNow.add(h * 2));
+      expect(c.state.displayTime, frozen,
+          reason: 'Play resumes from the frozen shifted moment, not real now');
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(seconds: 2)));
     });
 
     test('cannot be changed while skipping, running or paused', () {

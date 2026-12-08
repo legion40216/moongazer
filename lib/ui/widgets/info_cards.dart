@@ -378,8 +378,9 @@ class BottomControls extends StatelessWidget {
         _slot(_CtrlButton(
           label: isPinned ? 'Date set' : 'Pick Date',
           icon: Icons.calendar_month,
+          // The control stays in its normal live-green style. Amber is
+          // reserved for the selected-date indicator in the VIEWING card.
           active: isPinned,
-          activeColor: AppColors.dateSelected,
           onTap: onPickDate,
         )),
         _slot(_CtrlButton(
@@ -404,7 +405,6 @@ class _CtrlButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final bool active;
-  final Color activeColor;
   final VoidCallback? onTap;
 
   const _CtrlButton({
@@ -412,13 +412,12 @@ class _CtrlButton extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.active,
-    this.activeColor = AppColors.accent,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? activeColor : AppColors.textSecondary;
+    final color = active ? AppColors.accent : AppColors.textSecondary;
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -426,7 +425,7 @@ class _CtrlButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         decoration: BoxDecoration(
           border: Border.all(
-              color: active ? activeColor : AppColors.cardBorder),
+              color: active ? AppColors.accent : AppColors.cardBorder),
           borderRadius: BorderRadius.circular(3),
         ),
         child: Column(

@@ -153,7 +153,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                 BottomControls(
                   isFast: clock.isFast,
                   isPinned: clock.isPinned,
-                  isPlaying: clock.isLive || clock.isSkipping,
+                  isPlaying: clock.isLive || clock.isLivePlayback || clock.isSkipping,
                   isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
                   onToggleSkip: () {
@@ -163,7 +163,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                       notifier.startSkip();
                     }
                   },
-                  onTogglePlayback: () { if (clock.isLive || clock.isSkipping) { notifier.pause(); } else { notifier.play(); } },
+                  onTogglePlayback: () { if (clock.isLive || clock.isLivePlayback || clock.isSkipping) { notifier.pause(); } else { notifier.play(); } },
                   onSelectHemisphere: (north) => ref.read(settingsProvider.notifier).setHemisphereMode(north ? HemisphereMode.north : HemisphereMode.south),
                   onPickDate: () => pickMoonDateTime(context, ref),
                   onToggleSound: () async {
@@ -368,12 +368,16 @@ class _ViewingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLive = clock.isLive;
     // Keep accelerated time blue while it is running or paused.
-    final clockColor = (isLive || clock.isLivePaused)
+    final clockColor = (isLive || clock.isLivePaused || clock.isLivePlayback)
         ? AppColors.accent
         : (clock.hasAcceleration ? _accelColor : _selectedColor);
     // Keep the selected preset's name visible while stopped on that exact
     // historical moment; it naturally disappears once simulated time moves.
-    final eventTitle = clock.isPinned && !clock.isSkipping
+    final eventTitle = clock.isPinned &&
+            !clock.isSkipping &&
+            !clock.isLivePlayback &&
+            clock.selectedMoment != null &&
+            clock.displayTime.isAtSameMomentAs(clock.selectedMoment!)
         ? presetAt(viewing.toUtc())?.label
         : null;
 
@@ -413,11 +417,14 @@ class _ViewingCard extends StatelessWidget {
               // as SELECTED while time runs or is paused. Only going back to
               // live time clears it.
               if (isLive && !clock.hasOffset) _badge('LIVE', AppColors.accent),
-              if (isLive && clock.hasOffset) _badge('OFFSET', AppColors.accent),
+              if ((isLive || clock.isLivePlayback || clock.isLivePaused) &&
+                  clock.hasOffset)
+                _badge('OFFSET', AppColors.accent),
               if (clock.isPinned) _badge('SELECTED', _selectedColor),
               if (clock.hasAcceleration)
                 _badge(clock.isAccelerationPaused ? 'PAUSED' : 'ACCELERATING',
                     _accelColor),
+              if (clock.isLivePlayback) _badge('PLAYING', AppColors.accent),
               if (clock.isLivePaused && !clock.hasAcceleration)
                 _badge('PAUSED', AppColors.accent),
             ],

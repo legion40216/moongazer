@@ -3,7 +3,7 @@
 **Status:** Agreed behaviour specification — Phase 1  
 **Scope:** Simulation clock, playback controls, selected dates, Skip Time, lifecycle handling, and related UI behaviour.
 
-This document records the agreed playback behaviour before implementation. It is a specification, not a statement that the behaviour is already implemented.
+This document records the agreed playback behaviour. It is a specification of intended behaviour; implementation and test status must be checked separately.
 
 ## 1. Authority and design priority
 
@@ -69,7 +69,7 @@ These controls are distinct functions that cooperate when necessary.
 Play/Pause is context-sensitive:
 
 - In Live, Pause freezes normal playback.
-- In Live Paused, Play resumes Live at 1×, reconnecting to actual current time.
+- In Live Paused, Play resumes from the exact frozen displayed moment at 1×. It advances independently of real-world time until the user taps the Real-World Time panel.
 - In Skip, Pause freezes the accelerated simulation but keeps the Skip session and its origin.
 - In Skip Paused, Play resumes the accelerated simulation at the existing Skip rate.
 
@@ -89,7 +89,7 @@ Therefore, Play after pausing Skip resumes at the accelerated rate, not 1×. The
 | Current state | User action | Result |
 |---|---|---|
 | Live | Pause | Live Paused |
-| Live Paused | Play | Live, following actual current time |
+| Live Paused | Play | Normal-speed playback from the frozen moment |
 | Live | Skip Time | Skip, origin = FromLive |
 | Live Paused | Skip Time | Skip, origin = FromFrozen(selected/frozen moment) |
 | Skip | Pause | Skip Paused; preserve origin |
@@ -123,7 +123,7 @@ A selected date and an active Skip session can coexist in the sense that the Ski
 A **time offset** shifts *live* time by up to ±6 hours ("what will the Moon look like later tonight?"). It is a property of live time, **not** a fifth state and not a clock modifier: a shifted clock is still `live` (or `livePaused`), still follows the real clock, and the playback table in section 2 is unchanged.
 
 - Zero is the default and the centre of the control. The offset lives only in memory: it is zero when the app starts and is never saved.
-- Live shows `real now + offset`. Pause freezes that shifted moment; Play resumes from `real now + offset`, so the offset is kept.
+- Live shows `real now + offset`. Pause freezes that shifted moment; Play resumes from that exact frozen moment at 1×, keeping the offset label/value. It does not jump forward to real now.
 - Skip Time started from live or live-paused starts at the shifted moment. While Skip is running or paused the offset cannot be changed; it is carried through, and Stop returns to live with the same offset (or, from a live-paused origin, to the same frozen moment, still paused).
 - Changing the offset while live-paused moves the frozen moment to `real now + new offset` and stays paused.
 - Picking a date **clears** the offset. While a date is selected the offset cannot be changed, and the panel reset, Back to selected date and "today" in the calendar all leave it at zero.

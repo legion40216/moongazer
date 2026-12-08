@@ -371,7 +371,8 @@ void main() {
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('OFFSET'), findsOneWidget);
     expect(value(tester), '+3h');
-    expect(find.text('13:50:00  3 Dec 2026'), findsOneWidget);
+    expect(find.text('13:30:00  3 Dec 2026'), findsOneWidget,
+        reason: 'Play resumes from the frozen shifted moment, not real now');
 
     await unmount(tester);
   });
