@@ -305,7 +305,8 @@ class ClockState {
       jumpCount: jumpCount,
       rate: rate,
       refReal: now,
-      refSim: now,
+      // Playback counts forward from here, so it must include the shift.
+      refSim: now.add(next),
       offset: next,
     );
   }

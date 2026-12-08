@@ -820,6 +820,24 @@ void main() {
       expect(c.state.offset, -h);
     });
 
+    test('an offset changed during playback survives the next tick', () {
+      final c = makeClock();
+      c.pause();
+      c.play();
+      expect(c.state.isLivePlayback, isTrue);
+
+      for (final offset in [h * 2, -h, Duration.zero]) {
+        c.setOffset(offset);
+        expect(c.state.displayTime, fakeNow.add(offset));
+
+        fakeNow = fakeNow.add(const Duration(seconds: 1));
+        c.tick();
+        expect(c.state.displayTime, fakeNow.add(offset));
+        expect(c.state.offset, offset);
+        expect(c.state.isLivePlayback, isTrue);
+      }
+    });
+
     test('Skip from live plus an offset starts there; Stop returns to it', () {
       final c = makeClock();
       c.setOffset(h * 2);

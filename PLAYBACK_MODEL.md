@@ -126,6 +126,7 @@ A **time offset** shifts *live* time by up to ±6 hours ("what will the Moon loo
 - Live shows `real now + offset`. Pause freezes that shifted moment; Play resumes from that exact frozen moment at 1×, keeping the offset label/value. It does not jump forward to real now.
 - Skip Time started from live or live-paused starts at the shifted moment. While Skip is running or paused the offset cannot be changed; it is carried through, and Stop returns to live with the same offset (or, from a live-paused origin, to the same frozen moment, still paused).
 - Changing the offset while live-paused moves the frozen moment to `real now + new offset` and stays paused.
+- Changing the offset during normal-speed playback moves to `real now + new offset` and keeps playing from there.
 - Picking a date **clears** the offset. While a date is selected the offset cannot be changed, and the panel reset, Back to selected date and "today" in the calendar all leave it at zero.
 - Changing the offset is a small step, not a jump: it does not bump the jump counter, so cached astronomy for the day is kept. Only the eclipse cache is refreshed when time moves backwards.
 - The control is available only when no date is selected and no Skip session is active (`ClockState.canChangeOffset`); otherwise it is dimmed.
