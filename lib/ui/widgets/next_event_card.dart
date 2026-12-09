@@ -31,7 +31,7 @@ class NextEventCard extends StatelessWidget {
               ? AppColors.accent.withValues(alpha: 0.55)
               : AppColors.cardBorder,
         ),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,7 +45,7 @@ class NextEventCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          _line('nextEvent', major, AppTextStyles.value(size: 14)),
+          _line('nextEvent', major, AppTextStyles.cardValue(size: 14)),
           // The row stays whenever there is a location, so the card does not
           // change height as events pass.
           if (state.location != null) ...[
