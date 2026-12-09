@@ -14,9 +14,13 @@ class AppColors {
   static const accentFaint = Color(0xFF1A3A1A);
   static const dateSelected = Color(0xFFFFB300); // amber: user-selected date
 
+  // A restrained hierarchy inspired by the Lovable reference: mint for emphasis,
+  // warm off-white for readable data, sage for labels, deep green for structure.
   static const textPrimary = Color(0xFF00FF00);
-  static const textSecondary = Color(0xFF66BB66);
-  static const textDim = Color(0xFF335533);
+  static const textBright = Color(0xFFE4EBDD);
+  static const accentSoft = Color(0xFFC5F28A);
+  static const textSecondary = Color(0xFF91A58A);
+  static const textDim = Color(0xFF435344);
 
   static const moonSurface = Color(0xFFE8E0C8);
   static const moonShadow = Color(0xFF050A15);
@@ -56,7 +60,19 @@ class AppTextStyles {
 
   static TextStyle hero({double size = 22}) => mono(
         size: size,
-        color: AppColors.accent,
+        color: AppColors.accentSoft,
+        weight: FontWeight.w700,
+      );
+
+  static TextStyle cardValue({double size = 13}) => mono(
+        size: size,
+        color: AppColors.textBright,
+        weight: FontWeight.w500,
+      );
+
+  static TextStyle cardEmphasis({double size = 22}) => mono(
+        size: size,
+        color: AppColors.accentSoft,
         weight: FontWeight.w700,
       );
 }
