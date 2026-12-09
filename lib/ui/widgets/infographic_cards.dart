@@ -306,6 +306,41 @@ class PeriapsisCard extends StatelessWidget {
             child: CustomPaint(painter: _OrbitPainter()),
           ),
           const SizedBox(height: 8),
+          const Wrap(
+            spacing: 16,
+            runSpacing: 9,
+            children: [
+              _OrbitLegendItem(
+                color: Color(0xFF4D9BD8),
+                label: 'Earth',
+                detail: 'Centre',
+              ),
+              _OrbitLegendItem(
+                color: AppColors.moonSurface,
+                label: 'Moon',
+                detail: 'On its orbit',
+              ),
+              _OrbitLegendItem(
+                color: AppColors.accent,
+                label: 'Perigee',
+                detail: 'Closest to Earth',
+              ),
+              _OrbitLegendItem(
+                color: Color(0xFF79BFFF),
+                label: 'Apogee',
+                detail: 'Farthest from Earth',
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Text(
+            'Schematic illustration — not to scale.',
+            style: AppTextStyles.label(size: 9).copyWith(
+              color: AppColors.textDim,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -329,6 +364,40 @@ class PeriapsisCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _OrbitLegendItem extends StatelessWidget {
+  final Color color;
+  final String label;
+  final String detail;
+
+  const _OrbitLegendItem({
+    required this.color,
+    required this.label,
+    required this.detail,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: AppTextStyles.label(size: 10).copyWith(color: color)),
+            Text(detail, style: AppTextStyles.label(size: 8)),
+          ],
+        ),
+      ],
     );
   }
 }
