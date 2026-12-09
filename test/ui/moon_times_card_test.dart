@@ -46,9 +46,10 @@ void main() {
   testWidgets('asks for a location when there is none', (tester) async {
     await setUpScreen(tester);
 
-    expect(find.textContaining('MOONRISE & MOONSET'), findsOneWidget);
+    expect(find.text('Moonrise & Moonset'), findsOneWidget);
     expect(find.text('Set location'), findsOneWidget);
-    expect(find.text('Moonrise:'), findsNothing);
+    expect(find.text('NEXT MOONRISE'), findsNothing);
+    expect(find.text('NEXT MOONSET'), findsNothing);
 
     await unmount(tester);
   });
@@ -59,11 +60,11 @@ void main() {
         prefs: {'location': kCities.first.toLocation().encode()});
     await tester.pump();
 
-    expect(find.text('Moonrise:'), findsOneWidget);
-    expect(find.text('Moonset:'), findsOneWidget);
-    expect(find.text('Location:'), findsOneWidget);
+    expect(find.text('Moonrise & Moonset'), findsOneWidget);
+    expect(find.text('NEXT MOONRISE'), findsOneWidget);
+    expect(find.text('NEXT MOONSET'), findsOneWidget);
     expect(find.text(kCities.first.name), findsWidgets);
-    expect(find.text('Change location'), findsOneWidget);
+    expect(find.text('Change'), findsOneWidget);
     expect(find.text('Set location'), findsNothing);
 
     await unmount(tester);
