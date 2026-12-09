@@ -6,9 +6,11 @@ import 'package:intl/intl.dart';
 import '../../core/models/moon_state.dart';
 import '../../core/astronomy/moon_calculator.dart' show MoonPhaseLabel;
 import '../../core/astronomy/eclipse_calculator.dart';
+import '../../core/astronomy/orbit_position.dart';
 import '../theme/app_theme.dart';
 import 'info_cards.dart' show formatCountdown;
 import 'moon_phase_icon.dart';
+import 'orbit_geometry.dart';
 
 final _infographicDate = DateFormat('d MMM');
 final _infographicTime = DateFormat('HH:mm');
@@ -296,47 +298,33 @@ class PeriapsisCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final outbound =
+        OrbitPosition.isOutbound(state.nextPerigee, state.nextApogee);
+    final fraction = OrbitPosition.fractionFromPerigee(
+      now: state.displayTime,
+      nextPerigee: state.nextPerigee,
+      nextApogee: state.nextApogee,
+    );
+    final heading = outbound ? 'apogee' : 'perigee';
     return _DataCard(
       eyebrow: 'Lunar orbit',
       title: 'Orbital range',
       trailing: Text('EARTH–MOON', style: AppTextStyles.label(size: 9)),
       child: Column(
         children: [
-          SizedBox(
-            height: 112,
-            width: double.infinity,
-            child: CustomPaint(painter: _OrbitPainter()),
+          Semantics(
+            label: 'Schematic of the Moon\'s orbit, currently heading '
+                'towards $heading',
+            child: SizedBox(
+              height: 112,
+              width: double.infinity,
+              child: CustomPaint(painter: OrbitPainter(fraction: fraction)),
+            ),
           ),
-          const SizedBox(height: 8),
-          const Wrap(
-            spacing: 16,
-            runSpacing: 9,
-            children: [
-              _OrbitLegendItem(
-                color: AppColors.textSecondary,
-                label: 'Earth',
-                detail: 'Centre',
-              ),
-              _OrbitLegendItem(
-                color: AppColors.moonSurface,
-                label: 'Moon',
-                detail: 'On its orbit',
-              ),
-              _OrbitLegendItem(
-                color: AppColors.accent,
-                label: 'Perigee',
-                detail: 'Closest to Earth',
-              ),
-              _OrbitLegendItem(
-                color: AppColors.apogee,
-                label: 'Apogee',
-                detail: 'Farthest from Earth',
-              ),
-            ],
-          ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 6),
           Text(
-            'Schematic illustration — not to scale.',
+            'Moon heading towards $heading · schematic, not to scale',
+            textAlign: TextAlign.center,
             style: AppTextStyles.label(size: 9).copyWith(
               color: AppColors.textDim,
               fontStyle: FontStyle.italic,
@@ -366,40 +354,6 @@ class PeriapsisCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _OrbitLegendItem extends StatelessWidget {
-  final Color color;
-  final String label;
-  final String detail;
-
-  const _OrbitLegendItem({
-    required this.color,
-    required this.label,
-    required this.detail,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 8,
-          height: 8,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 6),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: AppTextStyles.label(size: 10).copyWith(color: color)),
-            Text(detail, style: AppTextStyles.label(size: 8)),
-          ],
-        ),
-      ],
     );
   }
 }
@@ -445,42 +399,53 @@ class _OrbitEvent extends StatelessWidget {
   }
 }
 
-class _OrbitPainter extends CustomPainter {
+/// Draws Earth, the orbit, the perigee/apogee markers and the Moon.
+///
+/// [fraction] is how far round the orbit the Moon is, from 0 at perigee to
+/// 0.5 at apogee (see [OrbitPosition.fractionFromPerigee]).
+class OrbitPainter extends CustomPainter {
+  final double fraction;
+  const OrbitPainter({required this.fraction});
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width * .5, size.height * .51);
-    final orbit = Rect.fromCenter(center: center, width: size.width * .72, height: size.height * .68);
-    final orbitPaint = Paint()
-      ..color = AppColors.textDim.withValues(alpha: .8)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    canvas.drawOval(orbit, orbitPaint);
+    final a = size.width * .72 / 2;
+    final b = size.height * .68 / 2;
+    final orbit = Rect.fromCenter(center: center, width: a * 2, height: b * 2);
+    canvas.drawOval(
+      orbit,
+      Paint()
+        ..color = AppColors.textDim.withValues(alpha: .8)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
 
-    final earth = Paint()..color = AppColors.textSecondary;
-    canvas.drawCircle(center, 13, earth);
-    canvas.drawCircle(center.translate(-4, -4), 4, Paint()..color = AppColors.textPrimary.withValues(alpha: .8));
+    canvas.drawCircle(center, 13, Paint()..color = AppColors.textSecondary);
+    canvas.drawCircle(center.translate(-4, -4), 4,
+        Paint()..color = AppColors.textPrimary.withValues(alpha: .8));
 
     // Perigee and apogee sit on the ends of the major axis, exactly on the line.
-    final peri = Offset(orbit.left, center.dy);
-    final apo = Offset(orbit.right, center.dy);
-    canvas.drawCircle(peri, 5, Paint()..color = AppColors.accent);
-    canvas.drawCircle(apo, 5, Paint()..color = AppColors.apogee);
+    canvas.drawCircle(ellipsePoint(center, a, b, 0), 5,
+        Paint()..color = AppColors.accent);
+    canvas.drawCircle(ellipsePoint(center, a, b, math.pi), 5,
+        Paint()..color = AppColors.apogee);
 
-    // Parametric point on the ellipse so the Moon always rides the orbit line.
-    const moonAngle = -0.8; // radians, upper right
-    final moon = Offset(
-      center.dx + (orbit.width / 2) * math.cos(moonAngle),
-      center.dy + (orbit.height / 2) * math.sin(moonAngle),
-    );
+    final moon = ellipsePoint(
+        center, a, b, OrbitPosition.eccentricAnomaly(fraction));
     canvas.drawCircle(moon, 6, Paint()..color = AppColors.moonSurface);
-    canvas.drawCircle(moon, 9, Paint()
-      ..color = AppColors.moonSurface.withValues(alpha: .15)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1);
+    canvas.drawCircle(
+        moon,
+        9,
+        Paint()
+          ..color = AppColors.moonSurface.withValues(alpha: .15)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1);
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant OrbitPainter oldDelegate) =>
+      oldDelegate.fraction != fraction;
 }
 
 class EclipseCard extends StatelessWidget {
