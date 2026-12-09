@@ -144,7 +144,7 @@ void main() {
         ProviderScope.containerOf(tester.element(find.byType(MainScreen)))
             .read(simulationClockProvider.notifier);
 
-    testWidgets('sits between the slider and the VIEWING card', (tester) async {
+    testWidgets('sits below the slider and the VIEWING card', (tester) async {
       await setUpScreen(tester);
 
       final card = tester.getTopLeft(find.byKey(const Key('nextEventCard'))).dy;
@@ -152,7 +152,7 @@ void main() {
           card,
           greaterThan(
               tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy));
-      expect(card, lessThan(tester.getTopLeft(find.text('VIEWING')).dy));
+      expect(card, greaterThan(tester.getTopLeft(find.text('VIEWING')).dy));
       expect(find.byKey(const Key('nextRiseSetName')), findsNothing);
 
       await unmount(tester);

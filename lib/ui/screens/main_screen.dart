@@ -122,13 +122,13 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           onChanged: notifier.setOffset,
                           onNudge: notifier.nudgeOffset,
                         ),
-                        NextEventCard(state: state),
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
                           onChangeRate: notifier.setAccelerationRate,
                           onBackToSelected: notifier.returnToSelectedDate,
                         ),
+                        NextEventCard(state: state),
 
                         const SizedBox(height: 4),
 
