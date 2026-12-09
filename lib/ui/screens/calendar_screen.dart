@@ -212,11 +212,11 @@ class _DayCell extends StatelessWidget {
       child: InkWell(
         key: Key('cal-day-${day.date.day}'),
         onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(8),
         child: Container(
           decoration: BoxDecoration(
             color: isViewed ? AppColors.accentFaint : AppColors.card,
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isToday
                   ? AppColors.accent
