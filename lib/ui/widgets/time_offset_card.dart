@@ -22,7 +22,9 @@ String formatTimeOffset(Duration offset) {
 /// The card only explores past and future times. The real time, and the way
 /// back to it, belong to the REAL-WORLD TIME panel above the Moon: there is no
 /// second reset control here. The card is a fixed height whatever the offset
-/// is, so nothing around it moves while the slider is being dragged.
+/// is, so nothing around it moves while the slider is being dragged. The
+/// nudge buttons share one row (1h at the edges, 5m in the middle) to keep
+/// the card short.
 class TimeOffsetCard extends StatelessWidget {
   final Duration offset;
 
@@ -140,6 +142,8 @@ class TimeOffsetCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
+            // One row: the 1h steps stay at the edges, the 5m steps sit
+            // together in the middle, under the NOW mark.
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -148,26 +152,26 @@ class TimeOffsetCard extends StatelessWidget {
                   label: '← 1h',
                   onTap: canBack ? () => onNudge(-_step) : null,
                 ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _NudgeButton(
+                      key: const Key('timeOffsetBack5m'),
+                      label: '← 5m',
+                      onTap: canBack ? () => onNudge(-_fineStep) : null,
+                    ),
+                    const SizedBox(width: 6),
+                    _NudgeButton(
+                      key: const Key('timeOffsetForward5m'),
+                      label: '5m →',
+                      onTap: canForward ? () => onNudge(_fineStep) : null,
+                    ),
+                  ],
+                ),
                 _NudgeButton(
                   key: const Key('timeOffsetForward'),
                   label: '1h →',
                   onTap: canForward ? () => onNudge(_step) : null,
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _NudgeButton(
-                  key: const Key('timeOffsetBack5m'),
-                  label: '← 5m',
-                  onTap: canBack ? () => onNudge(-_fineStep) : null,
-                ),
-                _NudgeButton(
-                  key: const Key('timeOffsetForward5m'),
-                  label: '5m →',
-                  onTap: canForward ? () => onNudge(_fineStep) : null,
                 ),
               ],
             ),
@@ -203,8 +207,8 @@ class _NudgeButton extends StatelessWidget {
       style: TextButton.styleFrom(
         foregroundColor: AppColors.accent,
         disabledForegroundColor: AppColors.textDim,
-        minimumSize: const Size(64, 32),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+        minimumSize: const Size(56, 32),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         side: BorderSide(
           color: onTap == null ? AppColors.cardBorder : AppColors.accentDim,
