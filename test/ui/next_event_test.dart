@@ -68,6 +68,25 @@ void main() {
       await settle();
     });
 
+    test('nextPhase skips apsides and agrees with nextMajorEvent', () async {
+      final c = makeContainer();
+      final full = nextMajorEvent(c.read(moonStateProvider))!;
+      expect(nextPhase(c.read(moonStateProvider))!.kind, LunarEventKind.fullMoon);
+
+      // After the full moon, nextMajorEvent is the apogee; nextPhase must
+      // go on to the following real phase instead.
+      c
+          .read(simulationClockProvider.notifier)
+          .jumpTo(full.time.add(const Duration(minutes: 1)));
+      final state = c.read(moonStateProvider);
+      final phase = nextPhase(state)!;
+
+      expect(nextMajorEvent(state)!.kind, LunarEventKind.apogee);
+      expect(phase.kind, LunarEventKind.lastQuarter);
+      expect(phase.time, state.lastQuarter);
+      await settle();
+    });
+
     test('has no moonrise or moonset without a location', () async {
       expect(nextRiseOrSet(makeContainer().read(moonStateProvider)), isNull);
       await settle();

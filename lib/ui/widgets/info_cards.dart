@@ -3,9 +3,6 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/models/geo_location.dart';
 import '../../core/models/moon_state.dart';
 import '../../core/notifications/reminder_models.dart';
-import '../../core/astronomy/astro_math.dart';
-import '../../core/astronomy/moon_calculator.dart';
-import '../../core/astronomy/eclipse_calculator.dart';
 import '../../services/time_zone_service.dart';
 import '../theme/app_theme.dart';
 
@@ -13,10 +10,7 @@ import '../theme/app_theme.dart';
 
 final _dateFmt = DateFormat('d MMM yyyy');
 final _timeFmt = DateFormat('HH:mm');
-final _dtFmt = DateFormat('d MMM  HH:mm');
 
-String _fmtDT(DateTime dt) => _dtFmt.format(dt.toLocal());
-String _fmtDate(DateTime dt) => _dateFmt.format(dt.toLocal());
 
 /// "in 121d 3h 12m" — mirrors the original's days/hours/minutes formatter.
 String formatCountdown(DateTime from, DateTime to) {
@@ -91,33 +85,6 @@ class _Row extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// 1. Moon Status Card
-// ═══════════════════════════════════════════════════════════════════════════════
-
-class MoonStatusCard extends StatelessWidget {
-  final MoonState state;
-
-  const MoonStatusCard({super.key, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final pct = (state.illumination * 100).toStringAsFixed(1);
-    final age = state.ageInDays.toStringAsFixed(2);
-
-    return _InfoCard(
-      title: '🌙  Moon',
-      rows: [
-        _Row('Phase:', '${state.phase.emoji}  ${state.phase.label}'),
-        _Row('Illumination:', '$pct%'),
-        _Row('Age:', '$age days'),
-        _Row('Distance:', AstroMath.formatKm(state.moonDistanceKm)),
-        _Row('Sun distance:', AstroMath.formatKm(state.sunDistanceKm)),
-      ],
     );
   }
 }
@@ -361,80 +328,6 @@ class _MoonHorizonPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _MoonHorizonPainter oldDelegate) => false;
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// 2. Lunar Events Card
-// ═══════════════════════════════════════════════════════════════════════════════
-
-class LunarEventsCard extends StatelessWidget {
-  final MoonState state;
-
-  const LunarEventsCard({super.key, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    return _InfoCard(
-      title: '📅  Lunar Events',
-      rows: [
-        _Row('Last new moon:', _fmtDT(state.lastNewMoon)),
-        _Row('First quarter:', _fmtDT(state.firstQuarter)),
-        _Row('Full moon:', _fmtDT(state.fullMoon)),
-        _Row('Last quarter:', _fmtDT(state.lastQuarter)),
-        _Row('Next new moon:', _fmtDT(state.nextNewMoon)),
-      ],
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// 3. Perigee / Apogee Card
-// ═══════════════════════════════════════════════════════════════════════════════
-
-class PeriapsisCard extends StatelessWidget {
-  final MoonState state;
-
-  const PeriapsisCard({super.key, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    return _InfoCard(
-      title: '🛸  Perigee & Apogee',
-      rows: [
-        _Row('Next perigee:', _fmtDate(state.nextPerigee)),
-        _Row('Next apogee:', _fmtDate(state.nextApogee)),
-      ],
-    );
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════════════════════
-// 4. Eclipse Card
-// ═══════════════════════════════════════════════════════════════════════════════
-
-class EclipseCard extends StatelessWidget {
-  final MoonState state;
-
-  const EclipseCard({super.key, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final solar = state.nextSolarEclipse;
-    final lunar = state.nextLunarEclipse;
-
-    String describe(EclipseEvent? e) => e == null
-        ? 'Calculating…'
-        : '${_fmtDate(e.date)}  ${e.typeLabel}\n'
-            '${formatCountdown(state.displayTime, e.date)}';
-
-    return _InfoCard(
-      title: '🌑  Eclipses',
-      rows: [
-        _Row('Next solar eclipse:', describe(solar)),
-        _Row('Next lunar eclipse:', describe(lunar)),
-      ],
-    );
-  }
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

@@ -11,23 +11,6 @@ class NextEventCard extends StatelessWidget {
   final MoonState state;
   const NextEventCard({super.key, required this.state});
 
-  UpcomingLunarEvent? _nextPhase() {
-    final candidates = <LunarEventKind, DateTime>{
-      LunarEventKind.firstQuarter: state.firstQuarter,
-      LunarEventKind.fullMoon: state.fullMoon,
-      LunarEventKind.lastQuarter: state.lastQuarter,
-      LunarEventKind.newMoon: state.nextNewMoon,
-    };
-    UpcomingLunarEvent? next;
-    for (final entry in candidates.entries) {
-      if (!entry.value.isAfter(state.displayTime)) continue;
-      if (next == null || entry.value.isBefore(next.time)) {
-        next = UpcomingLunarEvent(entry.key, entry.value);
-      }
-    }
-    return next;
-  }
-
   double _elongation(LunarEventKind kind) => switch (kind) {
         LunarEventKind.newMoon => 0,
         LunarEventKind.firstQuarter => 90,
@@ -38,7 +21,7 @@ class NextEventCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final event = _nextPhase();
+    final event = nextPhase(state);
     final remaining = event?.time.difference(state.displayTime);
     final approaching = remaining != null &&
         remaining <= kApproachingWindow &&
