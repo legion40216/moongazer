@@ -46,7 +46,7 @@ void main() {
   testWidgets('asks for a location when there is none', (tester) async {
     await setUpScreen(tester);
 
-    expect(find.text('🌅  Moonrise & Moonset'), findsOneWidget);
+    expect(find.textContaining('MOONRISE & MOONSET'), findsOneWidget);
     expect(find.text('Set location'), findsOneWidget);
     expect(find.text('Moonrise:'), findsNothing);
 
