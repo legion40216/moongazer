@@ -19,6 +19,7 @@ class AppColors {
   static const accentFaint = Color(0xFF102010);
   static const textDim = Color(0xFF335533);
   static const dateSelected = accent;
+  static const apogee = Color(0xFF6FB1FF); // cool blue: distinct from Earth (sage) and perigee (green)
   static const moonSurface = Color(0xFFE8E0C8);
   static const moonShadow = Color(0xFF050A15);
   static const moonGlow = Color(0xFFFFFFAA);

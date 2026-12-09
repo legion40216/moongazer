@@ -328,7 +328,7 @@ class PeriapsisCard extends StatelessWidget {
                 detail: 'Closest to Earth',
               ),
               _OrbitLegendItem(
-                color: AppColors.textSecondary,
+                color: AppColors.apogee,
                 label: 'Apogee',
                 detail: 'Farthest from Earth',
               ),
@@ -359,7 +359,7 @@ class PeriapsisCard extends StatelessWidget {
                   label: 'APOGEE',
                   description: 'Farthest point',
                   date: state.nextApogee,
-                  dotColor: AppColors.textSecondary,
+                  dotColor: AppColors.apogee,
                 ),
               ),
             ],
@@ -464,7 +464,7 @@ class _OrbitPainter extends CustomPainter {
     final peri = Offset(orbit.left, center.dy);
     final apo = Offset(orbit.right, center.dy);
     canvas.drawCircle(peri, 5, Paint()..color = AppColors.accent);
-    canvas.drawCircle(apo, 5, Paint()..color = AppColors.textSecondary);
+    canvas.drawCircle(apo, 5, Paint()..color = AppColors.apogee);
 
     // Parametric point on the ellipse so the Moon always rides the orbit line.
     const moonAngle = -0.8; // radians, upper right
