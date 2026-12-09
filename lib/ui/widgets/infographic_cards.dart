@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/models/moon_state.dart';
+import '../../core/astronomy/moon_calculator.dart' show MoonPhaseLabel;
 import '../../core/astronomy/eclipse_calculator.dart';
 import '../theme/app_theme.dart';
 import 'info_cards.dart' show formatCountdown;
@@ -75,9 +76,7 @@ class _DataCard extends StatelessWidget {
 class _Metric extends StatelessWidget {
   final String label;
   final String value;
-  final String? detail;
-
-  const _Metric(this.label, this.value, {this.detail});
+  const _Metric(this.label, this.value);
 
   @override
   Widget build(BuildContext context) {
@@ -87,10 +86,6 @@ class _Metric extends StatelessWidget {
         Text(label.toUpperCase(), style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .7)),
         const SizedBox(height: 4),
         Text(value, style: AppTextStyles.cardValue(size: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
-        if (detail != null) ...[
-          const SizedBox(height: 2),
-          Text(detail!, style: AppTextStyles.label(size: 9)),
-        ],
       ],
     );
   }
