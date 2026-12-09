@@ -1,22 +1,18 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../core/models/moon_state.dart';
 import '../../core/astronomy/moon_calculator.dart' show MoonPhaseLabel;
 import '../../core/astronomy/eclipse_calculator.dart';
 import '../../core/astronomy/orbit_position.dart';
+import '../format.dart';
 import '../theme/app_theme.dart';
 import 'info_cards.dart' show formatCountdown;
 import 'moon_phase_icon.dart';
 import 'orbit_geometry.dart';
 
-final _infographicDate = DateFormat('d MMM');
-final _infographicTime = DateFormat('HH:mm');
 
-String _eventDate(DateTime value) =>
-    '${_infographicDate.format(value.toLocal())} · ${_infographicTime.format(value.toLocal())}';
 
 class _DataCard extends StatelessWidget {
   final String eyebrow;
@@ -165,19 +161,14 @@ class MoonStatusCard extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: _Metric('Moon distance', _compactKm(state.moonDistanceKm))),
-              Expanded(child: _Metric('Sun distance', _compactKm(state.sunDistanceKm))),
+              Expanded(child: _Metric('Moon distance', formatKm(state.moonDistanceKm))),
+              Expanded(child: _Metric('Sun distance', formatKm(state.sunDistanceKm))),
             ],
           ),
         ],
       ),
     );
   }
-}
-
-String _compactKm(double value) {
-  if (value >= 100000000) return '${(value / 1000000).toStringAsFixed(1)}m km';
-  return '${(value / 1000).toStringAsFixed(0)}k km';
 }
 
 class LunarEventsCard extends StatelessWidget {
@@ -204,17 +195,23 @@ class LunarEventsCard extends StatelessWidget {
               milestone: phases[i],
               northern: state.isNorthernHemisphere,
               isLast: i == phases.length - 1,
-              isCurrent: i == 0
-                  ? state.displayTime.isBefore(state.firstQuarter)
-                  : (i > 0 && i < phases.length - 1
-                      ? !state.displayTime.isBefore(phases[i].date) &&
-                          state.displayTime.isBefore(phases[i + 1].date)
-                      : false),
+              isCurrent: _isCurrentPhase(state.displayTime, phases, i),
             ),
         ],
       ),
     );
   }
+}
+
+/// Whether [now] falls in the stretch that starts at milestone [i]: after the
+/// last new moon and before the first quarter for the first row, and between
+/// this milestone and the next for the middle ones. The final row (the next
+/// new moon) is never current: it is still ahead.
+bool _isCurrentPhase(DateTime now, List<_PhaseMilestone> phases, int i) {
+  if (i == phases.length - 1) return false;
+  return i == 0
+      ? now.isBefore(phases[1].date)
+      : !now.isBefore(phases[i].date) && now.isBefore(phases[i + 1].date);
 }
 
 class _PhaseMilestone {
@@ -280,7 +277,7 @@ class _PhaseRow extends StatelessWidget {
                           color: isCurrent ? AppColors.accent : AppColors.textPrimary,
                         )),
                   ),
-                  Text(_eventDate(milestone.date),
+                  Text(formatEventDateTime(milestone.date),
                       style: AppTextStyles.label(size: 10).copyWith(color: AppColors.textSecondary)),
                 ],
               ),
@@ -390,7 +387,7 @@ class _OrbitEvent extends StatelessWidget {
               const SizedBox(height: 3),
               Text(description, style: AppTextStyles.label(size: 9)),
               const SizedBox(height: 4),
-              Text(_eventDate(date), style: AppTextStyles.value(size: 10)),
+              Text(formatEventDateTime(date), style: AppTextStyles.value(size: 10)),
             ],
           ),
         ),
@@ -514,7 +511,7 @@ class _EclipseTile extends StatelessWidget {
               Text(
                 event == null
                     ? 'Prediction is being calculated'
-                    : '${_eventDate(event!.date)}  ·  ${formatCountdown(from, event!.date)}',
+                    : '${formatEventDateTime(event!.date)}  ·  ${formatCountdown(from, event!.date)}',
                 style: AppTextStyles.label(size: 9),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

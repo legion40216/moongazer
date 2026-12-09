@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/moon_state.dart';
 import '../../core/models/next_lunar_event.dart';
+import '../format.dart';
 import '../theme/app_theme.dart';
 import 'moon_phase_icon.dart';
 
@@ -97,10 +98,7 @@ class NextEventCard extends StatelessWidget {
                           style: AppTextStyles.heading(size: 18)),
                       const SizedBox(height: 5),
                       Text(
-                        '${event.time.toLocal().day.toString().padLeft(2, '0')}/'
-                        '${event.time.toLocal().month.toString().padLeft(2, '0')}/'
-                        '${event.time.toLocal().year}  ·  '
-                        '${TimeOfDay.fromDateTime(event.time.toLocal()).format(context)}',
+                        formatEventDateTime(event.time),
                         style: AppTextStyles.label(size: 10),
                       ),
                       const SizedBox(height: 4),
