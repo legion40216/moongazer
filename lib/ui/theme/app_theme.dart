@@ -5,6 +5,9 @@ class AppColors {
   AppColors._();
 
   // One cool neutral family (blue-grey on bluish-black) plus the brand green.
+  // Rule: neutrals + green for active state + a few functional colors that each
+  // mean one thing (apogee, selected/accelerated time, sun, eclipse shadow).
+  // Add a color only if it carries a meaning none of these already does.
   // Every text color is at least 4.5:1 against [card] and [surface] (WCAG AA);
   // check new text colors the same way before adding them.
   static const background = Color(0xFF000000); // behind the star field
