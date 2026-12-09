@@ -311,7 +311,7 @@ class PeriapsisCard extends StatelessWidget {
             runSpacing: 9,
             children: [
               _OrbitLegendItem(
-                color: Color(0xFF4D9BD8),
+                color: AppColors.textSecondary,
                 label: 'Earth',
                 detail: 'Centre',
               ),
@@ -326,7 +326,7 @@ class PeriapsisCard extends StatelessWidget {
                 detail: 'Closest to Earth',
               ),
               _OrbitLegendItem(
-                color: Color(0xFF79BFFF),
+                color: AppColors.textSecondary,
                 label: 'Apogee',
                 detail: 'Farthest from Earth',
               ),
@@ -357,7 +357,7 @@ class PeriapsisCard extends StatelessWidget {
                   label: 'APOGEE',
                   description: 'Farthest point',
                   date: state.nextApogee,
-                  dotColor: const Color(0xFF79BFFF),
+                  dotColor: const AppColors.textSecondary,
                 ),
               ),
             ],
@@ -454,14 +454,14 @@ class _OrbitPainter extends CustomPainter {
       ..strokeWidth = 1.2;
     canvas.drawOval(orbit, orbitPaint);
 
-    final earth = Paint()..color = const Color(0xFF4D9BD8);
+    final earth = Paint()..color = const AppColors.textSecondary;
     canvas.drawCircle(center, 13, earth);
-    canvas.drawCircle(center.translate(-4, -4), 4, Paint()..color = const Color(0xFF9BD5F5).withValues(alpha: .8));
+    canvas.drawCircle(center.translate(-4, -4), 4, Paint()..color = const AppColors.textPrimary.withValues(alpha: .8));
 
     final peri = Offset(orbit.left + 3, center.dy);
     final apo = Offset(orbit.right - 3, center.dy);
     canvas.drawCircle(peri, 5, Paint()..color = AppColors.accent);
-    canvas.drawCircle(apo, 5, Paint()..color = const Color(0xFF79BFFF));
+    canvas.drawCircle(apo, 5, Paint()..color = const AppColors.textSecondary);
 
     final moon = Offset(center.dx + orbit.width * .27, center.dy - orbit.height * .27);
     canvas.drawCircle(moon, 6, Paint()..color = AppColors.moonSurface);
