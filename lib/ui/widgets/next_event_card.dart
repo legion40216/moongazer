@@ -162,6 +162,7 @@ class _CountdownDisplay extends StatelessWidget {
     ];
 
     return Row(
+      key: const Key('nextEventCountdown'),
       children: [
         for (var i = 0; i < values.length; i++) ...[
           if (i > 0)
