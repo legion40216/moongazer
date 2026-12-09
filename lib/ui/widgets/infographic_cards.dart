@@ -86,7 +86,7 @@ class _Metric extends StatelessWidget {
       children: [
         Text(label.toUpperCase(), style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .7)),
         const SizedBox(height: 4),
-        Text(value, style: AppTextStyles.value(size: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text(value, style: AppTextStyles.cardValue(size: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
         if (detail != null) ...[
           const SizedBox(height: 2),
           Text(detail!, style: AppTextStyles.label(size: 9)),
@@ -277,12 +277,12 @@ class _PhaseRow extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(milestone.label,
-                        style: AppTextStyles.value(size: 11).copyWith(
-                          color: isCurrent ? AppColors.accent : AppColors.textPrimary,
+                        style: AppTextStyles.cardValue(size: 11).copyWith(
+                          color: isCurrent ? AppColors.accentSoft : AppColors.textBright,
                         )),
                   ),
                   Text(_eventDate(milestone.date),
-                      style: AppTextStyles.label(size: 10)),
+                      style: AppTextStyles.label(size: 10).copyWith(color: AppColors.textSecondary)),
                 ],
               ),
             ),
@@ -370,7 +370,7 @@ class _OrbitEvent extends StatelessWidget {
               const SizedBox(height: 3),
               Text(description, style: AppTextStyles.label(size: 9)),
               const SizedBox(height: 4),
-              Text(_eventDate(date), style: AppTextStyles.value(size: 10)),
+              Text(_eventDate(date), style: AppTextStyles.cardValue(size: 10)),
             ],
           ),
         ),
@@ -467,11 +467,11 @@ class _EclipseTile extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .8)),
+              Text(title, style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .8, color: AppColors.textSecondary)),
               const SizedBox(height: 3),
               Text(
                 event == null ? 'Calculating…' : event!.typeLabel,
-                style: AppTextStyles.value(size: 13),
+                style: AppTextStyles.cardValue(size: 13),
               ),
               const SizedBox(height: 3),
               Text(
