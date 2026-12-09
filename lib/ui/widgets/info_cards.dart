@@ -315,7 +315,7 @@ class _MoonHorizonPainter extends CustomPainter {
       double distance = 0;
       while (distance < metric.length) {
         dashPath.addPath(
-          metric.extractPath(distance, (distance + 5).clamp(0, metric.length)),
+          metric.extractPath(distance, ((distance + 5) < metric.length ? distance + 5 : metric.length)),
           Offset.zero,
         );
         distance += 9;
