@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -458,12 +460,18 @@ class _OrbitPainter extends CustomPainter {
     canvas.drawCircle(center, 13, earth);
     canvas.drawCircle(center.translate(-4, -4), 4, Paint()..color = AppColors.textPrimary.withValues(alpha: .8));
 
-    final peri = Offset(orbit.left + 3, center.dy);
-    final apo = Offset(orbit.right - 3, center.dy);
+    // Perigee and apogee sit on the ends of the major axis, exactly on the line.
+    final peri = Offset(orbit.left, center.dy);
+    final apo = Offset(orbit.right, center.dy);
     canvas.drawCircle(peri, 5, Paint()..color = AppColors.accent);
     canvas.drawCircle(apo, 5, Paint()..color = AppColors.textSecondary);
 
-    final moon = Offset(center.dx + orbit.width * .27, center.dy - orbit.height * .27);
+    // Parametric point on the ellipse so the Moon always rides the orbit line.
+    const moonAngle = -0.8; // radians, upper right
+    final moon = Offset(
+      center.dx + (orbit.width / 2) * math.cos(moonAngle),
+      center.dy + (orbit.height / 2) * math.sin(moonAngle),
+    );
     canvas.drawCircle(moon, 6, Paint()..color = AppColors.moonSurface);
     canvas.drawCircle(moon, 9, Paint()
       ..color = AppColors.moonSurface.withValues(alpha: .15)
