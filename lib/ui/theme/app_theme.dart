@@ -20,6 +20,12 @@ class AppColors {
   static const textDim = Color(0xFF335533);
   static const dateSelected = accent;
   static const apogee = Color(0xFF6FB1FF); // cool blue: distinct from Earth (sage) and perigee (green)
+  // Functional colors: each marks one meaning, so they live here and nowhere else.
+  static const playbackSelected = Color(0xFFFFC46B); // manually chosen / frozen moment
+  static const playbackAccelerated = Color(0xFF75C9FF); // accelerated (Skip) time
+  static const inkOnAccent = Color(0xFF101010); // text on a filled accent chip
+  static const sun = Color(0xFFFFD36B);
+  static const eclipseShadow = Color(0xFF1B261B); // Earth's shadow on the Moon
   static const moonSurface = Color(0xFFE8E0C8);
   static const moonShadow = Color(0xFF050A15);
   static const moonGlow = Color(0xFFFFFFAA);

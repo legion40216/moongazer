@@ -570,15 +570,25 @@ class _EclipsePainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
     if (isSolar) {
-      canvas.drawCircle(c, 20, Paint()..color = const Color(0xFFFFD36B));
-      canvas.drawCircle(c.translate(9, -2), 17, Paint()..color = AppColors.card);
+      // Punch the Moon's disc out of the Sun so the card shows through,
+      // instead of painting a fake "shadow" in the card color.
+      canvas.saveLayer(Offset.zero & size, Paint());
+      canvas.drawCircle(c, 20, Paint()..color = AppColors.sun);
+      canvas.drawCircle(
+          c.translate(9, -2), 17, Paint()..blendMode = BlendMode.clear);
+      canvas.restore();
       canvas.drawCircle(c, 20, Paint()
-        ..color = const Color(0xFFFFD36B).withValues(alpha: .55)
+        ..color = AppColors.sun.withValues(alpha: .55)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1);
     } else {
       canvas.drawCircle(c, 20, Paint()..color = AppColors.moonSurface);
-      canvas.drawCircle(c.translate(10, -3), 18, Paint()..color = const Color(0xFF28304A));
+      // Earth's shadow, clipped to the Moon so it never spills past the limb.
+      canvas.save();
+      canvas.clipPath(Path()..addOval(Rect.fromCircle(center: c, radius: 20)));
+      canvas.drawCircle(
+          c.translate(10, -3), 18, Paint()..color = AppColors.eclipseShadow);
+      canvas.restore();
       canvas.drawCircle(c, 20, Paint()
         ..color = AppColors.moonSurface.withValues(alpha: .55)
         ..style = PaintingStyle.stroke

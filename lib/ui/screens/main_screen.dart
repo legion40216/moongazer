@@ -316,8 +316,8 @@ class _ViewingCard extends StatelessWidget {
 
   // Amber marks a manually selected/frozen moment; blue marks accelerated
   // time; green is used for live time, including when live time is paused.
-  static const _selectedColor = Color(0xFFFFC46B);
-  static const _accelColor = Color(0xFF75C9FF);
+  static const _selectedColor = AppColors.playbackSelected;
+  static const _accelColor = AppColors.playbackAccelerated;
 
   Widget _badge(String text, Color color) => Container(
         margin: const EdgeInsets.only(left: 6),
@@ -352,7 +352,7 @@ class _ViewingCard extends StatelessWidget {
           labelPadding: EdgeInsets.zero,
           padding: const EdgeInsets.symmetric(horizontal: 4),
           labelStyle: AppTextStyles.label(size: 10).copyWith(
-            color: selected ? const Color(0xFF101010) : _accelColor,
+            color: selected ? AppColors.inkOnAccent : _accelColor,
             fontWeight: FontWeight.w700,
           ),
           selectedColor: _accelColor,
