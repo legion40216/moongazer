@@ -85,7 +85,7 @@ class _Metric extends StatelessWidget {
       children: [
         Text(label.toUpperCase(), style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .7)),
         const SizedBox(height: 4),
-        Text(value, style: AppTextStyles.cardValue(size: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+        Text(value, style: AppTextStyles.value(size: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
       ],
     );
   }
@@ -272,7 +272,7 @@ class _PhaseRow extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(milestone.label,
-                        style: AppTextStyles.cardValue(size: 11).copyWith(
+                        style: AppTextStyles.value(size: 11).copyWith(
                           color: isCurrent ? AppColors.accentSoft : AppColors.textBright,
                         )),
                   ),
@@ -365,7 +365,7 @@ class _OrbitEvent extends StatelessWidget {
               const SizedBox(height: 3),
               Text(description, style: AppTextStyles.label(size: 9)),
               const SizedBox(height: 4),
-              Text(_eventDate(date), style: AppTextStyles.cardValue(size: 10)),
+              Text(_eventDate(date), style: AppTextStyles.value(size: 10)),
             ],
           ),
         ),
@@ -466,7 +466,7 @@ class _EclipseTile extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 event == null ? 'Calculating…' : event!.typeLabel,
-                style: AppTextStyles.cardValue(size: 13),
+                style: AppTextStyles.value(size: 13),
               ),
               const SizedBox(height: 3),
               Text(
