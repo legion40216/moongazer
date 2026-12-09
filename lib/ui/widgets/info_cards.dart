@@ -87,7 +87,7 @@ class _Row extends StatelessWidget {
             child: Text(label, style: AppTextStyles.label()),
           ),
           Expanded(
-            child: Text(value, style: AppTextStyles.cardValue()),
+            child: Text(value, style: AppTextStyles.value()),
           ),
         ],
       ),
