@@ -296,10 +296,13 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
     }
     final cached = _riseSet;
     final calcTime = _riseSetCalcTime;
+    // Any step back recomputes: even a few minutes (the time offset) can put
+    // a rise or set that had passed ahead again.
     final stale = cached == null ||
         calcTime == null ||
         _riseSetLocation != location ||
-        dt.difference(calcTime).abs() > const Duration(minutes: 10) ||
+        dt.isBefore(calcTime) ||
+        dt.difference(calcTime) > const Duration(minutes: 10) ||
         (cached.nextRise != null && !dt.isBefore(cached.nextRise!)) ||
         (cached.nextSet != null && !dt.isBefore(cached.nextSet!));
     if (stale) {
