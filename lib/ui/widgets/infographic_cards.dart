@@ -325,7 +325,7 @@ class PeriapsisCard extends StatelessWidget {
           Text(
             'Moon heading towards $heading · schematic, not to scale',
             textAlign: TextAlign.center,
-            style: AppTextStyles.label(size: 9).copyWith(
+            style: AppTextStyles.label(size: 10).copyWith(
               color: AppColors.textDim,
               fontStyle: FontStyle.italic,
             ),

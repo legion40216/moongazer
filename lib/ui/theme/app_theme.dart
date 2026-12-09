@@ -4,20 +4,21 @@ import 'package:google_fonts/google_fonts.dart';
 class AppColors {
   AppColors._();
 
-  // MoonGazer's original retro identity, with only three text/accent colors.
-  static const background = Color(0xFF000000);
-  static const surface = Color(0xFF0A0F0A);
-  static const card = Color(0xFF080D08);
-  static const cardBorder = Color(0xFF1A2A1A);
+  // One cool neutral family (blue-grey on bluish-black) plus the brand green.
+  // Every text color is at least 4.5:1 against [card] and [surface] (WCAG AA);
+  // check new text colors the same way before adding them.
+  static const background = Color(0xFF000000); // behind the star field
+  static const surface = Color(0xFF0F1628); // sheets and dialogs
+  static const card = Color(0xFF0B1020); // cards: bluish black
+  static const cardBorder = Color(0xFF1F2A47);
 
-  static const accent = Color(0xFF00FF00); // electric green: brand and active state
-  static const textPrimary = Color(0xFFE4EBDD); // soft off-white: primary reading
-  static const textSecondary = Color(0xFF91A58A); // muted sage: labels and support
+  static const accent = Color(0xFF00FF00); // electric green: brand and active state, 13.8:1
+  static const textPrimary = Color(0xFFE6ECF5); // headings and readouts, 15.9:1
+  static const textSecondary = Color(0xFFA9B7CE); // descriptions and support, 9.3:1
+  static const textDim = Color(0xFF8696B5); // eyebrows, captions, hints, 6.3:1
 
-  // Kept as restrained structural/functional tokens used by existing widgets.
-  static const accentDim = Color(0xFF00AA00);
-  static const accentFaint = Color(0xFF102010);
-  static const textDim = Color(0xFF335533);
+  static const accentDim = Color(0xFF00B300); // 6.7:1
+  static const accentFaint = Color(0xFF0D2620); // tinted fill behind green
   static const dateSelected = accent;
   static const apogee = Color(0xFF6FB1FF); // cool blue: distinct from Earth (sage) and perigee (green)
   // Functional colors: each marks one meaning, so they live here and nowhere else.
@@ -25,7 +26,7 @@ class AppColors {
   static const playbackAccelerated = Color(0xFF75C9FF); // accelerated (Skip) time
   static const inkOnAccent = Color(0xFF101010); // text on a filled accent chip
   static const sun = Color(0xFFFFD36B);
-  static const eclipseShadow = Color(0xFF1B261B); // Earth's shadow on the Moon
+  static const eclipseShadow = Color(0xFF1A2438); // Earth's shadow on the Moon
   static const moonSurface = Color(0xFFE8E0C8);
   static const moonShadow = Color(0xFF050A15);
   static const moonGlow = Color(0xFFFFFFAA);
