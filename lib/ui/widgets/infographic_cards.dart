@@ -273,7 +273,7 @@ class _PhaseRow extends StatelessWidget {
                   Expanded(
                     child: Text(milestone.label,
                         style: AppTextStyles.value(size: 11).copyWith(
-                          color: isCurrent ? AppColors.accentSoft : AppColors.textBright,
+                          color: isCurrent ? AppColors.accent : AppColors.textPrimary,
                         )),
                   ),
                   Text(_eventDate(milestone.date),
