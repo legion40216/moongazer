@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import '../../core/models/geo_location.dart';
 import '../../core/models/moon_state.dart';
 import '../../core/notifications/reminder_models.dart';
