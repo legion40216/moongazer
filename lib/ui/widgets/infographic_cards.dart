@@ -357,7 +357,7 @@ class PeriapsisCard extends StatelessWidget {
                   label: 'APOGEE',
                   description: 'Farthest point',
                   date: state.nextApogee,
-                  dotColor: const AppColors.textSecondary,
+                  dotColor: AppColors.textSecondary,
                 ),
               ),
             ],
@@ -454,14 +454,14 @@ class _OrbitPainter extends CustomPainter {
       ..strokeWidth = 1.2;
     canvas.drawOval(orbit, orbitPaint);
 
-    final earth = Paint()..color = const AppColors.textSecondary;
+    final earth = Paint()..color = AppColors.textSecondary;
     canvas.drawCircle(center, 13, earth);
-    canvas.drawCircle(center.translate(-4, -4), 4, Paint()..color = const AppColors.textPrimary.withValues(alpha: .8));
+    canvas.drawCircle(center.translate(-4, -4), 4, Paint()..color = AppColors.textPrimary.withValues(alpha: .8));
 
     final peri = Offset(orbit.left + 3, center.dy);
     final apo = Offset(orbit.right - 3, center.dy);
     canvas.drawCircle(peri, 5, Paint()..color = AppColors.accent);
-    canvas.drawCircle(apo, 5, Paint()..color = const AppColors.textSecondary);
+    canvas.drawCircle(apo, 5, Paint()..color = AppColors.textSecondary);
 
     final moon = Offset(center.dx + orbit.width * .27, center.dy - orbit.height * .27);
     canvas.drawCircle(moon, 6, Paint()..color = AppColors.moonSurface);
