@@ -223,7 +223,7 @@ class _HeroSection extends StatelessWidget {
               message: 'Phase calendar',
               child: InkWell(
                 key: const Key('open-calendar'),
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(7),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
                 ),
@@ -234,7 +234,7 @@ class _HeroSection extends StatelessWidget {
                     color: AppColors.accentFaint,
                     border: Border.all(
                         color: AppColors.accent.withValues(alpha: 0.5)),
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(7),
                   ),
                   child: const Icon(Icons.calendar_month_outlined,
                       size: 16, color: AppColors.accentDim),
@@ -259,7 +259,7 @@ class _HeroSection extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.surface.withValues(alpha: 0.75),
                 border: Border.all(color: AppColors.cardBorder),
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(7),
               ),
               child: Text(
                 '${state.phase.emoji}  ${state.phase.label}  '
@@ -285,7 +285,7 @@ class _HemisphereBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.accentFaint,
         border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(7),
       ),
       child: Text(
         isNorthern ? '🌐  N' : '🌐  S',
@@ -325,7 +325,7 @@ class _ViewingCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.14),
           border: Border.all(color: color.withValues(alpha: 0.55)),
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(7),
         ),
         child: Text(text,
             style: AppTextStyles.label(size: 9)
@@ -395,7 +395,7 @@ class _ViewingCard extends StatelessWidget {
               ? AppColors.cardBorder
               : clockColor.withValues(alpha: 0.55),
         ),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
