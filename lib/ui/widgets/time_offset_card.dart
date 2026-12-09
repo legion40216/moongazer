@@ -66,7 +66,7 @@ class TimeOffsetCard extends StatelessWidget {
                 ? AppColors.accent.withValues(alpha: 0.55)
                 : AppColors.cardBorder,
           ),
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(9),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -209,7 +209,7 @@ class _NudgeButton extends StatelessWidget {
         side: BorderSide(
           color: onTap == null ? AppColors.cardBorder : AppColors.accentDim,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(7)),
       ),
       child: Text(label, style: AppTextStyles.label(size: 11)),
     );
