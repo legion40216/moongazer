@@ -43,18 +43,4 @@ class AstroMath {
 
   /// Integer floor of a double (mirrors Meeus notation INT())
   static int ifloor(double x) => x.floor();
-
-  /// Format a distance in km with thousand separators
-  static String formatKm(double km) {
-    final rounded = km.round();
-    final s = rounded.toString();
-    final buffer = StringBuffer();
-    int count = 0;
-    for (int i = s.length - 1; i >= 0; i--) {
-      if (count > 0 && count % 3 == 0) buffer.write(',');
-      buffer.write(s[i]);
-      count++;
-    }
-    return '${buffer.toString().split('').reversed.join()} km';
-  }
 }
