@@ -4,6 +4,7 @@ import '../../core/models/moon_state.dart';
 import '../../core/models/next_lunar_event.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
+import 'event_icon.dart';
 
 /// Lists up to three upcoming events, soonest first: the next moonrise or
 /// moonset (with a location), the next perigee or apogee, and an eclipse
@@ -79,24 +80,6 @@ class _UpcomingEventRow extends StatelessWidget {
     }
   }
 
-  IconData _icon() {
-    switch (event.kind) {
-      case LunarEventKind.perigee:
-        return Icons.south_east;
-      case LunarEventKind.apogee:
-        return Icons.north_east;
-      case LunarEventKind.solarEclipse:
-        return Icons.wb_sunny_outlined;
-      case LunarEventKind.lunarEclipse:
-        return Icons.nights_stay_outlined;
-      case LunarEventKind.moonrise:
-      case LunarEventKind.moonset:
-        return Icons.nightlight_outlined;
-      default:
-        return Icons.event;
-    }
-  }
-
   String? _emphasisLabel(EventEmphasis emphasis) => switch (emphasis) {
         EventEmphasis.imminent => 'WITHIN 24 HOURS',
         EventEmphasis.soon => 'WITHIN A WEEK',
@@ -121,7 +104,7 @@ class _UpcomingEventRow extends StatelessWidget {
             color: AppColors.accentFaint,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Icon(_icon(), size: 18, color: AppColors.accentDim),
+          child: Center(child: EventIcon(kind: event.kind, size: 22)),
         ),
         const SizedBox(width: 11),
         Expanded(
