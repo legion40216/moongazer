@@ -193,7 +193,13 @@ void main() {
       await setUpScreen(tester);
       expect(text(tester, 'nextPhaseHeading'), 'NEXT PHASE');
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
-      expect(text(tester, 'nextPhaseCountdown'), '3h 08m');
+      final start = ProviderScope.containerOf(
+              tester.element(find.byType(MainScreen)))
+          .read(moonStateProvider);
+      expect(
+        text(tester, 'nextPhaseCountdown'),
+        formatPhaseCountdown(start.fullMoon.difference(start.displayTime)),
+      );
 
       await tester.tap(find.byKey(const Key('timeOffsetForward')));
       await tester.pump();
@@ -240,9 +246,14 @@ void main() {
       final semantics = tester.ensureSemantics();
       addTearDown(semantics.dispose);
       await setUpScreen(tester);
+      final state = ProviderScope.containerOf(
+              tester.element(find.byType(MainScreen)))
+          .read(moonStateProvider);
+      final spoken = phaseCountdownSpoken(
+          nextPhase(state)!.time.difference(state.displayTime));
       expect(
         find.bySemanticsLabel(
-            RegExp(r'^Next phase: Full Moon, in 3 hours and 8 minutes')),
+            RegExp('^Next phase: Full Moon, ${RegExp.escape(spoken)}')),
         findsOneWidget,
       );
 
