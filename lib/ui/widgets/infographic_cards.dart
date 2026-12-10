@@ -310,14 +310,16 @@ class PeriapsisCard extends StatelessWidget {
       child: Column(
         children: [
           Semantics(
-            label: 'Schematic of the Moon\'s orbit, currently heading '
-                'towards $heading',
+            label: 'Schematic of the Moon\'s orbit around Earth, currently '
+                'heading towards $heading',
             child: SizedBox(
               height: 112,
               width: double.infinity,
               child: CustomPaint(painter: OrbitPainter(fraction: fraction)),
             ),
           ),
+          const SizedBox(height: 8),
+          const _OrbitLegend(),
           const SizedBox(height: 6),
           Text(
             'Moon heading towards $heading · schematic, not to scale',
@@ -351,6 +353,48 @@ class PeriapsisCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Names the two bodies in the orbit diagram. Perigee and apogee are already
+/// named, with their own colors, in the rows below it, so they are not
+/// repeated here. A [Wrap] so it flows onto a second line at large text sizes.
+class _OrbitLegend extends StatelessWidget {
+  const _OrbitLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 18,
+      runSpacing: 4,
+      children: const [
+        _LegendItem('Earth', AppColors.textSecondary),
+        _LegendItem('Moon', AppColors.moonSurface),
+      ],
+    );
+  }
+}
+
+class _LegendItem extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _LegendItem(this.label, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 6),
+        Text(label, style: AppTextStyles.label(size: 11)),
+      ],
     );
   }
 }
