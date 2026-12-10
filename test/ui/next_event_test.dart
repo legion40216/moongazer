@@ -10,6 +10,7 @@ import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
 import 'package:moongazer/ui/widgets/next_phase_card.dart';
+import 'package:moongazer/ui/widgets/upcoming_events_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Reference moments (UTC): full moon 6 Jan 2023 23:08, then apogee
@@ -27,6 +28,19 @@ void main() {
     test('shows hours and minutes below 24 hours', () {
       expect(formatPhaseCountdown(const Duration(hours: 3, minutes: 8)),
           '3h 08m');
+    });
+
+    test('starts at one minute', () {
+      expect(formatPhaseCountdown(const Duration(minutes: 1)), '0h 01m');
+    });
+
+    test('stays in hours and minutes just under 24 hours', () {
+      expect(formatPhaseCountdown(const Duration(hours: 23, minutes: 59)),
+          '23h 59m');
+    });
+
+    test('switches to days and hours at exactly 24 hours', () {
+      expect(formatPhaseCountdown(const Duration(hours: 24)), '1d 0h');
     });
 
     test('switches to days and hours at 24 hours', () {
@@ -87,7 +101,7 @@ void main() {
 
     test('uses the same time as the Lunar Events card', () async {
       final state = makeContainer().read(moonStateProvider);
-      final event = nextMajorEvent(state)!;
+      final event = nextPhase(state)!;
       expect(event.kind, LunarEventKind.fullMoon);
       expect(event.time, state.fullMoon);
       await settle();
@@ -200,7 +214,14 @@ void main() {
       clockOf(tester).jumpTo(DateTime.utc(2023, 1, 8, 7));
       await tester.pump();
       expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
-      expect(text(tester, 'nextPhaseCountdown'), isNotEmpty);
+      final state = ProviderScope.containerOf(
+              tester.element(find.byType(MainScreen)))
+          .read(moonStateProvider);
+      expect(
+        text(tester, 'nextPhaseCountdown'),
+        formatPhaseCountdown(
+            nextPhase(state)!.time.difference(state.displayTime)),
+      );
       await unmount(tester);
     });
 
@@ -241,6 +262,69 @@ void main() {
       await tester.pump();
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
       await unmount(tester);
+    });
+  });
+
+  group('at phone width', () {
+    Future<void> pumpCards(
+      WidgetTester tester, {
+      double textScale = 1,
+    }) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      clockNow = DateTime.utc(2023, 1, 6, 20).toLocal();
+      await tester.pumpWidget(ProviderScope(
+        overrides: overrides,
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(360, 800),
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: Scaffold(
+              body: SingleChildScrollView(
+                child: Consumer(builder: (context, ref, _) {
+                  final state = ref.watch(moonStateProvider);
+                  return Column(children: [
+                    NextPhaseCard(state: state),
+                    UpcomingEventsCard(state: state),
+                  ]);
+                }),
+              ),
+            ),
+          ),
+        ),
+      ));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    Finder inCard(String cardKey, String label) => find.descendant(
+        of: find.byKey(Key(cardKey)), matching: find.text(label));
+
+    testWidgets('a phase shows only in the phase card', (tester) async {
+      await pumpCards(tester);
+      expect(inCard('nextPhaseCard', 'Full Moon'), findsOneWidget);
+      expect(inCard('upcomingEventsCard', 'Full Moon'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('a non-phase event shows only in Upcoming Events',
+        (tester) async {
+      await pumpCards(tester);
+      expect(inCard('upcomingEventsCard', 'Apogee'), findsOneWidget);
+      expect(inCard('nextPhaseCard', 'Apogee'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('neither card overflows at 2x text scale', (tester) async {
+      await pumpCards(tester, textScale: 2);
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('nextPhaseCard')), findsOneWidget);
+      expect(find.byKey(const Key('upcomingEventsCard')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
     });
   });
 }
