@@ -35,6 +35,32 @@ void main() {
     });
   });
 
+  group('spoken countdown', () {
+    test('says hours and minutes', () {
+      expect(phaseCountdownSpoken(const Duration(hours: 3, minutes: 8)),
+          'in 3 hours and 8 minutes');
+    });
+
+    test('uses singular units', () {
+      expect(phaseCountdownSpoken(const Duration(hours: 1, minutes: 1)),
+          'in 1 hour and 1 minute');
+    });
+
+    test('leaves out zero parts', () {
+      expect(phaseCountdownSpoken(const Duration(minutes: 45)),
+          'in 45 minutes');
+      expect(phaseCountdownSpoken(const Duration(hours: 2)), 'in 2 hours');
+      expect(phaseCountdownSpoken(const Duration(hours: 24)), 'in 1 day');
+      expect(phaseCountdownSpoken(const Duration(days: 2, hours: 13)),
+          'in 2 days and 13 hours');
+    });
+
+    test('says less than a minute under one minute', () {
+      expect(phaseCountdownSpoken(const Duration(seconds: 59)),
+          'in less than a minute');
+    });
+  });
+
   var clockNow = DateTime.utc(2023, 1, 6, 20);
 
   final overrides = [
@@ -188,15 +214,17 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('small icon exposes phase and countdown semantics',
+    testWidgets('announces the card once, with phase and countdown',
         (tester) async {
       final semantics = tester.ensureSemantics();
       addTearDown(semantics.dispose);
       await setUpScreen(tester);
       expect(
-        find.bySemanticsLabel(RegExp(r'Full Moon, in 3 hours and 8 minutes')),
+        find.bySemanticsLabel(
+            RegExp(r'^Next phase: Full Moon, in 3 hours and 8 minutes')),
         findsOneWidget,
       );
+
       await unmount(tester);
     });
 
