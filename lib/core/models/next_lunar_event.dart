@@ -65,25 +65,71 @@ UpcomingLunarEvent? nextRiseOrSet(MoonState state) =>
       LunarEventKind.moonset: state.nextMoonset,
     });
 
-/// The next two future non-phase events, ordered by occurrence.
-/// Lunar phases and location-dependent rise/set events deliberately stay out
-/// of this list; an eclipse may share a date with a phase and remains distinct.
-List<UpcomingLunarEvent> upcomingNonPhaseEvents(MoonState state) {
-  final candidates = <LunarEventKind, DateTime?>{
-    LunarEventKind.perigee: state.nextPerigee,
-    LunarEventKind.apogee: state.nextApogee,
+/// The next perigee or apogee, whichever comes first.
+UpcomingLunarEvent? nextApsis(MoonState state) =>
+    _soonestAfter(state.displayTime, {
+      LunarEventKind.perigee: state.nextPerigee,
+      LunarEventKind.apogee: state.nextApogee,
+    });
+
+/// How far ahead an eclipse is worth a row of its own.
+const Duration kEclipseLookahead = Duration(days: 60);
+
+/// An eclipse this close is called out as "within a week".
+const Duration kEclipseSoonWindow = Duration(days: 7);
+
+/// The next solar or lunar eclipse, only when it is within
+/// [kEclipseLookahead]; a distant one is not shown at all.
+UpcomingLunarEvent? nextEclipse(MoonState state) {
+  final soonest = _soonestAfter(state.displayTime, {
     LunarEventKind.solarEclipse: state.nextSolarEclipse?.date,
     LunarEventKind.lunarEclipse: state.nextLunarEclipse?.date,
-  };
+  });
+  if (soonest == null) return null;
+  return soonest.time.difference(state.displayTime) > kEclipseLookahead
+      ? null
+      : soonest;
+}
 
-  final events = candidates.entries
-      .where((entry) =>
-          entry.value != null && entry.value!.isAfter(state.displayTime))
-      .map((entry) => UpcomingLunarEvent(entry.key, entry.value!))
-      .toList()
-    ..sort((a, b) => a.time.compareTo(b.time));
+/// Most rows the Upcoming card shows above the phase.
+const int kMaxUpcomingRows = 3;
 
-  return events.take(2).toList(growable: false);
+/// Each source returns its own next qualifying event, or null. A new kind of
+/// event (a meteor shower, say) is one more entry here.
+typedef UpcomingEventSource = UpcomingLunarEvent? Function(MoonState state);
+
+const List<UpcomingEventSource> kUpcomingEventSources = [
+  nextRiseOrSet,
+  nextApsis,
+  nextEclipse,
+];
+
+/// What the Upcoming card lists above the phase: one event from each source
+/// that has one, soonest first. Phases are not here: the card shows the next
+/// phase in its own section.
+List<UpcomingLunarEvent> upcomingEvents(MoonState state) {
+  final events = <UpcomingLunarEvent>[];
+  for (final source in kUpcomingEventSources) {
+    final event = source(state);
+    if (event != null) events.add(event);
+  }
+  events.sort((a, b) => a.time.compareTo(b.time));
+  return events.take(kMaxUpcomingRows).toList(growable: false);
+}
+
+/// How strongly a row is called out.
+enum EventEmphasis { normal, soon, imminent }
+
+/// Only eclipses get emphasis, and only as they close in: "soon" within a
+/// week, "imminent" within [kApproachingWindow].
+EventEmphasis eventEmphasis(UpcomingLunarEvent event, DateTime from) {
+  final isEclipse = event.kind == LunarEventKind.solarEclipse ||
+      event.kind == LunarEventKind.lunarEclipse;
+  if (!isEclipse) return EventEmphasis.normal;
+  final left = event.time.difference(from);
+  if (left <= kApproachingWindow) return EventEmphasis.imminent;
+  if (left <= kEclipseSoonWindow) return EventEmphasis.soon;
+  return EventEmphasis.normal;
 }
 
 UpcomingLunarEvent? _soonestAfter(
