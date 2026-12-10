@@ -244,7 +244,6 @@ void main() {
     testWidgets('announces the card once, with phase and countdown',
         (tester) async {
       final semantics = tester.ensureSemantics();
-      addTearDown(semantics.dispose);
       await setUpScreen(tester);
       final state = ProviderScope.containerOf(
               tester.element(find.byType(MainScreen)))
@@ -257,6 +256,9 @@ void main() {
         findsOneWidget,
       );
 
+      // Disposed here, not in a tear-down: the framework checks for open
+      // handles before tear-down callbacks run.
+      semantics.dispose();
       await unmount(tester);
     });
 
