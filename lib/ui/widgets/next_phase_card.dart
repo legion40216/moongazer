@@ -8,9 +8,9 @@ import 'moon_phase_icon.dart';
 
 /// Highlights the next major lunar phase from the currently viewed time.
 /// Moonrise and moonset remain in their own dedicated card.
-class NextEventCard extends StatelessWidget {
+class NextPhaseCard extends StatelessWidget {
   final MoonState state;
-  const NextEventCard({super.key, required this.state});
+  const NextPhaseCard({super.key, required this.state});
 
   double _elongation(LunarEventKind kind) => switch (kind) {
         LunarEventKind.newMoon => 0,
@@ -29,7 +29,7 @@ class NextEventCard extends StatelessWidget {
         !remaining.isNegative;
 
     return Container(
-      key: const Key('nextEventCard'),
+      key: const Key('nextPhaseCard'),
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       padding: const EdgeInsets.all(14),
@@ -50,7 +50,7 @@ class NextEventCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   approaching ? 'APPROACHING PHASE' : 'NEXT LUNAR PHASE',
-                  key: const Key('nextEventHeading'),
+                  key: const Key('nextPhaseHeading'),
                   style: AppTextStyles.label(size: 9).copyWith(
                     letterSpacing: 1.25,
                     fontWeight: FontWeight.w700,
@@ -66,7 +66,7 @@ class NextEventCard extends StatelessWidget {
           const SizedBox(height: 13),
           if (event == null)
             Text('No upcoming phase available',
-                key: const Key('nextEventName'),
+                key: const Key('nextPhaseName'),
                 style: AppTextStyles.value(size: 13))
           else ...[
             Row(
@@ -94,7 +94,7 @@ class NextEventCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(event.kind.label,
-                          key: const Key('nextEventName'),
+                          key: const Key('nextPhaseName'),
                           style: AppTextStyles.heading(size: 18)),
                       const SizedBox(height: 5),
                       Text(
@@ -143,7 +143,7 @@ class _CountdownDisplay extends StatelessWidget {
     ];
 
     return Row(
-      key: const Key('nextEventCountdown'),
+      key: const Key('nextPhaseCountdown'),
       children: [
         for (var i = 0; i < values.length; i++) ...[
           if (i > 0)

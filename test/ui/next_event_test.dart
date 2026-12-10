@@ -11,7 +11,7 @@ import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The "next lunar event" card under the time offset slider.
+/// The "next lunar phase" card under the time offset slider.
 ///
 /// Reference moments (UTC): full moon 6 Jan 2023 23:08, then apogee
 /// 8 Jan 2023 09:19.
@@ -120,7 +120,7 @@ void main() {
     /// Returns [days, hours, minutes].
     List<int> countdown(WidgetTester tester) => find
         .descendant(
-          of: find.byKey(const Key('nextEventCountdown')),
+          of: find.byKey(const Key('nextPhaseCountdown')),
           matching: find.byType(Text),
         )
         .evaluate()
@@ -147,7 +147,7 @@ void main() {
     testWidgets('sits below the slider and the VIEWING card', (tester) async {
       await setUpScreen(tester);
 
-      final card = tester.getTopLeft(find.byKey(const Key('nextEventCard'))).dy;
+      final card = tester.getTopLeft(find.byKey(const Key('nextPhaseCard'))).dy;
       expect(
           card,
           greaterThan(
@@ -161,8 +161,8 @@ void main() {
     testWidgets('the countdown and the event follow the time offset',
         (tester) async {
       await setUpScreen(tester);
-      expect(text(tester, 'nextEventHeading'), 'APPROACHING PHASE');
-      expect(text(tester, 'nextEventName'), contains('Full Moon'));
+      expect(text(tester, 'nextPhaseHeading'), 'APPROACHING PHASE');
+      expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
       expect(countdown(tester), expectedCountdown(tester, (m) => m.fullMoon));
       expect(countdown(tester).sublist(0, 2), [0, 3]); // 20:00 -> 23:08
 
@@ -175,8 +175,8 @@ void main() {
       // away, and no longer says "approaching".
       clockOf(tester).setOffset(const Duration(hours: 4));
       await tester.pump();
-      expect(text(tester, 'nextEventHeading'), 'NEXT LUNAR PHASE');
-      expect(text(tester, 'nextEventName'), contains('Last Quarter'));
+      expect(text(tester, 'nextPhaseHeading'), 'NEXT LUNAR PHASE');
+      expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
       expect(countdown(tester), expectedCountdown(tester, (m) => m.lastQuarter));
       expect(countdown(tester)[0], inInclusiveRange(6, 8)); // about a week
 
@@ -190,7 +190,7 @@ void main() {
       await tester.pump();
 
       // Between the full moon and the last quarter (14 Jan).
-      expect(text(tester, 'nextEventName'), contains('Last Quarter'));
+      expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
       expect(countdown(tester), expectedCountdown(tester, (m) => m.lastQuarter));
       expect(countdown(tester)[0], inInclusiveRange(5, 6));
 
@@ -205,7 +205,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       // Four hours on, the full moon (23:08) has passed.
-      expect(text(tester, 'nextEventName'), contains('Last Quarter'));
+      expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
 
       await unmount(tester);
     });
@@ -215,7 +215,7 @@ void main() {
           prefs: {'location': kCities.first.toLocation().encode()});
       await tester.pump();
 
-      expect(text(tester, 'nextEventName'), contains('Full Moon'),
+      expect(text(tester, 'nextPhaseName'), contains('Full Moon'),
           reason: 'rise and set never take over the phase card');
       expect(countdown(tester), expectedCountdown(tester, (m) => m.fullMoon));
 

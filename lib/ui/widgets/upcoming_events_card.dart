@@ -7,7 +7,7 @@ import '../theme/app_theme.dart';
 import 'info_cards.dart' show formatCountdown;
 
 /// Shows the two soonest non-phase events. Lunar phases remain in
-/// [NextEventCard], while moonrise and moonset remain location-specific.
+/// [NextPhaseCard], while moonrise and moonset remain location-specific.
 class UpcomingEventsCard extends StatelessWidget {
   final MoonState state;
 
