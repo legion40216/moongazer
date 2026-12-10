@@ -207,9 +207,7 @@ class MoonTimesCard extends StatelessWidget {
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(source ?? '',
-                      style: AppTextStyles.label(size: 9),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                      style: AppTextStyles.label(size: 9)),
                 ),
                 TextButton.icon(
                   onPressed: onEditLocation,
@@ -255,10 +253,7 @@ class _MoonTimeMetric extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 5),
-        Text(value,
-            style: AppTextStyles.value(size: 12),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis),
+        Text(value, style: AppTextStyles.value(size: 12)),
       ],
     );
   }
@@ -392,9 +387,14 @@ class BottomControls extends StatelessWidget {
     required this.onToggleSound,
   });
 
-  // Keep all controls the same height and width, with a consistent gap.
+  // Keep all controls the same width, with a consistent gap. They are at least
+  // 52 tall and grow with the text; the Row below makes them all as tall as
+  // the tallest, so a larger system font never clips a label.
   static Widget _slot(Widget child) => Expanded(
-        child: SizedBox(height: 52, child: child),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 52),
+          child: child,
+        ),
       );
 
   @override
@@ -405,7 +405,9 @@ class BottomControls extends StatelessWidget {
         color: AppColors.card,
         border: Border(top: BorderSide(color: AppColors.cardBorder)),
       ),
-      child: Row(
+      child: IntrinsicHeight(
+        child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
         _slot(_CtrlButton(
@@ -441,7 +443,7 @@ class BottomControls extends StatelessWidget {
           active: soundOn,
           onTap: onToggleSound,
         )),
-      ]),
+      ])),
     );
   }
 }

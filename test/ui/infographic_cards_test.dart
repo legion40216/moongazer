@@ -6,6 +6,7 @@ import 'package:moongazer/core/clock/simulation_clock.dart';
 import 'package:moongazer/core/models/moon_state.dart';
 import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
+import 'package:moongazer/ui/widgets/info_cards.dart' show BottomControls;
 import 'package:moongazer/ui/widgets/infographic_cards.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -106,5 +107,86 @@ void main() {
       expect(find.bySemanticsLabel(RegExp(r'^Lunar eclipse')), findsOneWidget);
       handle.dispose();
     });
+  });
+
+  group('larger system text', () {
+    // 1.5 is a common "Large" setting; 2.0 is close to the maximum.
+    const scales = [1.0, 1.5, 2.0];
+
+    for (final scale in scales) {
+      testWidgets('cards lay out without overflow at ${scale}x text',
+          (tester) async {
+        final state = await loadState(tester);
+        await pumpCard(
+          tester,
+          Column(children: [
+            MoonStatusCard(state: state),
+            LunarEventsCard(state: state),
+            PeriapsisCard(state: state),
+            EclipseCard(state: state),
+          ]),
+          textScale: scale,
+        );
+
+        // A RenderFlex overflow is reported as a framework exception.
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('moon and sun distances stay whole at 2x text',
+        (tester) async {
+      final state = await loadState(tester);
+      await pumpCard(tester, MoonStatusCard(state: state), textScale: 2.0);
+
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining(' km'), findsNWidgets(2));
+      expect(find.textContaining('…'), findsNothing);
+    });
+
+    for (final scale in scales) {
+      testWidgets('bottom controls stay one height at ${scale}x text',
+          (tester) async {
+        await pumpCard(
+          tester,
+          BottomControls(
+            isFast: false,
+            isPinned: false,
+            isPlaying: true,
+            isNorthern: true,
+            soundOn: false,
+            onToggleSkip: () {},
+            onTogglePlayback: () {},
+            onSelectHemisphere: (_) {},
+            onPickDate: () {},
+            onToggleSound: () {},
+          ),
+          textScale: scale,
+        );
+
+        expect(tester.takeException(), isNull);
+        final buttons = find.descendant(
+          of: find.byType(BottomControls),
+          matching: find.byType(GestureDetector),
+        );
+        expect(buttons, findsNWidgets(5));
+        final heights = [
+          for (final b in buttons.evaluate())
+            tester.getSize(find.byWidget(b.widget)).height,
+        ];
+        expect(heights.every((h) => h >= 52), isTrue);
+        expect(heights.toSet().length, 1, reason: 'all five match: $heights');
+      });
+    }
+  });
+
+  testWidgets('no text style is smaller than the floor', (tester) async {
+    for (final size in [6.0, 8.0, 9.0, 10.0]) {
+      expect(AppTextStyles.label(size: size).fontSize, AppTextStyles.minSize);
+      expect(AppTextStyles.mono(size: size).fontSize, AppTextStyles.minSize);
+      expect(AppTextStyles.heading(size: size).fontSize, AppTextStyles.minSize);
+    }
+    // Larger sizes are left alone, so the hierarchy survives.
+    expect(AppTextStyles.label(size: 12).fontSize, 12);
+    expect(AppTextStyles.hero(size: 27).fontSize, 27);
   });
 }

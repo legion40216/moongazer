@@ -38,20 +38,28 @@ class AppColors {
 class AppTextStyles {
   AppTextStyles._();
 
+  /// The smallest text the app draws, before the system font scale is applied.
+  /// Anything asked for below this is raised to it, so a label cannot be
+  /// written at 8 or 9 and become unreadable. Sizes at or above it are
+  /// untouched, so the hierarchy between headings and readouts is unchanged.
+  static const double minSize = 11;
+
+  static double _floored(double size) => size < minSize ? minSize : size;
+
   // Instrument readouts: numbers, distances, dates and times.
   static TextStyle mono({
     double size = 13,
     Color color = AppColors.textPrimary,
     FontWeight weight = FontWeight.w400,
   }) => GoogleFonts.spaceMono(
-        fontSize: size,
+        fontSize: _floored(size),
         color: color,
         fontWeight: weight,
       );
 
   // Supporting labels and descriptions.
   static TextStyle label({double size = 11}) => GoogleFonts.inter(
-        fontSize: size,
+        fontSize: _floored(size),
         color: AppColors.textSecondary,
         fontWeight: FontWeight.w500,
       );
@@ -64,7 +72,7 @@ class AppTextStyles {
 
   // Section and phase headings.
   static TextStyle heading({double size = 15}) => GoogleFonts.manrope(
-        fontSize: size,
+        fontSize: _floored(size),
         color: AppColors.textPrimary,
         fontWeight: FontWeight.w700,
         height: 1.2,

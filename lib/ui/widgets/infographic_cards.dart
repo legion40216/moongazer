@@ -85,7 +85,13 @@ class _Metric extends StatelessWidget {
       children: [
         Text(label.toUpperCase(), style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .7)),
         const SizedBox(height: 4),
-        Text(value, style: AppTextStyles.value(size: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+        // Shrinks rather than cutting the number off: "384,400 km" must stay
+        // whole, because the digits are the point.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(value, style: AppTextStyles.value(size: 13), maxLines: 1),
+        ),
       ],
     );
   }
@@ -607,8 +613,6 @@ class _EclipseTile extends StatelessWidget {
                     ? 'Prediction is being calculated'
                     : '${formatEventDateTime(event!.date)}  ·  ${formatCountdown(from, event!.date)}',
                 style: AppTextStyles.label(size: 9),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
