@@ -14,7 +14,7 @@ import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
-import '../widgets/next_event_card.dart';
+import '../widgets/next_phase_card.dart';
 import '../widgets/upcoming_events_card.dart';
 import '../widgets/infographic_cards.dart';
 import '../widgets/real_world_time_panel.dart';
@@ -129,7 +129,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           onChangeRate: notifier.setAccelerationRate,
                           onBackToSelected: notifier.returnToSelectedDate,
                         ),
-                        NextEventCard(state: state),
+                        NextPhaseCard(state: state),
                         UpcomingEventsCard(state: state),
 
                         const SizedBox(height: 4),
