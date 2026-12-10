@@ -25,6 +25,9 @@ class UpcomingLunarEvent {
   const UpcomingLunarEvent(this.kind, this.time);
 }
 
+/// An event this close to the viewed time is "approaching".
+const Duration kApproachingWindow = Duration(hours: 24);
+
 /// The soonest phase, perigee or apogee after the viewed time.
 ///
 /// Nothing is calculated here: the times are the ones [MoonState] already

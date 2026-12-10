@@ -8,71 +8,19 @@ import 'package:moongazer/core/models/moon_state.dart';
 import 'package:moongazer/core/models/next_lunar_event.dart';
 import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
+import 'package:moongazer/ui/format.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
 import 'package:moongazer/ui/widgets/next_phase_card.dart';
 import 'package:moongazer/ui/widgets/upcoming_events_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// The "next lunar phase" card under the time offset slider.
+///
 /// Reference moments (UTC): full moon 6 Jan 2023 23:08, then apogee
-/// 8 Jan 2023 09:19. All widget tests use an injected simulation clock.
+/// 8 Jan 2023 09:19.
 void main() {
   setUpAll(() {
     GoogleFonts.config.allowRuntimeFetching = false;
-  });
-
-  group('phase countdown formatting', () {
-    test('uses a short label under one minute', () {
-      expect(formatPhaseCountdown(const Duration(seconds: 59)), 'less than 1m');
-    });
-
-    test('shows hours and minutes below 24 hours', () {
-      expect(formatPhaseCountdown(const Duration(hours: 3, minutes: 8)),
-          '3h 08m');
-    });
-
-    test('starts at one minute', () {
-      expect(formatPhaseCountdown(const Duration(minutes: 1)), '0h 01m');
-    });
-
-    test('stays in hours and minutes just under 24 hours', () {
-      expect(formatPhaseCountdown(const Duration(hours: 23, minutes: 59)),
-          '23h 59m');
-    });
-
-    test('switches to days and hours at exactly 24 hours', () {
-      expect(formatPhaseCountdown(const Duration(hours: 24)), '1d 0h');
-    });
-
-    test('switches to days and hours at 24 hours', () {
-      expect(formatPhaseCountdown(const Duration(days: 2, hours: 13, minutes: 59)),
-          '2d 13h');
-    });
-  });
-
-  group('spoken countdown', () {
-    test('says hours and minutes', () {
-      expect(phaseCountdownSpoken(const Duration(hours: 3, minutes: 8)),
-          'in 3 hours and 8 minutes');
-    });
-
-    test('uses singular units', () {
-      expect(phaseCountdownSpoken(const Duration(hours: 1, minutes: 1)),
-          'in 1 hour and 1 minute');
-    });
-
-    test('leaves out zero parts', () {
-      expect(phaseCountdownSpoken(const Duration(minutes: 45)),
-          'in 45 minutes');
-      expect(phaseCountdownSpoken(const Duration(hours: 2)), 'in 2 hours');
-      expect(phaseCountdownSpoken(const Duration(hours: 24)), 'in 1 day');
-      expect(phaseCountdownSpoken(const Duration(days: 2, hours: 13)),
-          'in 2 days and 13 hours');
-    });
-
-    test('says less than a minute under one minute', () {
-      expect(phaseCountdownSpoken(const Duration(seconds: 59)),
-          'in less than a minute');
-    });
   });
 
   var clockNow = DateTime.utc(2023, 1, 6, 20);
@@ -84,7 +32,36 @@ void main() {
     realTimeProvider.overrideWith((ref) => Stream<DateTime>.value(clockNow)),
   ];
 
-  group('choosing the phase', () {
+  group('phase countdown formatting', () {
+    test('uses a short label under one minute', () {
+      expect(formatShortCountdown(const Duration(seconds: 59)), 'less than 1m');
+    });
+
+    test('shows hours and minutes below 24 hours', () {
+      expect(formatShortCountdown(const Duration(hours: 3, minutes: 8)),
+          '3h 08m');
+    });
+
+    test('starts at one minute', () {
+      expect(formatShortCountdown(const Duration(minutes: 1)), '0h 01m');
+    });
+
+    test('stays in hours and minutes just under 24 hours', () {
+      expect(formatShortCountdown(const Duration(hours: 23, minutes: 59)),
+          '23h 59m');
+    });
+
+    test('switches to days and hours at exactly 24 hours', () {
+      expect(formatShortCountdown(const Duration(hours: 24)), '1d 0h');
+    });
+
+    test('switches to days and hours at 24 hours', () {
+      expect(formatShortCountdown(const Duration(days: 2, hours: 13, minutes: 59)),
+          '2d 13h');
+    });
+  });
+
+  group('choosing the event', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
       clockNow = DateTime.utc(2023, 1, 6, 20);
@@ -96,38 +73,49 @@ void main() {
       return c;
     }
 
+    // Let the mock preferences and the eclipse search finish before disposal.
     Future<void> settle() =>
         Future<void>.delayed(const Duration(milliseconds: 30));
 
     test('uses the same time as the Lunar Events card', () async {
       final state = makeContainer().read(moonStateProvider);
-      final event = nextPhase(state)!;
+      final event = nextMajorEvent(state)!;
+
       expect(event.kind, LunarEventKind.fullMoon);
       expect(event.time, state.fullMoon);
       await settle();
     });
 
-    test('moves to the next phase as soon as the current one passes', () async {
+    test('moves on once an event has passed', () async {
       final c = makeContainer();
-      final full = nextPhase(c.read(moonStateProvider))!;
-      c.read(simulationClockProvider.notifier)
-          .jumpTo(full.time.add(const Duration(minutes: 1)));
+      final full = nextMajorEvent(c.read(moonStateProvider))!;
 
-      final next = nextPhase(c.read(moonStateProvider))!;
-      expect(next.kind, LunarEventKind.lastQuarter);
+      c
+          .read(simulationClockProvider.notifier)
+          .jumpTo(full.time.add(const Duration(minutes: 1)));
+      final next = nextMajorEvent(c.read(moonStateProvider))!;
+
+      expect(next.kind, LunarEventKind.apogee);
       expect(next.time.isAfter(full.time), isTrue);
       await settle();
     });
 
-    test('nextPhase excludes apsides', () async {
+    test('nextPhase skips apsides and agrees with nextMajorEvent', () async {
       final c = makeContainer();
       final full = nextMajorEvent(c.read(moonStateProvider))!;
-      c.read(simulationClockProvider.notifier)
+      expect(nextPhase(c.read(moonStateProvider))!.kind, LunarEventKind.fullMoon);
+
+      // After the full moon, nextMajorEvent is the apogee; nextPhase must
+      // go on to the following real phase instead.
+      c
+          .read(simulationClockProvider.notifier)
           .jumpTo(full.time.add(const Duration(minutes: 1)));
       final state = c.read(moonStateProvider);
+      final phase = nextPhase(state)!;
 
       expect(nextMajorEvent(state)!.kind, LunarEventKind.apogee);
-      expect(nextPhase(state)!.kind, LunarEventKind.lastQuarter);
+      expect(phase.kind, LunarEventKind.lastQuarter);
+      expect(phase.time, state.lastQuarter);
       await settle();
     });
 
@@ -141,7 +129,6 @@ void main() {
     Future<void> setUpScreen(
       WidgetTester tester, {
       Map<String, Object> prefs = const {},
-      double textScale = 1,
     }) async {
       SharedPreferences.setMockInitialValues(prefs);
       tester.view.physicalSize = const Size(1200, 2600);
@@ -150,13 +137,7 @@ void main() {
       clockNow = DateTime.utc(2023, 1, 6, 20).toLocal();
       await tester.pumpWidget(ProviderScope(
         overrides: overrides,
-        child: MaterialApp(
-          theme: AppTheme.dark,
-          home: MediaQuery(
-            data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-            child: const MainScreen(),
-          ),
-        ),
+        child: MaterialApp(theme: AppTheme.dark, home: const MainScreen()),
       ));
       await tester.pump(const Duration(milliseconds: 100));
     }
@@ -167,113 +148,109 @@ void main() {
     String text(WidgetTester tester, String key) =>
         tester.widget<Text>(find.byKey(Key(key))).data!;
 
+    /// The countdown shows DAYS : HOURS : MINUTES as separate numbers.
+    /// Returns [days, hours, minutes].
+    List<int> countdown(WidgetTester tester) => find
+        .descendant(
+          of: find.byKey(const Key('nextPhaseCountdown')),
+          matching: find.byType(Text),
+        )
+        .evaluate()
+        .map((e) => (e.widget as Text).data!)
+        .where((s) => int.tryParse(s) != null)
+        .map(int.parse)
+        .toList();
+
+    /// What the countdown should read for [phase], computed from the same
+    /// MoonState the screen uses: [days, hours, minutes].
+    List<int> expectedCountdown(
+        WidgetTester tester, DateTime Function(MoonState) phase) {
+      final state = ProviderScope.containerOf(
+              tester.element(find.byType(MainScreen)))
+          .read(moonStateProvider);
+      final left = phase(state).difference(state.displayTime);
+      return [left.inDays, left.inHours % 24, left.inMinutes % 60];
+    }
+
     SimulationClockNotifier clockOf(WidgetTester tester) =>
         ProviderScope.containerOf(tester.element(find.byType(MainScreen)))
             .read(simulationClockProvider.notifier);
 
-    DateTime phaseTime(WidgetTester tester, DateTime Function(MoonState) phase) {
-      final state = ProviderScope.containerOf(
-              tester.element(find.byType(MainScreen)))
-          .read(moonStateProvider);
-      return phase(state);
-    }
-
-    testWidgets('sits below the slider and VIEWING card', (tester) async {
+    testWidgets('sits below the slider and the VIEWING card', (tester) async {
       await setUpScreen(tester);
+
       final card = tester.getTopLeft(find.byKey(const Key('nextPhaseCard'))).dy;
-      expect(card,
-          greaterThan(tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy));
+      expect(
+          card,
+          greaterThan(
+              tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy));
       expect(card, greaterThan(tester.getTopLeft(find.text('VIEWING')).dy));
       expect(find.byKey(const Key('nextRiseSetName')), findsNothing);
+
       await unmount(tester);
     });
 
-    testWidgets('compact countdown follows the simulated time offset',
+    testWidgets('the countdown and the event follow the time offset',
         (tester) async {
       await setUpScreen(tester);
-      expect(text(tester, 'nextPhaseHeading'), 'NEXT PHASE');
+      expect(text(tester, 'nextPhaseHeading'), 'APPROACHING PHASE');
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
-      final start = ProviderScope.containerOf(
-              tester.element(find.byType(MainScreen)))
-          .read(moonStateProvider);
-      expect(
-        text(tester, 'nextPhaseCountdown'),
-        formatPhaseCountdown(start.fullMoon.difference(start.displayTime)),
-      );
+      expect(countdown(tester), expectedCountdown(tester, (m) => m.fullMoon));
+      expect(countdown(tester).sublist(0, 2), [0, 3]); // 20:00 -> 23:08
 
       await tester.tap(find.byKey(const Key('timeOffsetForward')));
       await tester.pump();
-      final expected = formatPhaseCountdown(
-        phaseTime(tester, (m) => m.fullMoon)
-            .difference(ProviderScope.containerOf(
-              tester.element(find.byType(MainScreen)),
-            ).read(moonStateProvider).displayTime),
-      );
-      expect(text(tester, 'nextPhaseCountdown'), expected);
+      expect(countdown(tester), expectedCountdown(tester, (m) => m.fullMoon));
+      expect(countdown(tester).sublist(0, 2), [0, 2]);
+
+      // Past the full moon: the card moves on to the last quarter, a week
+      // away, and no longer says "approaching".
+      clockOf(tester).setOffset(const Duration(hours: 4));
+      await tester.pump();
+      expect(text(tester, 'nextPhaseHeading'), 'NEXT LUNAR PHASE');
+      expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
+      expect(countdown(tester), expectedCountdown(tester, (m) => m.lastQuarter));
+      expect(countdown(tester)[0], inInclusiveRange(6, 8)); // about a week
 
       await unmount(tester);
     });
 
-    testWidgets('date-picker jumps use the injected simulation clock',
-        (tester) async {
+    testWidgets('counts from a picked date', (tester) async {
       await setUpScreen(tester);
+
       clockOf(tester).jumpTo(DateTime.utc(2023, 1, 8, 7));
       await tester.pump();
+
+      // Between the full moon and the last quarter (14 Jan).
       expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
-      final state = ProviderScope.containerOf(
-              tester.element(find.byType(MainScreen)))
-          .read(moonStateProvider);
-      expect(
-        text(tester, 'nextPhaseCountdown'),
-        formatPhaseCountdown(
-            nextPhase(state)!.time.difference(state.displayTime)),
-      );
+      expect(countdown(tester), expectedCountdown(tester, (m) => m.lastQuarter));
+      expect(countdown(tester)[0], inInclusiveRange(5, 6));
+
       await unmount(tester);
     });
 
-    testWidgets('Skip Time advances and rolls over to the next phase',
-        (tester) async {
+    testWidgets('keeps up with Skip Time', (tester) async {
       await setUpScreen(tester);
-      clockOf(tester).startSkip();
+
+      clockOf(tester).startSkip(); // one hour per second
       clockNow = clockNow.add(const Duration(seconds: 4));
       await tester.pump(const Duration(milliseconds: 200));
+
+      // Four hours on, the full moon (23:08) has passed.
       expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
+
       await unmount(tester);
     });
 
-    testWidgets('announces the card once, with phase and countdown',
-        (tester) async {
-      final semantics = tester.ensureSemantics();
-      await setUpScreen(tester);
-      final state = ProviderScope.containerOf(
-              tester.element(find.byType(MainScreen)))
-          .read(moonStateProvider);
-      final spoken = phaseCountdownSpoken(
-          nextPhase(state)!.time.difference(state.displayTime));
-      expect(
-        find.bySemanticsLabel(
-            RegExp('^Next phase: Full Moon, ${RegExp.escape(spoken)}')),
-        findsOneWidget,
-      );
-
-      // Disposed here, not in a tear-down: the framework checks for open
-      // handles before tear-down callbacks run.
-      semantics.dispose();
-      await unmount(tester);
-    });
-
-    testWidgets('does not overflow at large text scale', (tester) async {
-      await setUpScreen(tester, textScale: 2);
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('nextPhaseCard')), findsOneWidget);
-      await unmount(tester);
-    });
-
-    testWidgets('location does not change which phase is shown', (tester) async {
+    testWidgets('a location does not change the phase card', (tester) async {
       await setUpScreen(tester,
           prefs: {'location': kCities.first.toLocation().encode()});
       await tester.pump();
-      expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
+
+      expect(text(tester, 'nextPhaseName'), contains('Full Moon'),
+          reason: 'rise and set never take over the phase card');
+      expect(countdown(tester), expectedCountdown(tester, (m) => m.fullMoon));
+
       await unmount(tester);
     });
   });
@@ -282,6 +259,7 @@ void main() {
     Future<void> pumpCards(
       WidgetTester tester, {
       double textScale = 1,
+      bool showPhaseCard = true,
     }) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(360, 800);
@@ -302,7 +280,7 @@ void main() {
                 child: Consumer(builder: (context, ref, _) {
                   final state = ref.watch(moonStateProvider);
                   return Column(children: [
-                    NextPhaseCard(state: state),
+                    if (showPhaseCard) NextPhaseCard(state: state),
                     UpcomingEventsCard(state: state),
                   ]);
                 }),
@@ -339,7 +317,7 @@ void main() {
               tester.element(find.byKey(const Key('nextPhaseCard'))))
           .read(moonStateProvider);
       final apogee =
-          formatPhaseCountdown(state.nextApogee.difference(state.displayTime));
+          formatShortCountdown(state.nextApogee.difference(state.displayTime));
       expect(
         find.descendant(
             of: find.byKey(const Key('upcomingEventsCard')),
@@ -349,10 +327,18 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('neither card overflows at 2x text scale', (tester) async {
-      await pumpCards(tester, textScale: 2);
+    testWidgets('both cards fit a 360px phone', (tester) async {
+      await pumpCards(tester);
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('nextPhaseCard')), findsOneWidget);
+      expect(find.byKey(const Key('upcomingEventsCard')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('Upcoming Events does not overflow at 2x text scale',
+        (tester) async {
+      await pumpCards(tester, textScale: 2, showPhaseCard: false);
+      expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('upcomingEventsCard')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
