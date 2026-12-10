@@ -9,7 +9,9 @@ enum LunarEventKind {
   perigee('Perigee', '🛸'),
   apogee('Apogee', '🛸'),
   moonrise('Moonrise', '🌅'),
-  moonset('Moonset', '🌅');
+  moonset('Moonset', '🌅'),
+  solarEclipse('Solar Eclipse', '☀️'),
+  lunarEclipse('Lunar Eclipse', '🌘');
 
   final String label;
   final String emoji;
@@ -62,6 +64,27 @@ UpcomingLunarEvent? nextRiseOrSet(MoonState state) =>
       LunarEventKind.moonrise: state.nextMoonrise,
       LunarEventKind.moonset: state.nextMoonset,
     });
+
+/// The next two future non-phase events, ordered by occurrence.
+/// Lunar phases and location-dependent rise/set events deliberately stay out
+/// of this list; an eclipse may share a date with a phase and remains distinct.
+List<UpcomingLunarEvent> upcomingNonPhaseEvents(MoonState state) {
+  final candidates = <LunarEventKind, DateTime?>{
+    LunarEventKind.perigee: state.nextPerigee,
+    LunarEventKind.apogee: state.nextApogee,
+    LunarEventKind.solarEclipse: state.nextSolarEclipse?.date,
+    LunarEventKind.lunarEclipse: state.nextLunarEclipse?.date,
+  };
+
+  final events = candidates.entries
+      .where((entry) =>
+          entry.value != null && entry.value!.isAfter(state.displayTime))
+      .map((entry) => UpcomingLunarEvent(entry.key, entry.value!))
+      .toList()
+    ..sort((a, b) => a.time.compareTo(b.time));
+
+  return events.take(2).toList(growable: false);
+}
 
 UpcomingLunarEvent? _soonestAfter(
   DateTime from,
