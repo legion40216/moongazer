@@ -5,8 +5,9 @@ import '../../core/models/next_lunar_event.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
 
-/// Shows the two soonest non-phase events. Lunar phases remain in
-/// [NextPhaseCard], while moonrise and moonset remain location-specific.
+/// Lists up to three upcoming events, soonest first: the next moonrise or
+/// moonset (with a location), the next perigee or apogee, and an eclipse
+/// within 60 days. Lunar phases stay in [NextPhaseCard].
 class UpcomingEventsCard extends StatelessWidget {
   final MoonState state;
 
@@ -14,7 +15,7 @@ class UpcomingEventsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final events = upcomingNonPhaseEvents(state);
+    final events = upcomingEvents(state);
 
     return Container(
       key: const Key('upcomingEventsCard'),
@@ -39,7 +40,7 @@ class UpcomingEventsCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 3),
-          Text('The next two beyond the lunar phases',
+          Text('Soonest first, beyond the lunar phases',
               style: AppTextStyles.label(size: 10)),
           const SizedBox(height: 12),
           if (events.isEmpty)
@@ -88,15 +89,29 @@ class _UpcomingEventRow extends StatelessWidget {
         return Icons.wb_sunny_outlined;
       case LunarEventKind.lunarEclipse:
         return Icons.nights_stay_outlined;
+      case LunarEventKind.moonrise:
+      case LunarEventKind.moonset:
+        return Icons.nightlight_outlined;
       default:
         return Icons.event;
     }
   }
 
+  String? _emphasisLabel(EventEmphasis emphasis) => switch (emphasis) {
+        EventEmphasis.imminent => 'WITHIN 24 HOURS',
+        EventEmphasis.soon => 'WITHIN A WEEK',
+        EventEmphasis.normal => null,
+      };
+
   @override
   Widget build(BuildContext context) {
     final detail = _detail();
+    final emphasis = eventEmphasis(event, state.displayTime);
+    final emphasisLabel = _emphasisLabel(emphasis);
+    final countdownColor =
+        emphasis == EventEmphasis.normal ? AppColors.accentDim : AppColors.accent;
     return Row(
+      key: Key('upcomingRow_${event.kind.name}'),
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
@@ -121,6 +136,13 @@ class _UpcomingEventRow extends StatelessWidget {
                     .join(' · '),
                 style: AppTextStyles.label(size: 10),
               ),
+              if (emphasisLabel != null) ...[
+                const SizedBox(height: 3),
+                Text(emphasisLabel,
+                    key: const Key('upcomingEmphasis'),
+                    style: AppTextStyles.label(size: 8).copyWith(
+                        color: AppColors.accent, letterSpacing: .7)),
+              ],
             ],
           ),
         ),
@@ -128,8 +150,7 @@ class _UpcomingEventRow extends StatelessWidget {
         Text(
           formatShortCountdown(event.time.difference(state.displayTime)),
           textAlign: TextAlign.right,
-          style: AppTextStyles.label(size: 10)
-              .copyWith(color: AppColors.accentDim),
+          style: AppTextStyles.label(size: 10).copyWith(color: countdownColor),
         ),
       ],
     );
