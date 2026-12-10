@@ -213,6 +213,9 @@ class _HeroSection extends StatelessWidget {
             elongation: state.elongation,
             isNorthernHemisphere: state.isNorthernHemisphere,
             size: 220,
+            semanticLabel: 'Moon ${state.phase.label}, '
+                '${(state.illumination * 100).toStringAsFixed(1)} percent '
+                'illuminated',
           ),
 
           // Phase calendar – top left

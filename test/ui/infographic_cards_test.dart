@@ -67,4 +67,44 @@ void main() {
       expect(find.text('APOGEE'), findsOneWidget);
     });
   });
+
+  group('screen reader labels', () {
+    testWidgets('the illumination ring says the phase and the percentage',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final state = await loadState(tester);
+      await pumpCard(tester, MoonStatusCard(state: state));
+
+      expect(
+        find.bySemanticsLabel(RegExp(r'^Moon .+, \d+\.\d percent illuminated$')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('the orbit diagram says the distance and where it is heading',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final state = await loadState(tester);
+      await pumpCard(tester, PeriapsisCard(state: state));
+
+      expect(
+        find.bySemanticsLabel(
+            RegExp(r'\d{3},\d{3} km away, heading towards (apogee|perigee)$')),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('each eclipse is one item, and the pictures are not announced',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final state = await loadState(tester);
+      await pumpCard(tester, EclipseCard(state: state));
+
+      expect(find.bySemanticsLabel(RegExp(r'^Solar eclipse')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^Lunar eclipse')), findsOneWidget);
+      handle.dispose();
+    });
+  });
 }

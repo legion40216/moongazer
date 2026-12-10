@@ -91,6 +91,49 @@ class _Metric extends StatelessWidget {
   }
 }
 
+/// The illumination ring around the Moon. One spoken value for the whole
+/// picture ("Moon waxing gibbous, 62.3 percent illuminated"); the ring and the
+/// icon inside it are not announced separately.
+class _IlluminationRing extends StatelessWidget {
+  final MoonState state;
+  final double illumination; // percent, 0-100
+
+  const _IlluminationRing({required this.state, required this.illumination});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Moon ${state.phase.label}, '
+          '${illumination.toStringAsFixed(1)} percent illuminated',
+      image: true,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: 88,
+          height: 88,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox.expand(
+                child: CircularProgressIndicator(
+                  value: illumination / 100,
+                  strokeWidth: 3,
+                  backgroundColor: AppColors.textDim.withValues(alpha: .35),
+                  valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+                ),
+              ),
+              MoonPhaseIcon(
+                elongation: state.elongation,
+                isNorthernHemisphere: state.isNorthernHemisphere,
+                size: 61,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class MoonStatusCard extends StatelessWidget {
   final MoonState state;
   const MoonStatusCard({super.key, required this.state});
@@ -107,28 +150,7 @@ class MoonStatusCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              SizedBox(
-                width: 88,
-                height: 88,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: CircularProgressIndicator(
-                        value: illumination / 100,
-                        strokeWidth: 3,
-                        backgroundColor: AppColors.textDim.withValues(alpha: .35),
-                        valueColor: const AlwaysStoppedAnimation(AppColors.accent),
-                      ),
-                    ),
-                    MoonPhaseIcon(
-                      elongation: state.elongation,
-                      isNorthernHemisphere: state.isNorthernHemisphere,
-                      size: 61,
-                    ),
-                  ],
-                ),
-              ),
+              _IlluminationRing(state: state, illumination: illumination),
               const SizedBox(width: 17),
               Expanded(
                 child: Column(
@@ -142,13 +164,18 @@ class MoonStatusCard extends StatelessWidget {
                     Text('${state.ageInDays.toStringAsFixed(2)} days into this lunation',
                         style: AppTextStyles.label(size: 10)),
                     const SizedBox(height: 7),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: illumination / 100,
-                        minHeight: 4,
-                        backgroundColor: AppColors.textDim.withValues(alpha: .25),
-                        valueColor: const AlwaysStoppedAnimation(AppColors.accentDim),
+                    // Repeats the percentage above, so screen readers skip it.
+                    ExcludeSemantics(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: illumination / 100,
+                          minHeight: 4,
+                          backgroundColor:
+                              AppColors.textDim.withValues(alpha: .25),
+                          valueColor:
+                              const AlwaysStoppedAnimation(AppColors.accentDim),
+                        ),
                       ),
                     ),
                   ],
@@ -310,8 +337,9 @@ class PeriapsisCard extends StatelessWidget {
       child: Column(
         children: [
           Semantics(
-            label: 'Schematic of the Moon\'s orbit around Earth, currently '
-                'heading towards $heading',
+            label: 'Schematic of the Moon\'s orbit around Earth. The Moon is '
+                '${formatKm(state.moonDistanceKm)} away, heading towards '
+                '$heading',
             child: SizedBox(
               height: 112,
               width: double.infinity,
@@ -533,6 +561,28 @@ class _EclipseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = isSolar ? 'SOLAR ECLIPSE' : 'LUNAR ECLIPSE';
+    return Semantics(
+      container: true,
+      label: _eclipseSemanticLabel(),
+      child: ExcludeSemantics(child: _row(title)),
+    );
+  }
+
+  /// "Solar eclipse, Total, 8 Apr · 18:17, in 90d 4h 12m", read as one item.
+  String _eclipseSemanticLabel() {
+    final kind = isSolar ? 'Solar eclipse' : 'Lunar eclipse';
+    final e = event;
+    if (e == null) return '$kind: prediction is being calculated';
+    final countdown = formatCountdown(from, e.date);
+    return [
+      kind,
+      e.typeLabel,
+      formatEventDateTime(e.date),
+      if (countdown.isNotEmpty) countdown,
+    ].join(', ');
+  }
+
+  Widget _row(String title) {
     return Row(
       children: [
         SizedBox(
