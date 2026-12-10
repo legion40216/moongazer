@@ -302,7 +302,10 @@ class _PhaseRow extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: EdgeInsets.only(top: 2, bottom: isLast ? 0 : 14),
+              // Both sides may wrap, so large system text never pushes the
+              // date out of the card.
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Text(milestone.label,
@@ -310,8 +313,12 @@ class _PhaseRow extends StatelessWidget {
                           color: isCurrent ? AppColors.accent : AppColors.textPrimary,
                         )),
                   ),
-                  Text(formatEventDateTime(milestone.date),
-                      style: AppTextStyles.label(size: 10).copyWith(color: AppColors.textSecondary)),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(formatEventDateTime(milestone.date),
+                        textAlign: TextAlign.right,
+                        style: AppTextStyles.label(size: 10).copyWith(color: AppColors.textSecondary)),
+                  ),
                 ],
               ),
             ),
