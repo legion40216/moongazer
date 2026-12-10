@@ -17,3 +17,20 @@ String formatEventDateTime(DateTime moment) {
   final local = moment.toLocal();
   return '${_eventDateFmt.format(local)} · ${_eventTimeFmt.format(local)}';
 }
+
+/// A short countdown for compact rows: "less than 1m" under a minute,
+/// "3h 08m" up to 24 hours, then "2d 13h".
+String formatShortCountdown(Duration remaining) {
+  final minutes = remaining.inMinutes;
+  if (minutes < 1) return 'less than 1m';
+
+  if (minutes >= 24 * 60) {
+    final days = minutes ~/ (24 * 60);
+    final hours = (minutes % (24 * 60)) ~/ 60;
+    return '${days}d ${hours}h';
+  }
+
+  final hours = minutes ~/ 60;
+  final rest = minutes % 60;
+  return '${hours}h ${rest.toString().padLeft(2, '0')}m';
+}
