@@ -6,6 +6,7 @@ import '../../core/models/geo_location.dart';
 import '../../core/models/hemisphere.dart';
 import '../../providers/providers.dart';
 import '../theme/app_theme.dart';
+import 'app_choice_chip.dart';
 
 /// Bottom sheet for choosing where moonrise/moonset are calculated.
 Future<void> showLocationSheet(BuildContext context) {
@@ -121,7 +122,7 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
                 spacing: 8,
                 children: [
                   for (final mode in HemisphereMode.values)
-                    _OrientationChip(
+                    AppChoiceChip(
                       label: mode == HemisphereMode.auto
                           ? 'Auto (from location)'
                           : mode == HemisphereMode.north
@@ -206,42 +207,6 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
               ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// A choice chip whose selected state is unmistakable: green outline, tinted
-/// fill, bold label and a green check. Unselected chips are quiet on purpose.
-class _OrientationChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onSelected;
-  const _OrientationChip({
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(
-        label,
-        style: AppTextStyles.label(size: 12).copyWith(
-          color: selected ? AppColors.textPrimary : AppColors.textSecondary,
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-        ),
-      ),
-      selected: selected,
-      onSelected: (_) => onSelected(),
-      showCheckmark: true,
-      checkmarkColor: AppColors.accent,
-      backgroundColor: Colors.transparent,
-      selectedColor: AppColors.accent.withValues(alpha: .18),
-      side: BorderSide(
-        color: selected ? AppColors.accent : AppColors.textDim,
-        width: selected ? 1.5 : 1,
       ),
     );
   }

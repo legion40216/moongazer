@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/notifications/reminder_models.dart';
 import '../../providers/reminder_providers.dart';
 import '../theme/app_theme.dart';
+import 'app_choice_chip.dart';
 
 /// Bottom sheet for choosing which astronomical events to be reminded about.
 Future<void> showRemindersSheet(BuildContext context) {
@@ -146,12 +147,10 @@ class _RemindersSheetState extends ConsumerState<_RemindersSheet> {
                 spacing: 8,
                 children: [
                   for (final lead in ReminderLead.values)
-                    ChoiceChip(
-                      label: Text(lead.label,
-                          style: AppTextStyles.label(size: 11)),
+                    AppChoiceChip(
+                      label: lead.label,
                       selected: prefs.lead == lead,
-                      selectedColor: AppColors.accentFaint,
-                      onSelected: (_) => notifier.setLead(lead),
+                      onSelected: () => notifier.setLead(lead),
                     ),
                 ],
               ),
