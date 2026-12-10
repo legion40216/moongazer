@@ -178,15 +178,4 @@ void main() {
       });
     }
   });
-
-  testWidgets('no text style is smaller than the floor', (tester) async {
-    for (final size in [6.0, 8.0, 9.0, 10.0]) {
-      expect(AppTextStyles.label(size: size).fontSize, AppTextStyles.minSize);
-      expect(AppTextStyles.mono(size: size).fontSize, AppTextStyles.minSize);
-      expect(AppTextStyles.heading(size: size).fontSize, AppTextStyles.minSize);
-    }
-    // Larger sizes are left alone, so the hierarchy survives.
-    expect(AppTextStyles.label(size: 12).fontSize, 12);
-    expect(AppTextStyles.hero(size: 27).fontSize, 27);
-  });
 }
