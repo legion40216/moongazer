@@ -4,7 +4,7 @@ import '../../core/models/moon_state.dart';
 import '../../core/models/next_lunar_event.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
-import 'info_cards.dart' show formatCountdown;
+import 'next_phase_card.dart' show formatPhaseCountdown;
 
 /// Shows the two soonest non-phase events. Lunar phases remain in
 /// [NextPhaseCard], while moonrise and moonset remain location-specific.
@@ -127,7 +127,7 @@ class _UpcomingEventRow extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Text(
-          formatCountdown(state.displayTime, event.time),
+          formatPhaseCountdown(event.time.difference(state.displayTime)),
           textAlign: TextAlign.right,
           style: AppTextStyles.label(size: 10)
               .copyWith(color: AppColors.accentDim),

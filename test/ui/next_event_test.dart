@@ -330,6 +330,23 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('Upcoming Events uses the short countdown format',
+        (tester) async {
+      await pumpCards(tester);
+      final state = ProviderScope.containerOf(
+              tester.element(find.byKey(const Key('nextPhaseCard'))))
+          .read(moonStateProvider);
+      final apogee =
+          formatPhaseCountdown(state.nextApogee.difference(state.displayTime));
+      expect(
+        find.descendant(
+            of: find.byKey(const Key('upcomingEventsCard')),
+            matching: find.text(apogee)),
+        findsOneWidget,
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets('neither card overflows at 2x text scale', (tester) async {
       await pumpCards(tester, textScale: 2);
       expect(tester.takeException(), isNull);
