@@ -35,6 +35,11 @@ void main() {
     realTimeProvider.overrideWith((ref) => Stream<DateTime>.value(clockNow)),
   ];
 
+  /// The row for an event kind: the featured one or a compact one.
+  Finder eventRow(String kind) => find.byWidgetPredicate((w) =>
+      w.key == Key('upcomingRow_$kind') ||
+      w.key == Key('upcomingFeatured_$kind'));
+
   group('short countdown formatting', () {
     test('uses a short label under one minute', () {
       expect(formatShortCountdown(const Duration(seconds: 59)), 'less than 1m');
@@ -195,7 +200,7 @@ void main() {
       await setUpScreen(tester);
 
       final apsis = tester
-          .getTopLeft(find.byKey(const Key('upcomingRow_apogee'))).dy;
+          .getTopLeft(eventRow('apogee')).dy;
       final phase =
           tester.getTopLeft(find.byKey(const Key('nextPhaseSection'))).dy;
       expect(phase, greaterThan(apsis));
@@ -208,9 +213,9 @@ void main() {
         (tester) async {
       await setUpScreen(tester);
 
-      expect(find.byKey(const Key('upcomingRow_moonrise')), findsNothing);
-      expect(find.byKey(const Key('upcomingRow_moonset')), findsNothing);
-      expect(find.byKey(const Key('upcomingRow_apogee')), findsOneWidget);
+      expect(eventRow('moonrise'), findsNothing);
+      expect(eventRow('moonset'), findsNothing);
+      expect(eventRow('apogee'), findsOneWidget);
 
       await unmount(tester);
     });
@@ -223,7 +228,7 @@ void main() {
 
       final riseSet = nextRiseOrSet(stateOf(tester));
       expect(riseSet, isNotNull);
-      expect(find.byKey(Key('upcomingRow_${riseSet!.kind.name}')),
+      expect(eventRow(riseSet!.kind.name),
           findsOneWidget);
       // The location never changes which phase is next.
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
@@ -281,6 +286,9 @@ void main() {
       clockOf(tester).jumpTo(stateOf(tester).fullMoon.add(const Duration(hours: 2)));
       await tester.pump();
 
+      expect(find.byKey(const Key('recentCard')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('recentToggle')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('recentRow_fullMoon')), findsOneWidget);
       expect(
           tester.getTopLeft(find.byKey(const Key('recentCard'))).dy,
@@ -357,7 +365,10 @@ void main() {
         };
 
     Finder inside(String key, String label) => find.descendant(
-        of: find.byKey(Key(key)), matching: find.text(label));
+        of: key.startsWith('upcomingRow_')
+            ? eventRow(key.substring('upcomingRow_'.length))
+            : find.byKey(Key(key)),
+        matching: find.text(label));
 
     Future<void> unmount(WidgetTester tester) =>
         tester.pumpWidget(const SizedBox());
@@ -374,7 +385,7 @@ void main() {
       await pumpCard(tester,
           textScale: 2, tweak: eclipseIn(const Duration(hours: 5)));
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsOneWidget);
+      expect(eventRow('solarEclipse'), findsOneWidget);
       await unmount(tester);
     });
 
@@ -406,7 +417,7 @@ void main() {
       expect(find.byKey(const Key('upcomingFeaturedName')), findsOneWidget);
       expect(
           find.byKey(const Key('upcomingFeaturedCountdown')), findsOneWidget);
-      expect(find.byKey(const Key('upcomingRow_apogee')), findsOneWidget);
+      expect(eventRow('apogee'), findsOneWidget);
       expect(find.byKey(const Key('upcomingProgress')), findsNothing);
       await unmount(tester);
     });
@@ -482,13 +493,13 @@ void main() {
 
     testWidgets('an eclipse over 60 days away has no row', (tester) async {
       await pumpCard(tester, tweak: eclipseIn(const Duration(days: 90)));
-      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsNothing);
+      expect(eventRow('solarEclipse'), findsNothing);
       await unmount(tester);
     });
 
     testWidgets('an eclipse within 60 days has a normal row', (tester) async {
       await pumpCard(tester, tweak: eclipseIn(const Duration(days: 30)));
-      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsOneWidget);
+      expect(eventRow('solarEclipse'), findsOneWidget);
       expect(find.byKey(const Key('upcomingEmphasis')), findsNothing);
       await unmount(tester);
     });
@@ -502,7 +513,7 @@ void main() {
     testWidgets('an eclipse within 24 hours says so', (tester) async {
       await pumpCard(tester,
           tweak: eclipseIn(const Duration(hours: 12), solar: false));
-      expect(find.byKey(const Key('upcomingRow_lunarEclipse')), findsOneWidget);
+      expect(eventRow('lunarEclipse'), findsOneWidget);
       expect(inside('upcomingRow_lunarEclipse', 'WITHIN 24 HOURS'),
           findsOneWidget);
       await unmount(tester);
@@ -519,7 +530,7 @@ void main() {
           ),
         );
       });
-      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsOneWidget);
+      expect(eventRow('solarEclipse'), findsOneWidget);
       expect(inside('nextPhaseSection', 'Full Moon'), findsOneWidget);
       expect(inside('upcomingRow_solarEclipse', 'Full Moon'), findsNothing);
       await unmount(tester);
