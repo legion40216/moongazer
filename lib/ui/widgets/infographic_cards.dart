@@ -224,7 +224,7 @@ class LunarEventsCard extends StatelessWidget {
       ..sort((a, b) => a.date.compareTo(b.date));
     final nextPhase = upcomingPhases.first;
     return _DataCard(
-      eyebrow: 'Upcoming lunar phase',
+      eyebrow: 'The lunar cycle',
       title: 'Phase timeline',
       trailing: Text('29.53-DAY CYCLE', style: AppTextStyles.label(size: 9)),
       child: Column(
