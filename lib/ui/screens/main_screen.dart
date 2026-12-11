@@ -116,18 +116,21 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         ],
                         hero,
                         const SizedBox(height: 8),
-                        TimeOffsetCard(
-                          offset: clock.offset,
-                          enabled: clock.canChangeOffset,
-                          onChanged: notifier.setOffset,
-                          onNudge: notifier.nudgeOffset,
-                        ),
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
                           onChangeRate: notifier.setAccelerationRate,
                           onBackToSelected: notifier.returnToSelectedDate,
                         ),
+                        // A manually selected date is its own time source;
+                        // don't leave the live-offset controls visible but disabled.
+                        if (!clock.isPinned)
+                          TimeOffsetCard(
+                            offset: clock.offset,
+                            enabled: clock.canChangeOffset,
+                            onChanged: notifier.setOffset,
+                            onNudge: notifier.nudgeOffset,
+                          ),
                         UpcomingCard(state: state),
 
                         const SizedBox(height: 4),
