@@ -100,7 +100,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the strip sits above the VIEWING card, at zero, with the '
+  testWidgets('the strip sits below the VIEWING card, at zero, with the '
       'slider centred', (tester) async {
     await setUpScreen(tester);
 
@@ -121,9 +121,9 @@ void main() {
     expect(find.byKey(const Key('timeOffsetReturn')), findsNothing);
     expect(find.text('RETURN TO LIVE'), findsNothing);
 
-    // Above VIEWING, below the Moon; no Skip control of its own.
+    // Below VIEWING, after its time and playback controls; no Skip control of its own.
     expect(tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy,
-        lessThan(tester.getTopLeft(find.text('VIEWING')).dy));
+        greaterThan(tester.getTopLeft(find.text('VIEWING')).dy));
     expect(find.text('Skip Time'), findsOneWidget);
 
     // Untouched live time looks exactly as before.
