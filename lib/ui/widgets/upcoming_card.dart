@@ -194,7 +194,7 @@ class _FeaturedEventRow extends StatelessWidget {
     };
 
     return Container(
-      key: Key('upcomingFeatured_\${event.kind.name}'),
+      key: Key('upcomingFeatured_${event.kind.name}'),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       decoration: BoxDecoration(
