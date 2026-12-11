@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/models/next_lunar_event.dart';
 import '../theme/app_theme.dart';
+import 'moon_phase_icon.dart';
 
 /// A small flat picture of an upcoming event, drawn in the same style as
 /// [MoonPhaseIcon] so the two sit together in one list.
@@ -11,6 +12,7 @@ import '../theme/app_theme.dart';
 ///   or the near end of it
 /// * solar eclipse: a dark disc inside a bright ring
 /// * lunar eclipse: the Moon with Earth's shadow across it
+/// * a phase: the [MoonPhaseIcon] for it
 ///
 /// The row beside it always says the event in words, so the icon is hidden
 /// from screen readers.
@@ -18,10 +20,26 @@ class EventIcon extends StatelessWidget {
   final LunarEventKind kind;
   final double size;
 
-  const EventIcon({super.key, required this.kind, this.size = 24});
+  /// Which way a phase is lit; only used for the phase kinds.
+  final bool isNorthernHemisphere;
+
+  const EventIcon({
+    super.key,
+    required this.kind,
+    this.size = 24,
+    this.isNorthernHemisphere = true,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final elongation = phaseElongation(kind);
+    if (elongation != null) {
+      return MoonPhaseIcon(
+        elongation: elongation,
+        isNorthernHemisphere: isNorthernHemisphere,
+        size: size,
+      );
+    }
     return ExcludeSemantics(
       child: CustomPaint(
         size: Size.square(size),
