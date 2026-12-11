@@ -406,7 +406,9 @@ class _CycleProgress extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('0 days', style: AppTextStyles.label(size: 10)),
+                  Flexible(
+                    child: Text('0 days', style: AppTextStyles.label(size: 10)),
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -417,7 +419,11 @@ class _CycleProgress extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text('$total days', style: AppTextStyles.label(size: 10)),
+                  Flexible(
+                    child: Text('$total days',
+                        textAlign: TextAlign.right,
+                        style: AppTextStyles.label(size: 10)),
+                  ),
                 ],
               ),
             ],
