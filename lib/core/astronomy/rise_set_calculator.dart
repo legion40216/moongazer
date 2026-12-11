@@ -68,16 +68,25 @@ class RiseSetCalculator {
     );
   }
 
-  /// Altitude of the Moon's upper limb above the refracted horizon, in
-  /// degrees: [topocentricAltitude] plus the Moon's semi-diameter plus
+  /// The Moon's [topocentricAltitude] and its rise/set margin from a single
+  /// ephemeris evaluation. [marginDeg] is the altitude of the upper limb above
+  /// the refracted horizon: [altitudeDeg] plus the Moon's semi-diameter plus
   /// standard refraction (34′). Positive = visible, negative = below the
-  /// horizon. The crossing of zero is the moonrise/moonset. This is a
-  /// detection function, not a "current altitude" reading.
-  static double horizonMargin(double jd, double latDeg, double lonDeg) {
+  /// horizon; the crossing of zero is the moonrise/moonset.
+  static ({double altitudeDeg, double marginDeg}) horizonPosition(
+      double jd, double latDeg, double lonDeg) {
     final r = _altitudeAndDistance(jd, latDeg, lonDeg);
     final semiDiameter = AstroMath.asinD(_moonRadiusKm / r.distanceKm);
-    return r.altitudeDeg + semiDiameter + _refractionDeg;
+    return (
+      altitudeDeg: r.altitudeDeg,
+      marginDeg: r.altitudeDeg + semiDiameter + _refractionDeg,
+    );
   }
+
+  /// The rise/set margin alone (see [horizonPosition]). A detection function,
+  /// not a "current altitude" reading.
+  static double horizonMargin(double jd, double latDeg, double lonDeg) =>
+      horizonPosition(jd, latDeg, lonDeg).marginDeg;
 
   /// First moonrise and first moonset after [from] (UTC instant) for an
   /// observer at [latDeg] / [lonDeg] (east positive).
@@ -112,6 +121,39 @@ class RiseSetCalculator {
       nextRise: riseJd == null ? null : JulianDate.toDateTime(riseJd),
       nextSet: setJd == null ? null : JulianDate.toDateTime(setJd),
     );
+  }
+
+  /// Every moonrise and moonset in [fromUtc, toUtc), in order, in UTC.
+  ///
+  /// Uses the same stepping and refinement as [next], so for the same start
+  /// instant the first entries are identical to `next`'s results. Either list
+  /// may be empty: the Moon rises about 50 minutes later each day, so roughly
+  /// once a month a calendar day has no moonrise and another has no moonset,
+  /// and near the poles the Moon can stay up or down for days.
+  static ({List<DateTime> rises, List<DateTime> sets}) crossingsBetween(
+      DateTime fromUtc, DateTime toUtc, double latDeg, double lonDeg) {
+    final jdEnd = JulianDate.fromDateTime(toUtc);
+    final step = _stepMinutes / 1440.0;
+    final rises = <DateTime>[];
+    final sets = <DateTime>[];
+
+    double t = JulianDate.fromDateTime(fromUtc);
+    double fPrev = horizonMargin(t, latDeg, lonDeg);
+    while (t < jdEnd) {
+      final t2 = t + step;
+      final f2 = horizonMargin(t2, latDeg, lonDeg);
+      final crossingUp = fPrev < 0 && f2 >= 0;
+      final crossingDown = fPrev >= 0 && f2 < 0;
+      if (crossingUp || crossingDown) {
+        final jd = _refine(t, t2, fPrev, latDeg, lonDeg);
+        if (jd < jdEnd) {
+          (crossingUp ? rises : sets).add(JulianDate.toDateTime(jd));
+        }
+      }
+      t = t2;
+      fPrev = f2;
+    }
+    return (rises: rises, sets: sets);
   }
 
   /// Bisection on a bracket known to contain a sign change.
