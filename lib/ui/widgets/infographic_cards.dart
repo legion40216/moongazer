@@ -406,23 +406,38 @@ class _CycleProgress extends StatelessWidget {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Flexible(
-                    child: Text('0 days', style: AppTextStyles.label(size: 10)),
-                  ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      '$elapsed days elapsed',
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.label(size: 10)
-                          .copyWith(color: AppColors.accent),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '0 days',
+                        key: const Key('cycleStartLabel'),
+                        style: AppTextStyles.label(size: 10),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text('$total days',
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.center,
+                      child: Text(
+                        '$elapsed days elapsed',
+                        key: const Key('cycleElapsedLabel'),
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.label(size: 10)
+                            .copyWith(color: AppColors.accent),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '$total days',
+                        key: const Key('cycleEndLabel'),
                         textAlign: TextAlign.right,
-                        style: AppTextStyles.label(size: 10)),
+                        style: AppTextStyles.label(size: 10),
+                      ),
+                    ),
                   ),
                 ],
               ),
