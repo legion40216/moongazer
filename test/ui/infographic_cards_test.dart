@@ -89,6 +89,13 @@ void main() {
       expect(find.text('29.5 days'), findsOneWidget);
       expect(find.text('${state.ageInDays.toStringAsFixed(1)} days elapsed'),
           findsOneWidget);
+
+      final stripRect = tester.getRect(find.byKey(const Key('cycleProgress')));
+      final startRect = tester.getRect(find.byKey(const Key('cycleStartLabel')));
+      final endRect = tester.getRect(find.byKey(const Key('cycleEndLabel')));
+      expect(startRect.left, closeTo(stripRect.left, 0.1));
+      expect(endRect.right, closeTo(stripRect.right, 0.1));
+
       // Five icons on the strip (new, first quarter, full, last quarter, new)
       // plus one for each of the five milestone rows.
       expect(find.byType(MoonPhaseIcon), findsNWidgets(10));
