@@ -288,7 +288,9 @@ void main() {
 
       expect(find.byKey(const Key('recentCard')), findsOneWidget);
       await tester.tap(find.byKey(const Key('recentToggle')));
-      await tester.pumpAndSettle();
+      // Not pumpAndSettle: the main screen never stops animating. Run out
+      // the card's 220 ms expand instead.
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('recentRow_fullMoon')), findsOneWidget);
       expect(
           tester.getTopLeft(find.byKey(const Key('recentCard'))).dy,
