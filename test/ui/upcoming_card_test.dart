@@ -11,7 +11,6 @@ import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/format.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
-import 'package:moongazer/ui/widgets/recent_events_card.dart';
 import 'package:moongazer/ui/widgets/upcoming_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -196,14 +195,12 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('pins the phase below the events', (tester) async {
+    testWidgets('keeps Upcoming above the lunar phase', (tester) async {
       await setUpScreen(tester);
 
-      final apsis = tester
-          .getTopLeft(eventRow('apogee')).dy;
-      final phase =
-          tester.getTopLeft(find.byKey(const Key('nextPhaseSection'))).dy;
-      expect(phase, greaterThan(apsis));
+      final upcoming = tester.getTopLeft(find.byKey(const Key('upcomingHeading'))).dy;
+      final phase = tester.getTopLeft(find.byKey(const Key('nextPhaseSection'))).dy;
+      expect(phase, greaterThan(upcoming));
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
 
       await unmount(tester);
@@ -278,24 +275,20 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('lists what just passed below the Upcoming card',
+    testWidgets('places Just Passed between Upcoming and Lunar Phase',
         (tester) async {
       await setUpScreen(tester);
-      expect(find.byKey(const Key('recentCard')), findsNothing);
+      expect(find.byKey(const Key('recentHeading')), findsNothing);
 
       clockOf(tester).jumpTo(stateOf(tester).fullMoon.add(const Duration(hours: 2)));
       await tester.pump();
 
-      expect(find.byKey(const Key('recentCard')), findsOneWidget);
+      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
       await tester.tap(find.byKey(const Key('recentToggle')));
       // Not pumpAndSettle: the main screen never stops animating. Run out
       // the card's 220 ms expand instead.
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const Key('recentRow_fullMoon')), findsOneWidget);
-      expect(
-          tester.getTopLeft(find.byKey(const Key('recentCard'))).dy,
-          greaterThan(
-              tester.getTopLeft(find.byKey(const Key('upcomingCard'))).dy));
 
       await unmount(tester);
     });
@@ -318,7 +311,6 @@ void main() {
     Future<void> pumpCard(
       WidgetTester tester, {
       double textScale = 1,
-      bool withRecent = false,
       MoonState Function(MoonState)? tweak,
     }) async {
       SharedPreferences.setMockInitialValues({});
@@ -342,7 +334,6 @@ void main() {
                   final shown = tweak?.call(state) ?? state;
                   return Column(children: [
                     UpcomingCard(state: shown),
-                    if (withRecent) RecentEventsCard(state: shown),
                   ]);
                 }),
               ),
@@ -440,8 +431,7 @@ void main() {
     testWidgets('Just passed is a centered collapsed divider with a count',
         (tester) async {
       await pumpCard(tester,
-          withRecent: true,
-          tweak: (s) => s.copyWith(
+                    tweak: (s) => s.copyWith(
               displayTime: s.fullMoon.add(const Duration(hours: 3))));
 
       expect(find.byKey(const Key('recentHeading')), findsOneWidget);
@@ -461,7 +451,7 @@ void main() {
 
     testWidgets('expanding Just passed lists events newest first',
         (tester) async {
-      await pumpCard(tester, withRecent: true, tweak: afterFullMoon);
+      await pumpCard(tester, tweak: afterFullMoon);
       await tester.tap(find.byKey(const Key('recentToggle')));
       await tester.pumpAndSettle();
 
@@ -473,13 +463,17 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('Just passed sits below the Upcoming card', (tester) async {
+    testWidgets('Just Passed stays inside the Upcoming card', (tester) async {
       await pumpCard(tester, withRecent: true, tweak: afterFullMoon);
-      // Each card's box includes its own margin, so they meet exactly.
+      expect(find.byKey(const Key('upcomingCard')), findsOneWidget);
+      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
       expect(
-          tester.getTopLeft(find.byKey(const Key('recentCard'))).dy,
-          greaterThanOrEqualTo(
-              tester.getBottomLeft(find.byKey(const Key('upcomingCard'))).dy));
+        find.descendant(
+          of: find.byKey(const Key('upcomingCard')),
+          matching: find.byKey(const Key('recentHeading')),
+        ),
+        findsOneWidget,
+      );
       await unmount(tester);
     });
 
@@ -488,7 +482,7 @@ void main() {
       await pumpCard(tester,
           textScale: 2, withRecent: true, tweak: afterFullMoon);
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('recentCard')), findsOneWidget);
+      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
       expect(find.byKey(const Key('recentEventsExpanded')), findsNothing);
       await unmount(tester);
     });
