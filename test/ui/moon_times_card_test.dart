@@ -50,6 +50,7 @@ void main() {
     expect(find.text('Set location'), findsOneWidget);
     expect(find.text('NEXT MOONRISE'), findsNothing);
     expect(find.text('NEXT MOONSET'), findsNothing);
+    expect(find.byKey(const Key('moonAltitudeChart')), findsNothing);
 
     await unmount(tester);
   });
@@ -68,5 +69,22 @@ void main() {
     expect(find.text('Set location'), findsNothing);
 
     await unmount(tester);
+  });
+
+  testWidgets('draws the day\'s altitude chart with a Moon marker and a date',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    await setUpScreen(tester,
+        prefs: {'location': kCities.first.toLocation().encode()});
+    await tester.pump();
+
+    expect(find.byKey(const Key('moonAltitudeChart')), findsOneWidget);
+    expect(find.byKey(const Key('moonAltitudeMarker')), findsOneWidget);
+    expect(find.byKey(const Key('moonTimesDate')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^Moon altitude through the day')),
+        findsOneWidget);
+
+    await unmount(tester);
+    handle.dispose();
   });
 }
