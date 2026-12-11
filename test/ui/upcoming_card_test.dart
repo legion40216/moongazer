@@ -397,12 +397,16 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('all upcoming events use the same compact row style',
+    testWidgets('soonest event stays lightly featured without a progress bar',
         (tester) async {
       await pumpCard(tester, tweak: eclipseIn(const Duration(hours: 5)));
-      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsOneWidget);
+      expect(
+          find.byKey(const Key('upcomingFeatured_solarEclipse')),
+          findsOneWidget);
+      expect(find.byKey(const Key('upcomingFeaturedName')), findsOneWidget);
+      expect(
+          find.byKey(const Key('upcomingFeaturedCountdown')), findsOneWidget);
       expect(find.byKey(const Key('upcomingRow_apogee')), findsOneWidget);
-      expect(find.byKey(const Key('upcomingFeaturedName')), findsNothing);
       expect(find.byKey(const Key('upcomingProgress')), findsNothing);
       await unmount(tester);
     });
