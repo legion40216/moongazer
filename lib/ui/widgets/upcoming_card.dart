@@ -54,13 +54,17 @@ class UpcomingCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          for (var i = 0; i < events.length; i++) ...[
-            _UpcomingEventRow(state: state, event: events[i]),
-            if (i < events.length - 1) ...[
+          if (events.isNotEmpty) ...[
+            _FeaturedEventRow(state: state, event: events.first),
+            for (var i = 1; i < events.length; i++) ...[
               const SizedBox(height: 10),
               Container(height: 1, color: AppColors.cardBorder),
               const SizedBox(height: 10),
+              _UpcomingEventRow(state: state, event: events[i]),
             ],
+            const SizedBox(height: 10),
+            Container(height: 1, color: AppColors.cardBorder),
+            const SizedBox(height: 10),
           ],
           _PhaseSection(
             state: state,
@@ -163,6 +167,106 @@ class _PhaseSection extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// The next event stays featured, but with a restrained treatment:
+/// a soft surface, compact icon and countdown, and no decorative progress bar.
+class _FeaturedEventRow extends StatelessWidget {
+  final MoonState state;
+  final UpcomingLunarEvent event;
+
+  const _FeaturedEventRow({required this.state, required this.event});
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = switch (event.kind) {
+      LunarEventKind.solarEclipse => state.nextSolarEclipse?.typeLabel,
+      LunarEventKind.lunarEclipse => state.nextLunarEclipse?.typeLabel,
+      _ => null,
+    };
+    final emphasis = eventEmphasis(event, state.displayTime);
+    final emphasisLabel = switch (emphasis) {
+      EventEmphasis.imminent => 'WITHIN 24 HOURS',
+      EventEmphasis.soon => 'WITHIN A WEEK',
+      EventEmphasis.normal => null,
+    };
+
+    return Container(
+      key: Key('upcomingFeatured_\${event.kind.name}'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: .55),
+        border: Border.all(
+          color: AppColors.accent.withValues(
+            alpha: emphasis == EventEmphasis.normal ? .18 : .38,
+          ),
+        ),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.accentFaint.withValues(alpha: .75),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Center(child: EventIcon(kind: event.kind, size: 24)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  event.kind.label,
+                  key: const Key('upcomingFeaturedName'),
+                  style: AppTextStyles.heading(size: 14),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  [
+                    formatEventDateTime(event.time),
+                    if (detail != null) detail,
+                  ].join(' · '),
+                  style: AppTextStyles.label(size: 10),
+                ),
+                if (emphasisLabel != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    emphasisLabel,
+                    key: const Key('upcomingEmphasis'),
+                    style: AppTextStyles.label(size: 8).copyWith(
+                      color: AppColors.accent,
+                      letterSpacing: .7,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * .29,
+            ),
+            child: Text(
+              formatShortCountdown(event.time.difference(state.displayTime)),
+              key: const Key('upcomingFeaturedCountdown'),
+              textAlign: TextAlign.right,
+              style: AppTextStyles.hero(size: 16).copyWith(
+                color: emphasis == EventEmphasis.normal
+                    ? AppColors.accentDim
+                    : AppColors.accent,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
