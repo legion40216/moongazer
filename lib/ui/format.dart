@@ -50,3 +50,10 @@ String formatCountdownPhrase(Duration remaining) {
       : 'In ${unit(days, 'day')} · ${unit(hours, 'hour')}';
 }
 
+/// How long ago something happened: "Just now" under a minute, then
+/// "3h 08m ago" or "1d 3h ago".
+String formatAgo(Duration elapsed) {
+  if (elapsed.inMinutes < 1) return 'Just now';
+  return '${formatShortCountdown(elapsed)} ago';
+}
+

@@ -12,6 +12,7 @@ import '../core/data/cities.dart';
 import '../core/models/geo_location.dart';
 import '../core/models/hemisphere.dart';
 import '../core/models/moon_state.dart';
+import '../core/models/next_lunar_event.dart';
 import '../services/location_service.dart';
 
 // ---------------------------------------------------------------------------
@@ -306,8 +307,12 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
         (cached.nextRise != null && !dt.isBefore(cached.nextRise!)) ||
         (cached.nextSet != null && !dt.isBefore(cached.nextSet!));
     if (stale) {
-      _riseSet = RiseSetCalculator.next(
-          dt.toUtc(), location.latitude, location.longitude);
+      _riseSet = RiseSetCalculator.withRecent(
+        dt.toUtc(),
+        location.latitude,
+        location.longitude,
+        lookBack: kRecentRiseSetWindow,
+      );
       _riseSetLocation = location;
       _riseSetCalcTime = dt;
     }
@@ -373,6 +378,8 @@ class MoonStateNotifier extends StateNotifier<MoonState> {
       location: location,
       nextMoonrise: riseSet?.nextRise,
       nextMoonset: riseSet?.nextSet,
+      lastMoonrise: riseSet?.lastRise,
+      lastMoonset: riseSet?.lastSet,
       isNorthernHemisphere: isNorthern,
       clockMode: clockMode,
     );
