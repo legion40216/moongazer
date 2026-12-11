@@ -284,6 +284,11 @@ void main() {
       await tester.pump();
 
       expect(find.byKey(const Key('recentHeading')), findsOneWidget);
+      final upcomingY = tester.getTopLeft(find.byKey(const Key('upcomingHeading'))).dy;
+      final recentY = tester.getTopLeft(find.byKey(const Key('recentHeading'))).dy;
+      final phaseY = tester.getTopLeft(find.byKey(const Key('nextPhaseSection'))).dy;
+      expect(recentY, greaterThan(upcomingY));
+      expect(phaseY, greaterThan(recentY));
       await tester.tap(find.byKey(const Key('recentToggle')));
       // Not pumpAndSettle: the main screen never stops animating. Run out
       // the card's 220 ms expand instead.
@@ -423,8 +428,8 @@ void main() {
 
     testWidgets('Just passed is absent when nothing happened lately',
         (tester) async {
-      await pumpCard(tester, withRecent: true);
-      expect(find.byKey(const Key('recentCard')), findsNothing);
+      await pumpCard(tester);
+      expect(find.byKey(const Key('recentHeading')), findsNothing);
       await unmount(tester);
     });
 
@@ -464,7 +469,7 @@ void main() {
     });
 
     testWidgets('Just Passed stays inside the Upcoming card', (tester) async {
-      await pumpCard(tester, withRecent: true, tweak: afterFullMoon);
+      await pumpCard(tester, tweak: afterFullMoon);
       expect(find.byKey(const Key('upcomingCard')), findsOneWidget);
       expect(find.byKey(const Key('recentHeading')), findsOneWidget);
       expect(
@@ -480,7 +485,7 @@ void main() {
     testWidgets('collapsed history divider fits at 2x text scale',
         (tester) async {
       await pumpCard(tester,
-          textScale: 2, withRecent: true, tweak: afterFullMoon);
+          textScale: 2, tweak: afterFullMoon);
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('recentHeading')), findsOneWidget);
       expect(find.byKey(const Key('recentEventsExpanded')), findsNothing);
