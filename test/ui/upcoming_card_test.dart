@@ -492,9 +492,11 @@ void main() {
 
     testWidgets('Just passed sits below the Upcoming card', (tester) async {
       await pumpCard(tester, withRecent: true, tweak: afterFullMoon);
+      // Each card's box includes its own margin, so they meet exactly.
       expect(
           tester.getTopLeft(find.byKey(const Key('recentCard'))).dy,
-          greaterThan(tester.getBottomLeft(find.byKey(const Key('upcomingCard'))).dy));
+          greaterThanOrEqualTo(
+              tester.getBottomLeft(find.byKey(const Key('upcomingCard'))).dy));
       await unmount(tester);
     });
 
