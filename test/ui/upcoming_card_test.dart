@@ -34,6 +34,11 @@ void main() {
     realTimeProvider.overrideWith((ref) => Stream<DateTime>.value(clockNow)),
   ];
 
+  /// The row for an event kind: the featured one or a compact one.
+  Finder eventRow(String kind) => find.byWidgetPredicate((w) =>
+      w.key == Key('upcomingRow_$kind') ||
+      w.key == Key('upcomingFeatured_$kind'));
+
   group('short countdown formatting', () {
     test('uses a short label under one minute', () {
       expect(formatShortCountdown(const Duration(seconds: 59)), 'less than 1m');
@@ -190,14 +195,12 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('pins the phase below the events', (tester) async {
+    testWidgets('keeps Upcoming above the lunar phase', (tester) async {
       await setUpScreen(tester);
 
-      final apsis = tester
-          .getTopLeft(find.byKey(const Key('upcomingRow_apogee'))).dy;
-      final phase =
-          tester.getTopLeft(find.byKey(const Key('nextPhaseSection'))).dy;
-      expect(phase, greaterThan(apsis));
+      final upcoming = tester.getTopLeft(find.byKey(const Key('upcomingHeading'))).dy;
+      final phase = tester.getTopLeft(find.byKey(const Key('nextPhaseSection'))).dy;
+      expect(phase, greaterThan(upcoming));
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
 
       await unmount(tester);
@@ -207,9 +210,9 @@ void main() {
         (tester) async {
       await setUpScreen(tester);
 
-      expect(find.byKey(const Key('upcomingRow_moonrise')), findsNothing);
-      expect(find.byKey(const Key('upcomingRow_moonset')), findsNothing);
-      expect(find.byKey(const Key('upcomingRow_apogee')), findsOneWidget);
+      expect(eventRow('moonrise'), findsNothing);
+      expect(eventRow('moonset'), findsNothing);
+      expect(eventRow('apogee'), findsOneWidget);
 
       await unmount(tester);
     });
@@ -222,7 +225,7 @@ void main() {
 
       final riseSet = nextRiseOrSet(stateOf(tester));
       expect(riseSet, isNotNull);
-      expect(find.byKey(Key('upcomingRow_${riseSet!.kind.name}')),
+      expect(eventRow(riseSet!.kind.name),
           findsOneWidget);
       // The location never changes which phase is next.
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
@@ -272,6 +275,29 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('places Just Passed between Upcoming and Lunar Phase',
+        (tester) async {
+      await setUpScreen(tester);
+      expect(find.byKey(const Key('recentHeading')), findsNothing);
+
+      clockOf(tester).jumpTo(stateOf(tester).fullMoon.add(const Duration(hours: 2)));
+      await tester.pump();
+
+      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
+      final upcomingY = tester.getTopLeft(find.byKey(const Key('upcomingHeading'))).dy;
+      final recentY = tester.getTopLeft(find.byKey(const Key('recentHeading'))).dy;
+      final phaseY = tester.getTopLeft(find.byKey(const Key('nextPhaseSection'))).dy;
+      expect(recentY, greaterThan(upcomingY));
+      expect(phaseY, greaterThan(recentY));
+      await tester.tap(find.byKey(const Key('recentToggle')));
+      // Not pumpAndSettle: the main screen never stops animating. Run out
+      // the card's 220 ms expand instead.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byKey(const Key('recentRow_fullMoon')), findsOneWidget);
+
+      await unmount(tester);
+    });
+
     testWidgets('keeps up with Skip Time', (tester) async {
       await setUpScreen(tester);
 
@@ -310,7 +336,10 @@ void main() {
               body: SingleChildScrollView(
                 child: Consumer(builder: (context, ref, _) {
                   final state = ref.watch(moonStateProvider);
-                  return UpcomingCard(state: tweak?.call(state) ?? state);
+                  final shown = tweak?.call(state) ?? state;
+                  return Column(children: [
+                    UpcomingCard(state: shown),
+                  ]);
                 }),
               ),
             ),
@@ -334,7 +363,10 @@ void main() {
         };
 
     Finder inside(String key, String label) => find.descendant(
-        of: find.byKey(Key(key)), matching: find.text(label));
+        of: key.startsWith('upcomingRow_')
+            ? eventRow(key.substring('upcomingRow_'.length))
+            : find.byKey(Key(key)),
+        matching: find.text(label));
 
     Future<void> unmount(WidgetTester tester) =>
         tester.pumpWidget(const SizedBox());
@@ -351,7 +383,7 @@ void main() {
       await pumpCard(tester,
           textScale: 2, tweak: eclipseIn(const Duration(hours: 5)));
       expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsOneWidget);
+      expect(eventRow('solarEclipse'), findsOneWidget);
       await unmount(tester);
     });
 
@@ -374,15 +406,107 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('soonest event stays lightly featured without a progress bar',
+        (tester) async {
+      await pumpCard(tester, tweak: eclipseIn(const Duration(hours: 5)));
+      expect(
+          find.byKey(const Key('upcomingFeatured_solarEclipse')),
+          findsOneWidget);
+      expect(find.byKey(const Key('upcomingFeaturedName')), findsOneWidget);
+      expect(
+          find.byKey(const Key('upcomingFeaturedCountdown')), findsOneWidget);
+      expect(eventRow('apogee'), findsOneWidget);
+      expect(find.byKey(const Key('upcomingProgress')), findsNothing);
+      await unmount(tester);
+    });
+
+    // Three hours after the full moon, with a moonrise an hour ago.
+    MoonState afterFullMoon(MoonState s) => s.copyWith(
+          displayTime: s.fullMoon.add(const Duration(hours: 3)),
+          lastMoonrise: s.fullMoon.add(const Duration(hours: 2)),
+        );
+
+    testWidgets('Just passed is absent when nothing happened lately',
+        (tester) async {
+      await pumpCard(tester);
+      expect(find.byKey(const Key('recentHeading')), findsNothing);
+      await unmount(tester);
+    });
+
+    testWidgets('Just passed is a centered collapsed divider with a count',
+        (tester) async {
+      await pumpCard(
+        tester,
+        tweak: (s) => s.copyWith(
+          displayTime: s.fullMoon.add(const Duration(hours: 3)),
+        ),
+      );
+
+      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
+      expect(find.byKey(const Key('recentCount')), findsOneWidget);
+      expect(find.byKey(const Key('recentEventsExpanded')), findsNothing);
+      expect(find.byKey(const Key('recentRow_fullMoon')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('recentToggle')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('recentRow_fullMoon')), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('recentAgo_fullMoon'))).data,
+        formatAgo(const Duration(hours: 3)),
+      );
+      await unmount(tester);
+    });
+
+    testWidgets('expanding Just passed lists events newest first',
+        (tester) async {
+      await pumpCard(tester, tweak: afterFullMoon);
+      await tester.tap(find.byKey(const Key('recentToggle')));
+      await tester.pumpAndSettle();
+
+      final rise =
+          tester.getTopLeft(find.byKey(const Key('recentRow_moonrise'))).dy;
+      final full =
+          tester.getTopLeft(find.byKey(const Key('recentRow_fullMoon'))).dy;
+      expect(rise, lessThan(full));
+      await unmount(tester);
+    });
+
+    testWidgets('Just Passed stays inside the Upcoming card', (tester) async {
+      await pumpCard(tester, tweak: afterFullMoon);
+      expect(find.byKey(const Key('upcomingCard')), findsOneWidget);
+      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('upcomingCard')),
+          matching: find.byKey(const Key('recentHeading')),
+        ),
+        findsOneWidget,
+      );
+      await unmount(tester);
+    });
+
+    testWidgets('collapsed history divider fits at 2x text scale',
+        (tester) async {
+      await pumpCard(
+        tester,
+        textScale: 2,
+        tweak: afterFullMoon,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
+      expect(find.byKey(const Key('recentEventsExpanded')), findsNothing);
+      await unmount(tester);
+    });
+
     testWidgets('an eclipse over 60 days away has no row', (tester) async {
       await pumpCard(tester, tweak: eclipseIn(const Duration(days: 90)));
-      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsNothing);
+      expect(eventRow('solarEclipse'), findsNothing);
       await unmount(tester);
     });
 
     testWidgets('an eclipse within 60 days has a normal row', (tester) async {
       await pumpCard(tester, tweak: eclipseIn(const Duration(days: 30)));
-      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsOneWidget);
+      expect(eventRow('solarEclipse'), findsOneWidget);
       expect(find.byKey(const Key('upcomingEmphasis')), findsNothing);
       await unmount(tester);
     });
@@ -396,7 +520,7 @@ void main() {
     testWidgets('an eclipse within 24 hours says so', (tester) async {
       await pumpCard(tester,
           tweak: eclipseIn(const Duration(hours: 12), solar: false));
-      expect(find.byKey(const Key('upcomingRow_lunarEclipse')), findsOneWidget);
+      expect(eventRow('lunarEclipse'), findsOneWidget);
       expect(inside('upcomingRow_lunarEclipse', 'WITHIN 24 HOURS'),
           findsOneWidget);
       await unmount(tester);
@@ -413,7 +537,7 @@ void main() {
           ),
         );
       });
-      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsOneWidget);
+      expect(eventRow('solarEclipse'), findsOneWidget);
       expect(inside('nextPhaseSection', 'Full Moon'), findsOneWidget);
       expect(inside('upcomingRow_solarEclipse', 'Full Moon'), findsNothing);
       await unmount(tester);

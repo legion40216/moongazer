@@ -9,10 +9,9 @@ import 'moon_phase_icon.dart';
 
 /// What is coming up, in one card.
 ///
-/// Above the divider: up to three events, soonest first, each from its own
-/// source (the next moonrise or moonset when a location is set, the next
-/// perigee or apogee, and an eclipse within 60 days). Below it: the next
-/// lunar phase, which is always shown and never competes for a row.
+/// Shows upcoming events first, expandable recent history in the middle,
+/// and the next lunar phase at the bottom. Up to three upcoming events are
+/// shown, soonest first, each from its own source.
 class UpcomingCard extends StatelessWidget {
   final MoonState state;
 
@@ -54,8 +53,20 @@ class UpcomingCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          for (final event in events) ...[
-            _UpcomingEventRow(state: state, event: event),
+          if (events.isNotEmpty) ...[
+            _FeaturedEventRow(state: state, event: events.first),
+            for (var i = 1; i < events.length; i++) ...[
+              const SizedBox(height: 10),
+              Container(height: 1, color: AppColors.cardBorder),
+              const SizedBox(height: 10),
+              _UpcomingEventRow(state: state, event: events[i]),
+            ],
+            const SizedBox(height: 10),
+            Container(height: 1, color: AppColors.cardBorder),
+            const SizedBox(height: 10),
+          ],
+          if (recentEvents(state).isNotEmpty) ...[
+            _RecentEventsSection(state: state),
             const SizedBox(height: 10),
             Container(height: 1, color: AppColors.cardBorder),
             const SizedBox(height: 10),
@@ -72,6 +83,209 @@ class UpcomingCard extends StatelessWidget {
   }
 }
 
+
+/// The existing Just Passed divider and expandable history, now inside
+/// [UpcomingCard] between upcoming events and the next lunar phase.
+class _RecentEventsSection extends StatefulWidget {
+  final MoonState state;
+
+  const _RecentEventsSection({required this.state});
+
+  @override
+  State<_RecentEventsSection> createState() => _RecentEventsSectionState();
+}
+
+class _RecentEventsSectionState extends State<_RecentEventsSection>
+    with TickerProviderStateMixin {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final events = recentEvents(widget.state);
+    if (events.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      child: Column(
+        children: [
+          Semantics(
+            button: true,
+            expanded: _expanded,
+            label: 'Just passed, ${events.length} recent events',
+            child: InkWell(
+              key: const Key('recentToggle'),
+              borderRadius: BorderRadius.circular(6),
+              onTap: () => setState(() => _expanded = !_expanded),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                // A label sitting on a line, rather than a row of two lines and
+                // a fixed-width label: the text can shrink at large text sizes
+                // instead of pushing the row past the card.
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Divider(color: AppColors.cardBorder, height: 1),
+                    Container(
+                      color: AppColors.card,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _expanded ? Icons.history : Icons.history_outlined,
+                            size: 13,
+                            color: AppColors.textDim,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'JUST PASSED',
+                              key: const Key('recentHeading'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.label(size: 9).copyWith(
+                                color: AppColors.textDim,
+                                letterSpacing: 1.35,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${events.length}',
+                              key: const Key('recentCount'),
+                              style: AppTextStyles.label(size: 8)
+                                  .copyWith(color: AppColors.textDim),
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Icon(
+                            _expanded
+                                ? Icons.keyboard_arrow_up
+                                : Icons.keyboard_arrow_down,
+                            size: 15,
+                            color: AppColors.textDim,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: _expanded
+                ? Column(
+                    key: const Key('recentEventsExpanded'),
+                    children: [
+                      const SizedBox(height: 8),
+                      for (var i = 0; i < events.length; i++) ...[
+                        if (i > 0) ...[
+                          const SizedBox(height: 8),
+                          Container(height: 1, color: AppColors.cardBorder),
+                          const SizedBox(height: 8),
+                        ],
+                        _RecentEventRow(state: widget.state, event: events[i]),
+                      ],
+                      const SizedBox(height: 4),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RecentEventRow extends StatelessWidget {
+  final MoonState state;
+  final UpcomingLunarEvent event;
+
+  const _RecentEventRow({required this.state, required this.event});
+
+  @override
+  Widget build(BuildContext context) {
+    final ago = state.displayTime.difference(event.time);
+
+    return Row(
+      key: Key('recentRow_${event.kind.name}'),
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Opacity(
+          opacity: .7,
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Center(
+              child: EventIcon(
+                kind: event.kind,
+                size: 20,
+                isNorthernHemisphere: state.isNorthernHemisphere,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(event.kind.label,
+                  style: AppTextStyles.value(size: 12)
+                      .copyWith(color: AppColors.textSecondary)),
+              const SizedBox(height: 2),
+              Text(formatEventDateTime(event.time),
+                  style: AppTextStyles.label(size: 10)
+                      .copyWith(color: AppColors.textDim)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        ConstrainedBox(
+          constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * .4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const ExcludeSemantics(
+                child: Icon(Icons.check_circle_outline,
+                    size: 13, color: AppColors.textDim),
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  formatAgo(ago),
+                  key: Key('recentAgo_${event.kind.name}'),
+                  textAlign: TextAlign.right,
+                  style: AppTextStyles.label(size: 10)
+                      .copyWith(color: AppColors.textDim),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+
 /// The next lunar phase: ringed moon, name, date and how long to go.
 class _PhaseSection extends StatelessWidget {
   final MoonState state;
@@ -85,14 +299,6 @@ class _PhaseSection extends StatelessWidget {
     required this.remaining,
     required this.approaching,
   });
-
-  double _elongation(LunarEventKind kind) => switch (kind) {
-        LunarEventKind.newMoon => 0,
-        LunarEventKind.firstQuarter => 90,
-        LunarEventKind.fullMoon => 180,
-        LunarEventKind.lastQuarter => 270,
-        _ => 0,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +341,7 @@ class _PhaseSection extends StatelessWidget {
                 ),
                 child: Center(
                   child: MoonPhaseIcon(
-                    elongation: _elongation(event.kind),
+                    elongation: phaseElongation(event.kind) ?? 0,
                     isNorthernHemisphere: state.isNorthernHemisphere,
                     size: 42,
                   ),
@@ -169,6 +375,106 @@ class _PhaseSection extends StatelessWidget {
             ],
           ),
       ],
+    );
+  }
+}
+
+/// The next event stays featured, but with a restrained treatment:
+/// a soft surface, compact icon and countdown, and no decorative progress bar.
+class _FeaturedEventRow extends StatelessWidget {
+  final MoonState state;
+  final UpcomingLunarEvent event;
+
+  const _FeaturedEventRow({required this.state, required this.event});
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = switch (event.kind) {
+      LunarEventKind.solarEclipse => state.nextSolarEclipse?.typeLabel,
+      LunarEventKind.lunarEclipse => state.nextLunarEclipse?.typeLabel,
+      _ => null,
+    };
+    final emphasis = eventEmphasis(event, state.displayTime);
+    final emphasisLabel = switch (emphasis) {
+      EventEmphasis.imminent => 'WITHIN 24 HOURS',
+      EventEmphasis.soon => 'WITHIN A WEEK',
+      EventEmphasis.normal => null,
+    };
+
+    return Container(
+      key: Key('upcomingFeatured_${event.kind.name}'),
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: .55),
+        border: Border.all(
+          color: AppColors.accent.withValues(
+            alpha: emphasis == EventEmphasis.normal ? .18 : .38,
+          ),
+        ),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.accentFaint.withValues(alpha: .75),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Center(child: EventIcon(kind: event.kind, size: 24)),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  event.kind.label,
+                  key: const Key('upcomingFeaturedName'),
+                  style: AppTextStyles.heading(size: 14),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  [
+                    formatEventDateTime(event.time),
+                    if (detail != null) detail,
+                  ].join(' · '),
+                  style: AppTextStyles.label(size: 10),
+                ),
+                if (emphasisLabel != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    emphasisLabel,
+                    key: const Key('upcomingEmphasis'),
+                    style: AppTextStyles.label(size: 8).copyWith(
+                      color: AppColors.accent,
+                      letterSpacing: .7,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.sizeOf(context).width * .29,
+            ),
+            child: Text(
+              formatShortCountdown(event.time.difference(state.displayTime)),
+              key: const Key('upcomingFeaturedCountdown'),
+              textAlign: TextAlign.right,
+              style: AppTextStyles.hero(size: 16).copyWith(
+                color: emphasis == EventEmphasis.normal
+                    ? AppColors.accentDim
+                    : AppColors.accent,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
