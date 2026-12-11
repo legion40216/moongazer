@@ -14,6 +14,7 @@ import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
+import '../widgets/recent_events_card.dart';
 import '../widgets/upcoming_card.dart';
 import '../widgets/infographic_cards.dart';
 import '../widgets/real_world_time_panel.dart';
@@ -129,6 +130,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           onBackToSelected: notifier.returnToSelectedDate,
                         ),
                         UpcomingCard(state: state),
+                        RecentEventsCard(state: state),
 
                         const SizedBox(height: 4),
 
