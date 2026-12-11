@@ -234,7 +234,7 @@ class LunarEventsCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Next lunar phase',
+                  'Next',
                   style: AppTextStyles.label(size: 10).copyWith(
                     color: AppColors.textSecondary,
                   ),
