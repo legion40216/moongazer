@@ -435,9 +435,12 @@ void main() {
 
     testWidgets('Just passed is a centered collapsed divider with a count',
         (tester) async {
-      await pumpCard(tester,
-                    tweak: (s) => s.copyWith(
-              displayTime: s.fullMoon.add(const Duration(hours: 3))));
+      await pumpCard(
+        tester,
+        tweak: (s) => s.copyWith(
+          displayTime: s.fullMoon.add(const Duration(hours: 3)),
+        ),
+      );
 
       expect(find.byKey(const Key('recentHeading')), findsOneWidget);
       expect(find.byKey(const Key('recentCount')), findsOneWidget);
@@ -484,8 +487,11 @@ void main() {
 
     testWidgets('collapsed history divider fits at 2x text scale',
         (tester) async {
-      await pumpCard(tester,
-          textScale: 2, tweak: afterFullMoon);
+      await pumpCard(
+        tester,
+        textScale: 2,
+        tweak: afterFullMoon,
+      );
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('recentHeading')), findsOneWidget);
       expect(find.byKey(const Key('recentEventsExpanded')), findsNothing);
