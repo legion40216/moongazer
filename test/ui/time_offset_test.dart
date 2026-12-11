@@ -426,7 +426,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('picking a date clears the offset and dims the strip',
+  testWidgets('picking a date clears the offset and hides the strip',
       (tester) async {
     await setUpScreen(tester);
     await nudge(tester, forward, 2);
@@ -444,9 +444,10 @@ void main() {
 
     expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('OFFSET'), findsNothing);
-    expect(value(tester), '0h');
-    expect(slider(tester).onChanged, isNull);
-    expect(caption(tester), 'Available on live time only');
+    // A selected date is its own time source, so the offset strip is hidden
+    // rather than left on screen disabled.
+    expect(find.byKey(const Key('timeOffsetValue')), findsNothing);
+    expect(sliderFinder, findsNothing);
 
     // Clearing the date goes back to plain live time, not the old offset.
     await tester.tap(panel);
