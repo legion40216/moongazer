@@ -397,56 +397,13 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('the soonest event is featured, with a progress bar',
+    testWidgets('all upcoming events use the same compact row style',
         (tester) async {
       await pumpCard(tester, tweak: eclipseIn(const Duration(hours: 5)));
-
-      expect(find.byKey(const Key('upcomingFeaturedName')), findsOneWidget);
-      expect(
-          tester.widget<Text>(find.byKey(const Key('upcomingFeaturedName'))).data,
-          'Solar Eclipse');
-      expect(
-        find.descendant(
-            of: find.byKey(const Key('upcomingRow_solarEclipse')),
-            matching: find.byKey(const Key('upcomingProgress'))),
-        findsOneWidget,
-      );
-      // The other event is a compact row without a bar.
+      expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsOneWidget);
       expect(find.byKey(const Key('upcomingRow_apogee')), findsOneWidget);
-      expect(
-        find.descendant(
-            of: find.byKey(const Key('upcomingRow_apogee')),
-            matching: find.byKey(const Key('upcomingProgress'))),
-        findsNothing,
-      );
-      await unmount(tester);
-    });
-
-    testWidgets('a lone event is featured', (tester) async {
-      await pumpCard(tester);
-      expect(
-        find.descendant(
-            of: find.byKey(const Key('upcomingRow_apogee')),
-            matching: find.byKey(const Key('upcomingProgress'))),
-        findsOneWidget,
-      );
-      await unmount(tester);
-    });
-
-    testWidgets('the bar is filled as far as eventProgress says',
-        (tester) async {
-      await pumpCard(tester);
-      final state = ProviderScope.containerOf(
-              tester.element(find.byKey(const Key('upcomingCard'))))
-          .read(moonStateProvider);
-      final expected = eventProgress(
-          UpcomingLunarEvent(LunarEventKind.apogee, state.nextApogee),
-          state.displayTime);
-
-      final bar = tester.widget<FractionallySizedBox>(find.descendant(
-          of: find.byKey(const Key('upcomingProgress')),
-          matching: find.byType(FractionallySizedBox)));
-      expect(bar.widthFactor, closeTo(expected, 1e-9));
+      expect(find.byKey(const Key('upcomingFeaturedName')), findsNothing);
+      expect(find.byKey(const Key('upcomingProgress')), findsNothing);
       await unmount(tester);
     });
 
@@ -463,7 +420,7 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('Just passed lists the phase that passed, with how long ago',
+    testWidgets('Just passed is a centered collapsed divider with a count',
         (tester) async {
       await pumpCard(tester,
           withRecent: true,
@@ -471,6 +428,12 @@ void main() {
               displayTime: s.fullMoon.add(const Duration(hours: 3))));
 
       expect(find.byKey(const Key('recentHeading')), findsOneWidget);
+      expect(find.byKey(const Key('recentCount')), findsOneWidget);
+      expect(find.byKey(const Key('recentEventsExpanded')), findsNothing);
+      expect(find.byKey(const Key('recentRow_fullMoon')), findsNothing);
+
+      await tester.tap(find.byKey(const Key('recentToggle')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('recentRow_fullMoon')), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const Key('recentAgo_fullMoon'))).data,
@@ -479,8 +442,11 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('Just passed lists the newest first', (tester) async {
+    testWidgets('expanding Just passed lists events newest first',
+        (tester) async {
       await pumpCard(tester, withRecent: true, tweak: afterFullMoon);
+      await tester.tap(find.byKey(const Key('recentToggle')));
+      await tester.pumpAndSettle();
 
       final rise =
           tester.getTopLeft(find.byKey(const Key('recentRow_moonrise'))).dy;
@@ -500,11 +466,13 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('both cards fit at 2x text scale', (tester) async {
+    testWidgets('collapsed history divider fits at 2x text scale',
+        (tester) async {
       await pumpCard(tester,
           textScale: 2, withRecent: true, tweak: afterFullMoon);
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('recentCard')), findsOneWidget);
+      expect(find.byKey(const Key('recentEventsExpanded')), findsNothing);
       await unmount(tester);
     });
 
