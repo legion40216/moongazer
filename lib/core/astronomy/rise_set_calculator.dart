@@ -9,7 +9,17 @@ class MoonRiseSet {
   final DateTime? nextRise;
   final DateTime? nextSet;
 
-  const MoonRiseSet({this.nextRise, this.nextSet});
+  /// The latest moonrise / moonset at or before the query time, when it fell
+  /// inside the look-back window given to [RiseSetCalculator.withRecent].
+  final DateTime? lastRise;
+  final DateTime? lastSet;
+
+  const MoonRiseSet({
+    this.nextRise,
+    this.nextSet,
+    this.lastRise,
+    this.lastSet,
+  });
 }
 
 /// Moonrise / moonset for an observer at sea level.
@@ -89,6 +99,29 @@ class RiseSetCalculator {
     return MoonRiseSet(
       nextRise: riseJd == null ? null : JulianDate.toDateTime(riseJd),
       nextSet: setJd == null ? null : JulianDate.toDateTime(setJd),
+    );
+  }
+
+  /// [next] for [from], plus the moonrise and moonset that happened up to
+  /// [lookBack] before it. Both are for one observer, so a rise that has just
+  /// passed can still be shown after the next one has taken its place.
+  ///
+  /// [lookBack] must be shorter than a lunar day (about 24 h 50 min), so at
+  /// most one rise and one set can fall inside it.
+  static MoonRiseSet withRecent(
+    DateTime from,
+    double latDeg,
+    double lonDeg, {
+    required Duration lookBack,
+  }) {
+    final ahead = next(from, latDeg, lonDeg);
+    final behind = next(from.subtract(lookBack), latDeg, lonDeg);
+    DateTime? onlyUpTo(DateTime? t) => t != null && !t.isAfter(from) ? t : null;
+    return MoonRiseSet(
+      nextRise: ahead.nextRise,
+      nextSet: ahead.nextSet,
+      lastRise: onlyUpTo(behind.nextRise),
+      lastSet: onlyUpTo(behind.nextSet),
     );
   }
 

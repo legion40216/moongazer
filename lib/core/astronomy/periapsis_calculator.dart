@@ -128,7 +128,25 @@ class PeriapsisCalculator {
   /// Next apogee (Moon furthest from Earth) after [dt], in UTC.
   static DateTime nextApogee(DateTime dt) => _next(dt, apogee: true);
 
+  /// The latest perigee at or before [dt], in UTC.
+  static DateTime previousPerigee(DateTime dt) => _previous(dt, apogee: false);
+
+  /// The latest apogee at or before [dt], in UTC.
+  static DateTime previousApogee(DateTime dt) => _previous(dt, apogee: true);
+
   // ─── Private ──────────────────────────────────────────────────────────────
+
+  /// Walks forward from 40 days back (more than an anomalistic month) and
+  /// keeps the last one that is not after [dt].
+  static DateTime _previous(DateTime dt, {required bool apogee}) {
+    var t = _next(dt.subtract(const Duration(days: 40)), apogee: apogee);
+    var last = t;
+    while (!t.isAfter(dt)) {
+      last = t;
+      t = _next(t.add(const Duration(days: 1)), apogee: apogee);
+    }
+    return last;
+  }
 
   static DateTime _next(DateTime dt, {required bool apogee}) {
     final jd = JulianDate.fromDateTime(dt);

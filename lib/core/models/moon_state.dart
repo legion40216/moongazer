@@ -40,6 +40,11 @@ class MoonState {
   final DateTime? nextMoonrise; // UTC
   final DateTime? nextMoonset; // UTC
 
+  /// The latest moonrise / moonset that already happened, if recent enough
+  /// to be worth showing (see kRecentRiseSetWindow). UTC.
+  final DateTime? lastMoonrise;
+  final DateTime? lastMoonset;
+
   // ─── App settings (carried here for convenience) ──────────────────────────
   final bool isNorthernHemisphere;
   final ClockMode clockMode;
@@ -75,6 +80,8 @@ class MoonState {
     this.location,
     this.nextMoonrise,
     this.nextMoonset,
+    this.lastMoonrise,
+    this.lastMoonset,
     required this.isNorthernHemisphere,
     required this.clockMode,
   });
@@ -100,6 +107,8 @@ class MoonState {
     GeoLocation? location,
     DateTime? nextMoonrise,
     DateTime? nextMoonset,
+    DateTime? lastMoonrise,
+    DateTime? lastMoonset,
     bool? isNorthernHemisphere,
     ClockMode? clockMode,
   }) =>
@@ -124,6 +133,8 @@ class MoonState {
         location: location ?? this.location,
         nextMoonrise: nextMoonrise ?? this.nextMoonrise,
         nextMoonset: nextMoonset ?? this.nextMoonset,
+        lastMoonrise: lastMoonrise ?? this.lastMoonrise,
+        lastMoonset: lastMoonset ?? this.lastMoonset,
         isNorthernHemisphere:
             isNorthernHemisphere ?? this.isNorthernHemisphere,
         clockMode: clockMode ?? this.clockMode,
