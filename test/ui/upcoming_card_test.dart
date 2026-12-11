@@ -202,6 +202,8 @@ void main() {
       final phase = tester.getTopLeft(find.byKey(const Key('nextPhaseSection'))).dy;
       expect(phase, greaterThan(upcoming));
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
+      expect(text(tester, 'nextPhaseSummaryLabel'), 'Next');
+      expect(text(tester, 'nextPhaseSummaryValue'), 'Full Moon • 7 Jan');
 
       await unmount(tester);
     });
