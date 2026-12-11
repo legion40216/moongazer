@@ -1,11 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moongazer/services/time_zone_service.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 void main() {
   setUpAll(tzdata.initializeTimeZones);
 
   group('localDayBounds', () {
+    test('returns plain UTC DateTimes that compare equal both ways', () {
+      final b = TimeZoneService.localDayBounds(
+          DateTime.utc(2026, 10, 8, 12), 'Asia/Karachi');
+      final expected = DateTime.utc(2026, 10, 7, 19);
+      expect(b.startUtc, isNot(isA<tz.TZDateTime>()));
+      expect(b.endUtc, isNot(isA<tz.TZDateTime>()));
+      expect(b.startUtc.isUtc, isTrue);
+      expect(b.startUtc == expected, isTrue);
+      expect(expected == b.startUtc, isTrue);
+    });
+
     test('an ordinary day is 24 h from local midnight to local midnight', () {
       // Karachi is UTC+5 all year.
       final b = TimeZoneService.localDayBounds(

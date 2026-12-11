@@ -34,6 +34,15 @@ class TimeZoneService {
     DateTime midnight(int dayOffset) => loc == null
         ? DateTime(local.year, local.month, local.day + dayOffset)
         : tz.TZDateTime(loc, local.year, local.month, local.day + dayOffset);
-    return (startUtc: midnight(0).toUtc(), endUtc: midnight(1).toUtc());
+    // TZDateTime.toUtc() stays a TZDateTime, and TZDateTime == only matches
+    // other TZDateTimes. Hand back plain UTC DateTimes, as the type says, so
+    // `==` behaves the same for named zones and the device-zone fallback.
+    DateTime plainUtc(DateTime t) =>
+        DateTime.fromMicrosecondsSinceEpoch(t.microsecondsSinceEpoch,
+            isUtc: true);
+    return (
+      startUtc: plainUtc(midnight(0)),
+      endUtc: plainUtc(midnight(1)),
+    );
   }
 }
