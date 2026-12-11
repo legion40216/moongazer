@@ -118,58 +118,63 @@ class _RecentEventsSectionState extends State<_RecentEventsSection>
               onTap: () => setState(() => _expanded = !_expanded),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
+                // A label sitting on a line, rather than a row of two lines and
+                // a fixed-width label: the text can shrink at large text sizes
+                // instead of pushing the row past the card.
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    const Expanded(
-                      child: Divider(color: AppColors.cardBorder, height: 1),
-                    ),
-                    const SizedBox(width: 10),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _expanded ? Icons.history : Icons.history_outlined,
-                          size: 13,
-                          color: AppColors.textDim,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'JUST PASSED',
-                          key: const Key('recentHeading'),
-                          style: AppTextStyles.label(size: 9).copyWith(
+                    const Divider(color: AppColors.cardBorder, height: 1),
+                    Container(
+                      color: AppColors.card,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            _expanded ? Icons.history : Icons.history_outlined,
+                            size: 13,
                             color: AppColors.textDim,
-                            letterSpacing: 1.35,
-                            fontWeight: FontWeight.w700,
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.circular(10),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'JUST PASSED',
+                              key: const Key('recentHeading'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.label(size: 9).copyWith(
+                                color: AppColors.textDim,
+                                letterSpacing: 1.35,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                           ),
-                          child: Text(
-                            '${events.length}',
-                            key: const Key('recentCount'),
-                            style: AppTextStyles.label(size: 8)
-                                .copyWith(color: AppColors.textDim),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              '${events.length}',
+                              key: const Key('recentCount'),
+                              style: AppTextStyles.label(size: 8)
+                                  .copyWith(color: AppColors.textDim),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 5),
-                        Icon(
-                          _expanded
-                              ? Icons.keyboard_arrow_up
-                              : Icons.keyboard_arrow_down,
-                          size: 15,
-                          color: AppColors.textDim,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Divider(color: AppColors.cardBorder, height: 1),
+                          const SizedBox(width: 5),
+                          Icon(
+                            _expanded
+                                ? Icons.keyboard_arrow_up
+                                : Icons.keyboard_arrow_down,
+                            size: 15,
+                            color: AppColors.textDim,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
