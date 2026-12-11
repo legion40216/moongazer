@@ -29,10 +29,20 @@ class RiseSetCalculator {
   /// How far ahead to look before giving up.
   static const double searchDays = 3.0;
 
-  /// Topocentric altitude of the Moon's upper limb above the refracted
-  /// horizon, in degrees. Positive = visible, negative = below the horizon.
-  /// The crossing of zero is the moonrise/moonset.
-  static double horizonMargin(double jd, double latDeg, double lonDeg) {
+  /// Geometric topocentric altitude of the Moon's centre, in degrees.
+  ///
+  /// This is the Moon's true position above the mathematical horizon, as seen
+  /// from [latDeg] / [lonDeg] (east positive), corrected for parallax but
+  /// **not** for atmospheric refraction or the Moon's apparent size. Use it
+  /// for anything that reports "how high is the Moon"; use [horizonMargin]
+  /// only to detect rise and set.
+  static double topocentricAltitude(double jd, double latDeg, double lonDeg) =>
+      _altitudeAndDistance(jd, latDeg, lonDeg).altitudeDeg;
+
+  /// Topocentric altitude plus the Moon's distance, from a single ephemeris
+  /// evaluation (the ephemeris is the expensive part).
+  static ({double altitudeDeg, double distanceKm}) _altitudeAndDistance(
+      double jd, double latDeg, double lonDeg) {
     final m = LunarEphemeris.equatorial(jd);
 
     // Greenwich apparent sidereal time
@@ -50,11 +60,23 @@ class RiseSetCalculator {
             AstroMath.cosD(m.decDeg) *
             AstroMath.cosD(H));
 
-    // Parallax (Moon is close enough that this is ~57′) and semi-diameter
+    // Parallax (Moon is close enough that this is ~57′)
     final hp = AstroMath.asinD(_earthRadiusKm / m.distanceKm);
-    final topoAlt = h - hp * AstroMath.cosD(h);
-    final semiDiameter = AstroMath.asinD(_moonRadiusKm / m.distanceKm);
-    return topoAlt + semiDiameter + _refractionDeg;
+    return (
+      altitudeDeg: h - hp * AstroMath.cosD(h),
+      distanceKm: m.distanceKm,
+    );
+  }
+
+  /// Altitude of the Moon's upper limb above the refracted horizon, in
+  /// degrees: [topocentricAltitude] plus the Moon's semi-diameter plus
+  /// standard refraction (34′). Positive = visible, negative = below the
+  /// horizon. The crossing of zero is the moonrise/moonset. This is a
+  /// detection function, not a "current altitude" reading.
+  static double horizonMargin(double jd, double latDeg, double lonDeg) {
+    final r = _altitudeAndDistance(jd, latDeg, lonDeg);
+    final semiDiameter = AstroMath.asinD(_moonRadiusKm / r.distanceKm);
+    return r.altitudeDeg + semiDiameter + _refractionDeg;
   }
 
   /// First moonrise and first moonset after [from] (UTC instant) for an

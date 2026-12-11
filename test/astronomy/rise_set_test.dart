@@ -80,5 +80,22 @@ void main() {
       expect(RiseSetCalculator.horizonMargin(jd(before), lat, lon), lessThan(0));
       expect(RiseSetCalculator.horizonMargin(jd(after), lat, lon), greaterThan(0));
     });
+
+    test('horizonMargin is topocentric altitude plus semi-diameter and refraction',
+        () {
+      // At a horizon crossing the Moon's *centre* sits below the geometric
+      // horizon by its semi-diameter (0.245-0.279 deg) plus standard
+      // refraction (0.567 deg), i.e. 0.81-0.85 deg. If topocentricAltitude
+      // and horizonMargin ever drift onto the same convention this fails.
+      const lat = 24.8607, lon = 67.0011;
+      final rise = RiseSetCalculator.next(DateTime.utc(2026, 10, 8), lat, lon);
+      final jdRise =
+          rise.nextRise!.millisecondsSinceEpoch / 86400000.0 + 2440587.5;
+      final alt = RiseSetCalculator.topocentricAltitude(jdRise, lat, lon);
+      final margin = RiseSetCalculator.horizonMargin(jdRise, lat, lon);
+      expect(margin.abs(), lessThan(0.01)); // bisection lands on the crossing
+      expect(alt, inInclusiveRange(-0.86, -0.80));
+      expect(margin - alt, inInclusiveRange(0.80, 0.86));
+    });
   });
 }
