@@ -54,11 +54,21 @@ class UpcomingCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          for (final event in events) ...[
-            _UpcomingEventRow(state: state, event: event),
-            const SizedBox(height: 10),
-            Container(height: 1, color: AppColors.cardBorder),
-            const SizedBox(height: 10),
+          for (var i = 0; i < events.length; i++) ...[
+            if (i == 0) ...[
+              // The soonest event is the one to look at first.
+              _FeaturedEventRow(state: state, event: events[0]),
+              const SizedBox(height: 12),
+              if (events.length == 1) ...[
+                Container(height: 1, color: AppColors.cardBorder),
+                const SizedBox(height: 10),
+              ],
+            ] else ...[
+              _UpcomingEventRow(state: state, event: events[i]),
+              const SizedBox(height: 10),
+              Container(height: 1, color: AppColors.cardBorder),
+              const SizedBox(height: 10),
+            ],
           ],
           _PhaseSection(
             state: state,
@@ -85,14 +95,6 @@ class _PhaseSection extends StatelessWidget {
     required this.remaining,
     required this.approaching,
   });
-
-  double _elongation(LunarEventKind kind) => switch (kind) {
-        LunarEventKind.newMoon => 0,
-        LunarEventKind.firstQuarter => 90,
-        LunarEventKind.fullMoon => 180,
-        LunarEventKind.lastQuarter => 270,
-        _ => 0,
-      };
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +137,7 @@ class _PhaseSection extends StatelessWidget {
                 ),
                 child: Center(
                   child: MoonPhaseIcon(
-                    elongation: _elongation(event.kind),
+                    elongation: phaseElongation(event.kind) ?? 0,
                     isNorthernHemisphere: state.isNorthernHemisphere,
                     size: 42,
                   ),
@@ -172,6 +174,153 @@ class _PhaseSection extends StatelessWidget {
     );
   }
 }
+
+/// The soonest event, larger than the rest: its icon, name, a big countdown
+/// and a bar that fills as it gets close.
+class _FeaturedEventRow extends StatelessWidget {
+  final MoonState state;
+  final UpcomingLunarEvent event;
+
+  const _FeaturedEventRow({required this.state, required this.event});
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = switch (event.kind) {
+      LunarEventKind.solarEclipse => state.nextSolarEclipse?.typeLabel,
+      LunarEventKind.lunarEclipse => state.nextLunarEclipse?.typeLabel,
+      _ => null,
+    };
+    final emphasis = eventEmphasis(event, state.displayTime);
+    final emphasisLabel = switch (emphasis) {
+      EventEmphasis.imminent => 'WITHIN 24 HOURS',
+      EventEmphasis.soon => 'WITHIN A WEEK',
+      EventEmphasis.normal => null,
+    };
+    final emphasised = emphasis != EventEmphasis.normal;
+    final progress = eventProgress(event, state.displayTime);
+
+    return Container(
+      key: Key('upcomingRow_${event.kind.name}'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(
+          color: AppColors.accent.withValues(alpha: emphasised ? .55 : .2),
+        ),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: AppColors.accentFaint,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Center(child: EventIcon(kind: event.kind, size: 28)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(event.kind.label,
+                        key: const Key('upcomingFeaturedName'),
+                        style: AppTextStyles.heading(size: 16)),
+                    const SizedBox(height: 3),
+                    Text(
+                      [
+                        formatEventDateTime(event.time),
+                        if (detail != null) detail,
+                      ].join(' · '),
+                      style: AppTextStyles.label(size: 10),
+                    ),
+                    if (emphasisLabel != null) ...[
+                      const SizedBox(height: 3),
+                      Text(emphasisLabel,
+                          key: const Key('upcomingEmphasis'),
+                          style: AppTextStyles.label(size: 8).copyWith(
+                              color: AppColors.accent, letterSpacing: .7)),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      formatShortCountdown(
+                          event.time.difference(state.displayTime)),
+                      key: const Key('upcomingFeaturedCountdown'),
+                      textAlign: TextAlign.right,
+                      style: AppTextStyles.hero(size: 20).copyWith(
+                        color: emphasised
+                            ? AppColors.accent
+                            : AppColors.accentDim,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text('REMAINING',
+                        style: AppTextStyles.label(size: 8)
+                            .copyWith(letterSpacing: .7)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _ProgressBar(fraction: progress, emphasised: emphasised),
+        ],
+      ),
+    );
+  }
+}
+
+/// A thin bar filled from the left. Decorative: the countdown beside it says
+/// the same thing in words.
+class _ProgressBar extends StatelessWidget {
+  final double fraction;
+  final bool emphasised;
+
+  const _ProgressBar({required this.fraction, required this.emphasised});
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: ClipRRect(
+        key: const Key('upcomingProgress'),
+        borderRadius: BorderRadius.circular(3),
+        child: SizedBox(
+          height: 5,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: AppColors.cardBorder),
+              FractionallySizedBox(
+                widthFactor: fraction,
+                alignment: Alignment.centerLeft,
+                child: ColoredBox(
+                  color: emphasised ? AppColors.accent : AppColors.accentDim,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 
 class _UpcomingEventRow extends StatelessWidget {
   final MoonState state;
