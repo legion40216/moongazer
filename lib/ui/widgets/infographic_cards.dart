@@ -217,12 +217,42 @@ class LunarEventsCard extends StatelessWidget {
       _PhaseMilestone('Last Quarter', state.lastQuarter, 270),
       _PhaseMilestone('Next New Moon', state.nextNewMoon, 0),
     ];
+    final upcomingPhases = phases
+        .where((phase) => phase.date.isAfter(state.displayTime))
+        .toList()
+      ..sort((a, b) => a.date.compareTo(b.date));
+    final nextPhase = upcomingPhases.first;
     return _DataCard(
       eyebrow: 'The lunar cycle',
       title: 'Phase timeline',
       trailing: Text('29.53-DAY CYCLE', style: AppTextStyles.label(size: 9)),
       child: Column(
         children: [
+          Container(height: 1, color: AppColors.cardBorder),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Next lunar phase',
+                  style: AppTextStyles.label(size: 10).copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '${nextPhase.label} • ${DateFormat('d MMM', 'en_US').format(nextPhase.date.toLocal())}',
+                  textAlign: TextAlign.right,
+                  style: AppTextStyles.value(size: 11).copyWith(
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
           for (var i = 0; i < phases.length; i++)
             _PhaseRow(
               milestone: phases[i],
