@@ -9,10 +9,9 @@ import 'moon_phase_icon.dart';
 
 /// What is coming up, in one card.
 ///
-/// Above the divider: up to three events, soonest first, each from its own
-/// source (the next moonrise or moonset when a location is set, the next
-/// perigee or apogee, and an eclipse within 60 days). Below it: the next
-/// lunar phase, which is always shown and never competes for a row.
+/// Shows upcoming events first, expandable recent history in the middle,
+/// and the next lunar phase at the bottom. Up to three upcoming events are
+/// shown, soonest first, each from its own source.
 class UpcomingCard extends StatelessWidget {
   final MoonState state;
 
