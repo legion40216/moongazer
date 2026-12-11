@@ -220,7 +220,7 @@ class LunarEventsCard extends StatelessWidget {
     return _DataCard(
       eyebrow: 'The lunar cycle',
       title: 'Phase timeline',
-      trailing: Text('5 MILESTONES', style: AppTextStyles.label(size: 9)),
+      trailing: Text('29.53-DAY CYCLE', style: AppTextStyles.label(size: 9)),
       child: Column(
         children: [
           for (var i = 0; i < phases.length; i++)
