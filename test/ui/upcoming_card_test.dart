@@ -374,6 +374,59 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('the soonest event is featured, with a progress bar',
+        (tester) async {
+      await pumpCard(tester, tweak: eclipseIn(const Duration(hours: 5)));
+
+      expect(find.byKey(const Key('upcomingFeaturedName')), findsOneWidget);
+      expect(
+          tester.widget<Text>(find.byKey(const Key('upcomingFeaturedName'))).data,
+          'Solar Eclipse');
+      expect(
+        find.descendant(
+            of: find.byKey(const Key('upcomingRow_solarEclipse')),
+            matching: find.byKey(const Key('upcomingProgress'))),
+        findsOneWidget,
+      );
+      // The other event is a compact row without a bar.
+      expect(find.byKey(const Key('upcomingRow_apogee')), findsOneWidget);
+      expect(
+        find.descendant(
+            of: find.byKey(const Key('upcomingRow_apogee')),
+            matching: find.byKey(const Key('upcomingProgress'))),
+        findsNothing,
+      );
+      await unmount(tester);
+    });
+
+    testWidgets('a lone event is featured', (tester) async {
+      await pumpCard(tester);
+      expect(
+        find.descendant(
+            of: find.byKey(const Key('upcomingRow_apogee')),
+            matching: find.byKey(const Key('upcomingProgress'))),
+        findsOneWidget,
+      );
+      await unmount(tester);
+    });
+
+    testWidgets('the bar is filled as far as eventProgress says',
+        (tester) async {
+      await pumpCard(tester);
+      final state = ProviderScope.containerOf(
+              tester.element(find.byKey(const Key('upcomingCard'))))
+          .read(moonStateProvider);
+      final expected = eventProgress(
+          UpcomingLunarEvent(LunarEventKind.apogee, state.nextApogee),
+          state.displayTime);
+
+      final bar = tester.widget<FractionallySizedBox>(find.descendant(
+          of: find.byKey(const Key('upcomingProgress')),
+          matching: find.byType(FractionallySizedBox)));
+      expect(bar.widthFactor, closeTo(expected, 1e-9));
+      await unmount(tester);
+    });
+
     testWidgets('an eclipse over 60 days away has no row', (tester) async {
       await pumpCard(tester, tweak: eclipseIn(const Duration(days: 90)));
       expect(find.byKey(const Key('upcomingRow_solarEclipse')), findsNothing);
