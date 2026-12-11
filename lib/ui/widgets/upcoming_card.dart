@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/models/moon_state.dart';
 import '../../core/models/next_lunar_event.dart';
@@ -374,6 +375,34 @@ class _PhaseSection extends StatelessWidget {
               ),
             ],
           ),
+        const SizedBox(height: 14),
+        Container(height: 1, color: AppColors.cardBorder),
+        const SizedBox(height: 10),
+        Row(
+          key: const Key('nextPhaseSummary'),
+          children: [
+            Text(
+              'Next',
+              key: const Key('nextPhaseSummaryLabel'),
+              style: AppTextStyles.label(size: 10).copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                event == null
+                    ? 'Unavailable'
+                    : '${event.kind.label} • ${DateFormat('d MMM', 'en_US').format(event.time.toLocal())}',
+                key: const Key('nextPhaseSummaryValue'),
+                textAlign: TextAlign.right,
+                style: AppTextStyles.value(size: 11).copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
