@@ -11,6 +11,7 @@ import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/format.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
+import 'package:moongazer/ui/screens/calendar_screen.dart';
 import 'package:moongazer/ui/widgets/infographic_cards.dart';
 import 'package:moongazer/ui/widgets/upcoming_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -185,6 +186,25 @@ void main() {
         await tester.pump(const Duration(milliseconds: 600));
         expect(tester.getTopLeft(card).dy, inInclusiveRange(0, 400));
       }
+
+      await unmount(tester);
+    });
+
+    testWidgets('the centred link under the phase opens the calendar',
+        (tester) async {
+      await setUpScreen(tester);
+
+      final link = find.byKey(const Key('viewLunarCalendar'));
+      final summary = find.byKey(const Key('nextPhaseSummary'));
+      expect(tester.getTopLeft(link).dy,
+          greaterThan(tester.getBottomLeft(summary).dy));
+      expect(tester.getCenter(link).dx,
+          closeTo(tester.getCenter(summary).dx, 0.5));
+
+      await tester.tap(link);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(CalendarScreen), findsOneWidget);
 
       await unmount(tester);
     });

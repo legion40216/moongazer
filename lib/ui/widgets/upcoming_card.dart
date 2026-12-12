@@ -19,7 +19,15 @@ class UpcomingCard extends StatelessWidget {
   /// Called when an event is tapped, to show the card with its details.
   final ValueChanged<LunarEventKind>? onEventTap;
 
-  const UpcomingCard({super.key, required this.state, this.onEventTap});
+  /// Called by the calendar link under the lunar phase. No callback, no link.
+  final VoidCallback? onViewCalendar;
+
+  const UpcomingCard({
+    super.key,
+    required this.state,
+    this.onEventTap,
+    this.onViewCalendar,
+  });
 
   Widget _link(LunarEventKind kind, Widget child) => _EventLink(
         onTap: onEventTap == null ? null : () => onEventTap!(kind),
@@ -103,6 +111,34 @@ class UpcomingCard extends StatelessWidget {
                 approaching: approaching,
               ),
             ),
+          // Outside the phase link above: this one leads to the calendar.
+          if (onViewCalendar != null) ...[
+            const SizedBox(height: 6),
+            Center(
+              child: TextButton(
+                key: const Key('viewLunarCalendar'),
+                onPressed: onViewCalendar,
+                style: TextButton.styleFrom(foregroundColor: AppColors.accent),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        'View lunar calendar',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.label(size: 12).copyWith(
+                          color: AppColors.accent,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(Icons.arrow_forward_rounded, size: 16),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

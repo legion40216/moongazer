@@ -29,6 +29,12 @@ final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
 
 final _lunarConditionsAnchor = GlobalKey();
 
+void _openCalendar(BuildContext context) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
+  );
+}
+
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
@@ -168,7 +174,11 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             onChanged: notifier.setOffset,
                             onNudge: notifier.nudgeOffset,
                           ),
-                        UpcomingCard(state: state, onEventTap: _showEvent),
+                        UpcomingCard(
+                          state: state,
+                          onEventTap: _showEvent,
+                          onViewCalendar: () => _openCalendar(context),
+                        ),
 
                         const SizedBox(height: 4),
 
@@ -287,9 +297,7 @@ class _HeroSection extends StatelessWidget {
               child: InkWell(
                 key: const Key('open-calendar'),
                 borderRadius: BorderRadius.circular(7),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
-                ),
+                onTap: () => _openCalendar(context),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
