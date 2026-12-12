@@ -79,56 +79,53 @@ void main() {
       expect(cycleFraction(40), 1);
     });
 
-    testWidgets('the phase timeline card shows the age on the 29.5 day scale',
+    testWidgets('the lunar conditions card shows each fact once',
         (tester) async {
       final state = await loadState(tester);
-      await pumpCard(tester, LunarEventsCard(state: state));
+      await pumpCard(tester, MoonStatusCard(state: state));
 
-      expect(find.text('Next'), findsNothing,
-          reason: 'the next phase date is shown in the Lunar Phase Card');
-      expect(find.byKey(const Key('cycleProgress')), findsOneWidget);
-      expect(find.text('0 days'), findsOneWidget);
-      expect(find.text('29.5 days'), findsOneWidget);
-      expect(find.text('${state.ageInDays.toStringAsFixed(1)} days elapsed'),
+      final illumination = (state.illumination * 100).toStringAsFixed(1);
+      expect(find.text(state.phase.label), findsOneWidget);
+      expect(find.text('$illumination%'), findsOneWidget);
+      expect(find.text('${state.ageInDays.toStringAsFixed(2)} days'),
           findsOneWidget);
+      expect(find.textContaining('elapsed'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
 
       final stripRect = tester.getRect(find.byKey(const Key('cycleProgress')));
       final startRect = tester.getRect(find.byKey(const Key('cycleStartLabel')));
       final endRect = tester.getRect(find.byKey(const Key('cycleEndLabel')));
+      expect(find.text('0 days'), findsOneWidget);
+      expect(find.text('29.5 days'), findsOneWidget);
       expect(startRect.left, closeTo(stripRect.left, 0.1));
       expect(endRect.right, closeTo(stripRect.right, 0.1));
 
-      // Five icons on the strip (new, first quarter, full, last quarter, new)
-      // plus one for each of the five milestone rows.
-      expect(find.byType(MoonPhaseIcon), findsNWidgets(10));
+      // New, first quarter, full, last quarter, new.
+      expect(find.byType(MoonPhaseIcon), findsNWidgets(5));
     });
 
-    testWidgets('a screen reader gets one sentence for the strip',
+    testWidgets('the phase timeline card does not repeat the cycle strip',
         (tester) async {
-      final handle = tester.ensureSemantics();
       final state = await loadState(tester);
       await pumpCard(tester, LunarEventsCard(state: state));
 
-      expect(
-        find.bySemanticsLabel(
-            RegExp(r'^Moon is \d+\.\d days into the 29\.5-day cycle, .+$')),
-        findsOneWidget,
-      );
-      handle.dispose();
+      expect(find.byKey(const Key('cycleProgress')), findsNothing);
+      // One icon for each of the five milestone rows.
+      expect(find.byType(MoonPhaseIcon), findsNWidgets(5));
     });
   });
 
   group('screen reader labels', () {
-    testWidgets('the illumination ring says the phase and the percentage',
-        (tester) async {
+    testWidgets('each lunar readout is spoken with its name', (tester) async {
       final handle = tester.ensureSemantics();
       final state = await loadState(tester);
       await pumpCard(tester, MoonStatusCard(state: state));
 
-      expect(
-        find.bySemanticsLabel(RegExp(r'^Moon .+, \d+\.\d percent illuminated$')),
-        findsOneWidget,
-      );
+      expect(find.bySemanticsLabel(RegExp(r'^ILLUMINATED\n\d+\.\d%$')),
+          findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp(r'^MOON AGE\n\d+\.\d\d days$')),
+          findsOneWidget);
       handle.dispose();
     });
 
