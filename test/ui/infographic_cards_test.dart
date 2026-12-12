@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:moongazer/core/astronomy/eclipse_calculator.dart';
 import 'package:moongazer/core/astronomy/moon_calculator.dart'
     show MoonPhaseLabel;
 import 'package:moongazer/core/clock/simulation_clock.dart';
@@ -144,10 +145,21 @@ void main() {
   });
 
   testWidgets('tapping an eclipse row selects that eclipse', (tester) async {
-    final state = await loadState(tester);
+    // loadState returns before the eclipse search finishes, and a row with no
+    // eclipse yet is not tappable, so fill them in.
+    final loaded = await loadState(tester);
+    final state = loaded.copyWith(
+      nextSolarEclipse:
+          EclipseCalculator.nextSolarEclipse(loaded.displayTime),
+      nextLunarEclipse:
+          EclipseCalculator.nextLunarEclipse(loaded.displayTime),
+    );
     final picked = <bool>[];
+    // At 2x text, to cover the chevron taking width from the row.
     await pumpCard(tester,
-        EclipseCard(state: state, onSelect: (e) => picked.add(e.isSolar)));
+        EclipseCard(state: state, onSelect: (e) => picked.add(e.isSolar)),
+        textScale: 2.0);
+    expect(tester.takeException(), isNull);
 
     await tester.tap(find.byKey(const Key('eclipseRow_solar')));
     await tester.tap(find.byKey(const Key('eclipseRow_lunar')));
