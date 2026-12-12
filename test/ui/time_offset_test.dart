@@ -77,6 +77,29 @@ void main() {
     }
   }
 
+  testWidgets('the 1h and 5m nudges share one row, 5m in the middle',
+      (tester) async {
+    await setUpScreen(tester);
+
+    final y = tester.getCenter(back).dy;
+    for (final f in [back5m, forward5m, forward]) {
+      expect(tester.getCenter(f).dy, closeTo(y, 0.5));
+    }
+    expect(tester.getCenter(back).dx,
+        lessThan(tester.getCenter(back5m).dx));
+    expect(tester.getCenter(back5m).dx,
+        lessThan(tester.getCenter(forward5m).dx));
+    expect(tester.getCenter(forward5m).dx,
+        lessThan(tester.getCenter(forward).dx));
+
+    // The two 5m buttons sit around the middle of the card.
+    final card = tester.getCenter(find.byKey(const Key('timeOffsetCard'))).dx;
+    final mid = (tester.getCenter(back5m).dx + tester.getCenter(forward5m).dx) / 2;
+    expect(mid, closeTo(card, 1));
+
+    await unmount(tester);
+  });
+
   testWidgets('the strip sits above the VIEWING card, at zero, with the '
       'slider centred', (tester) async {
     await setUpScreen(tester);

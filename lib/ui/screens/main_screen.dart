@@ -15,6 +15,7 @@ import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/next_event_card.dart';
+import '../widgets/infographic_cards.dart';
 import '../widgets/real_world_time_panel.dart';
 import '../widgets/time_offset_card.dart';
 import '../widgets/location_sheet.dart';
@@ -121,13 +122,13 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           onChanged: notifier.setOffset,
                           onNudge: notifier.nudgeOffset,
                         ),
-                        NextEventCard(state: state),
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
                           onChangeRate: notifier.setAccelerationRate,
                           onBackToSelected: notifier.returnToSelectedDate,
                         ),
+                        NextEventCard(state: state),
 
                         const SizedBox(height: 4),
 
@@ -212,6 +213,9 @@ class _HeroSection extends StatelessWidget {
             elongation: state.elongation,
             isNorthernHemisphere: state.isNorthernHemisphere,
             size: 220,
+            semanticLabel: 'Moon ${state.phase.label}, '
+                '${(state.illumination * 100).toStringAsFixed(1)} percent '
+                'illuminated',
           ),
 
           // Phase calendar – top left
@@ -222,7 +226,7 @@ class _HeroSection extends StatelessWidget {
               message: 'Phase calendar',
               child: InkWell(
                 key: const Key('open-calendar'),
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(7),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
                 ),
@@ -233,7 +237,7 @@ class _HeroSection extends StatelessWidget {
                     color: AppColors.accentFaint,
                     border: Border.all(
                         color: AppColors.accent.withValues(alpha: 0.5)),
-                    borderRadius: BorderRadius.circular(3),
+                    borderRadius: BorderRadius.circular(7),
                   ),
                   child: const Icon(Icons.calendar_month_outlined,
                       size: 16, color: AppColors.accentDim),
@@ -258,7 +262,7 @@ class _HeroSection extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.surface.withValues(alpha: 0.75),
                 border: Border.all(color: AppColors.cardBorder),
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(7),
               ),
               child: Text(
                 '${state.phase.emoji}  ${state.phase.label}  '
@@ -284,7 +288,7 @@ class _HemisphereBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.accentFaint,
         border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.circular(7),
       ),
       child: Text(
         isNorthern ? '🌐  N' : '🌐  S',
@@ -315,8 +319,8 @@ class _ViewingCard extends StatelessWidget {
 
   // Amber marks a manually selected/frozen moment; blue marks accelerated
   // time; green is used for live time, including when live time is paused.
-  static const _selectedColor = Color(0xFFFFC46B);
-  static const _accelColor = Color(0xFF75C9FF);
+  static const _selectedColor = AppColors.playbackSelected;
+  static const _accelColor = AppColors.playbackAccelerated;
 
   Widget _badge(String text, Color color) => Container(
         margin: const EdgeInsets.only(left: 6),
@@ -324,7 +328,7 @@ class _ViewingCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.14),
           border: Border.all(color: color.withValues(alpha: 0.55)),
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(7),
         ),
         child: Text(text,
             style: AppTextStyles.label(size: 9)
@@ -351,7 +355,7 @@ class _ViewingCard extends StatelessWidget {
           labelPadding: EdgeInsets.zero,
           padding: const EdgeInsets.symmetric(horizontal: 4),
           labelStyle: AppTextStyles.label(size: 10).copyWith(
-            color: selected ? const Color(0xFF101010) : _accelColor,
+            color: selected ? AppColors.inkOnAccent : _accelColor,
             fontWeight: FontWeight.w700,
           ),
           selectedColor: _accelColor,
@@ -394,7 +398,7 @@ class _ViewingCard extends StatelessWidget {
               ? AppColors.cardBorder
               : clockColor.withValues(alpha: 0.55),
         ),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

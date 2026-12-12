@@ -27,7 +27,7 @@ class RealWorldTimePanel extends StatelessWidget {
       child: InkWell(
         key: const Key('return-to-live-time'),
         onTap: onReturnToLive,
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(9),
         child: Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -35,7 +35,7 @@ class RealWorldTimePanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.card.withValues(alpha: 0.72),
         border: Border.all(color: AppColors.cardBorder),
-        borderRadius: BorderRadius.circular(5),
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -65,9 +65,7 @@ class RealWorldTimePanel extends StatelessWidget {
             children: [
               Text(
                 _realTimeClockFmt.format(localNow),
-                style: AppTextStyles.value(size: 16).copyWith(
-                  color: AppColors.textPrimary.withValues(alpha: 0.9),
-                ),
+                style: AppTextStyles.hero(size: 16),
               ),
               Text(
                 _realTimeDateFmt.format(localNow),

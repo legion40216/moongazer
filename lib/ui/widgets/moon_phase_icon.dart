@@ -10,24 +10,33 @@ import '../theme/app_theme.dart';
 /// [elongation] is the true elongation in degrees (0 new, 90 first quarter,
 /// 180 full, 270 last quarter); it decides the shape and which side is lit.
 /// [isNorthernHemisphere] flips the lit side for a southern-hemisphere view.
+///
+/// Screen readers skip the icon unless [semanticLabel] is given: wherever it
+/// sits beside text that already names the phase, a second "image" would only
+/// add noise. Pass a label where the icon is the only statement of the phase.
 class MoonPhaseIcon extends StatelessWidget {
   final double elongation;
   final bool isNorthernHemisphere;
   final double size;
+  final String? semanticLabel;
 
   const MoonPhaseIcon({
     super.key,
     required this.elongation,
     required this.isNorthernHemisphere,
     this.size = 32,
+    this.semanticLabel,
   });
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
+    final icon = CustomPaint(
       size: Size.square(size),
       painter: _MoonPhaseIconPainter(elongation, isNorthernHemisphere),
     );
+    final label = semanticLabel;
+    if (label == null) return ExcludeSemantics(child: icon);
+    return Semantics(label: label, image: true, child: icon);
   }
 }
 

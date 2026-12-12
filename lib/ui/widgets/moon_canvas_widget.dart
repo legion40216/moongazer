@@ -29,12 +29,17 @@ class MoonCanvasWidget extends StatelessWidget {
   final bool isNorthernHemisphere;
   final double size;
 
+  /// What a screen reader says for the picture, e.g. "Moon waxing gibbous,
+  /// 62.3 percent illuminated". Without it the picture is skipped.
+  final String? semanticLabel;
+
   const MoonCanvasWidget({
     super.key,
     required this.illumination,
     required this.elongation,
     required this.isNorthernHemisphere,
     this.size = 220,
+    this.semanticLabel,
   });
 
   @override
@@ -42,7 +47,7 @@ class MoonCanvasWidget extends StatelessWidget {
     // Same radius the painters use, so the photo, shadow and rim line up.
     final r = size / 2 - 2;
 
-    return SizedBox(
+    final moon = SizedBox(
       width: size,
       height: size,
       child: Stack(
@@ -88,6 +93,14 @@ class MoonCanvasWidget extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    final label = semanticLabel;
+    if (label == null) return ExcludeSemantics(child: moon);
+    return Semantics(
+      label: label,
+      image: true,
+      child: ExcludeSemantics(child: moon),
     );
   }
 }

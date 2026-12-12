@@ -40,6 +40,18 @@ UpcomingLunarEvent? nextMajorEvent(MoonState state) =>
       LunarEventKind.apogee: state.nextApogee,
     });
 
+/// The soonest of the four major phases (new, first quarter, full, last
+/// quarter) after the viewed time. Perigee and apogee are left out, so a
+/// phase card never shows an apsis. Shares [_soonestAfter] with
+/// [nextMajorEvent], so both always agree on the underlying times.
+UpcomingLunarEvent? nextPhase(MoonState state) =>
+    _soonestAfter(state.displayTime, {
+      LunarEventKind.firstQuarter: state.firstQuarter,
+      LunarEventKind.fullMoon: state.fullMoon,
+      LunarEventKind.lastQuarter: state.lastQuarter,
+      LunarEventKind.newMoon: state.nextNewMoon,
+    });
+
 /// The next moonrise or moonset, whichever comes first. Null without a
 /// location, or when neither happens within the search window.
 ///

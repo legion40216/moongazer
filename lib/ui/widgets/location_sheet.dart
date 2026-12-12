@@ -6,6 +6,7 @@ import '../../core/models/geo_location.dart';
 import '../../core/models/hemisphere.dart';
 import '../../providers/providers.dart';
 import '../theme/app_theme.dart';
+import 'app_choice_chip.dart';
 
 /// Bottom sheet for choosing where moonrise/moonset are calculated.
 Future<void> showLocationSheet(BuildContext context) {
@@ -121,18 +122,14 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
                 spacing: 8,
                 children: [
                   for (final mode in HemisphereMode.values)
-                    ChoiceChip(
-                      label: Text(
-                        mode == HemisphereMode.auto
-                            ? 'Auto (from location)'
-                            : mode == HemisphereMode.north
-                                ? 'Northern'
-                                : 'Southern',
-                        style: AppTextStyles.label(size: 11),
-                      ),
+                    AppChoiceChip(
+                      label: mode == HemisphereMode.auto
+                          ? 'Auto (from location)'
+                          : mode == HemisphereMode.north
+                              ? 'Northern'
+                              : 'Southern',
                       selected: settings.hemisphereMode == mode,
-                      selectedColor: AppColors.accentFaint,
-                      onSelected: (_) => ref
+                      onSelected: () => ref
                           .read(settingsProvider.notifier)
                           .setHemisphereMode(mode),
                     ),

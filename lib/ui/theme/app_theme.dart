@@ -4,20 +4,32 @@ import 'package:google_fonts/google_fonts.dart';
 class AppColors {
   AppColors._();
 
-  static const background = Color(0xFF000000);
-  static const surface = Color(0xFF0A0F1E);
-  static const card = Color(0xFF0D1220);
-  static const cardBorder = Color(0xFF1A2A1A);
+  // One cool neutral family (blue-grey on bluish-black) plus the brand green.
+  // Rule: neutrals + green for active state + a few functional colors that each
+  // mean one thing (apogee, selected/accelerated time, sun, eclipse shadow).
+  // Add a color only if it carries a meaning none of these already does.
+  // Every text color is at least 4.5:1 against [card] and [surface] (WCAG AA);
+  // check new text colors the same way before adding them.
+  static const background = Color(0xFF000000); // behind the star field
+  static const surface = Color(0xFF0F1628); // sheets and dialogs
+  static const card = Color(0xFF0B1020); // cards: bluish black
+  static const cardBorder = Color(0xFF1F2A47);
 
-  static const accent = Color(0xFF00FF00); // classic lime green
-  static const accentDim = Color(0xFF44CC44);
-  static const accentFaint = Color(0xFF1A3A1A);
-  static const dateSelected = Color(0xFFFFB300); // amber: user-selected date
+  static const accent = Color(0xFF00FF00); // electric green: brand and active state, 13.8:1
+  static const textPrimary = Color(0xFFE6ECF5); // headings and readouts, 15.9:1
+  static const textSecondary = Color(0xFFA9B7CE); // descriptions and support, 9.3:1
+  static const textDim = Color(0xFF8696B5); // eyebrows, captions, hints, 6.3:1
 
-  static const textPrimary = Color(0xFF00FF00);
-  static const textSecondary = Color(0xFF66BB66);
-  static const textDim = Color(0xFF335533);
-
+  static const accentDim = Color(0xFF00B300); // 6.7:1
+  static const accentFaint = Color(0xFF0D2620); // tinted fill behind green
+  static const dateSelected = accent;
+  static const apogee = Color(0xFF6FB1FF); // cool blue: distinct from Earth (sage) and perigee (green)
+  // Functional colors: each marks one meaning, so they live here and nowhere else.
+  static const playbackSelected = Color(0xFFFFC46B); // manually chosen / frozen moment
+  static const playbackAccelerated = Color(0xFF75C9FF); // accelerated (Skip) time
+  static const inkOnAccent = Color(0xFF101010); // text on a filled accent chip
+  static const sun = Color(0xFFFFD36B);
+  static const eclipseShadow = Color(0xFF1A2438); // Earth's shadow on the Moon
   static const moonSurface = Color(0xFFE8E0C8);
   static const moonShadow = Color(0xFF050A15);
   static const moonGlow = Color(0xFFFFFFAA);
@@ -26,32 +38,36 @@ class AppColors {
 class AppTextStyles {
   AppTextStyles._();
 
+  // Instrument readouts: numbers, distances, dates and times.
   static TextStyle mono({
     double size = 13,
     Color color = AppColors.textPrimary,
     FontWeight weight = FontWeight.w400,
-  }) =>
-      GoogleFonts.spaceMono(
+  }) => GoogleFonts.spaceMono(
         fontSize: size,
         color: color,
         fontWeight: weight,
       );
 
-  static TextStyle label({double size = 11}) => mono(
-        size: size,
+  // Supporting labels and descriptions.
+  static TextStyle label({double size = 11}) => GoogleFonts.inter(
+        fontSize: size,
         color: AppColors.textSecondary,
+        fontWeight: FontWeight.w500,
       );
 
   static TextStyle value({double size = 13}) => mono(
         size: size,
         color: AppColors.textPrimary,
-        weight: FontWeight.w700,
+        weight: FontWeight.w600,
       );
 
-  static TextStyle heading({double size = 15}) => mono(
-        size: size,
-        color: AppColors.accentDim,
-        weight: FontWeight.w700,
+  // Section and phase headings.
+  static TextStyle heading({double size = 15}) => GoogleFonts.manrope(
+        fontSize: size,
+        color: AppColors.textPrimary,
+        fontWeight: FontWeight.w700,
+        height: 1.2,
       );
 
   static TextStyle hero({double size = 22}) => mono(
@@ -59,33 +75,37 @@ class AppTextStyles {
         color: AppColors.accent,
         weight: FontWeight.w700,
       );
+
+  static TextStyle cardValue({double size = 13}) => value(size: size);
+  static TextStyle cardEmphasis({double size = 22}) => hero(size: size);
 }
 
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get dark => ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: AppColors.background,
-        colorScheme: const ColorScheme.dark(
-          primary: AppColors.accent,
-          secondary: AppColors.accentDim,
-          surface: AppColors.surface,
-        ),
-        textTheme: GoogleFonts.spaceMonoTextTheme(
-          ThemeData.dark().textTheme,
-        ).apply(
-          bodyColor: AppColors.textPrimary,
-          displayColor: AppColors.textPrimary,
-        ),
-        cardTheme: const CardThemeData(
-          color: AppColors.card,
-          margin: EdgeInsets.zero,
-        ),
-        dividerTheme: const DividerThemeData(
-          color: AppColors.cardBorder,
-          thickness: 1,
-        ),
-        iconTheme: const IconThemeData(color: AppColors.accentDim),
-      );
+  static ThemeData get dark {
+    final base = ThemeData.dark();
+    return base.copyWith(
+      brightness: Brightness.dark,
+      scaffoldBackgroundColor: AppColors.background,
+      colorScheme: const ColorScheme.dark(
+        primary: AppColors.accent,
+        secondary: AppColors.textSecondary,
+        surface: AppColors.surface,
+      ),
+      textTheme: GoogleFonts.interTextTheme(base.textTheme).apply(
+        bodyColor: AppColors.textPrimary,
+        displayColor: AppColors.textPrimary,
+      ),
+      cardTheme: const CardThemeData(
+        color: AppColors.card,
+        margin: EdgeInsets.zero,
+      ),
+      dividerTheme: const DividerThemeData(
+        color: AppColors.cardBorder,
+        thickness: 1,
+      ),
+      iconTheme: const IconThemeData(color: AppColors.accent),
+    );
+  }
 }
