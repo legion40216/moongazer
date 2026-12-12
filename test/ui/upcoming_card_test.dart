@@ -11,6 +11,7 @@ import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/format.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
+import 'package:moongazer/ui/widgets/infographic_cards.dart';
 import 'package:moongazer/ui/widgets/upcoming_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -164,6 +165,26 @@ void main() {
               tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy));
       expect(card, greaterThan(tester.getTopLeft(find.text('VIEWING')).dy));
       expect(find.byKey(const Key('nextRiseSetName')), findsNothing);
+
+      await unmount(tester);
+    });
+
+    testWidgets('tapping an event scrolls to its card', (tester) async {
+      await setUpScreen(tester);
+      tester.view.physicalSize = const Size(400, 800);
+      await tester.pump();
+
+      for (final (row, card) in [
+        (eventRow('apogee'), find.byType(PeriapsisCard)),
+        (find.byKey(const Key('nextPhaseName')), find.byType(LunarEventsCard)),
+      ]) {
+        await tester.ensureVisible(row);
+        await tester.pump();
+        await tester.tap(row);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(tester.getTopLeft(card).dy, inInclusiveRange(0, 400));
+      }
 
       await unmount(tester);
     });

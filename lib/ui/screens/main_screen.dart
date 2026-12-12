@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/clock/simulation_clock.dart';
 import '../../core/models/hemisphere.dart';
 import '../../core/models/moon_state.dart';
+import '../../core/models/next_lunar_event.dart';
 import '../../core/astronomy/moon_calculator.dart';
 import '../../providers/providers.dart';
 import '../../services/audio_service.dart';
@@ -37,6 +38,12 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
 
+  // The cards an event in the Upcoming card can lead to.
+  final _skyAnchor = GlobalKey();
+  final _phasesAnchor = GlobalKey();
+  final _orbitAnchor = GlobalKey();
+  final _eclipseAnchor = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -53,8 +60,23 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     }
   }
 
-  void _showLunarConditions() {
-    final target = _lunarConditionsAnchor.currentContext;
+  void _showLunarConditions() => _scrollTo(_lunarConditionsAnchor);
+
+  void _showEvent(LunarEventKind kind) => _scrollTo(switch (kind) {
+        LunarEventKind.moonrise || LunarEventKind.moonset => _skyAnchor,
+        LunarEventKind.perigee || LunarEventKind.apogee => _orbitAnchor,
+        LunarEventKind.solarEclipse ||
+        LunarEventKind.lunarEclipse =>
+          _eclipseAnchor,
+        LunarEventKind.newMoon ||
+        LunarEventKind.firstQuarter ||
+        LunarEventKind.fullMoon ||
+        LunarEventKind.lastQuarter =>
+          _phasesAnchor,
+      });
+
+  void _scrollTo(GlobalKey anchor) {
+    final target = anchor.currentContext;
     if (target == null) return;
     Scrollable.ensureVisible(
       target,
@@ -145,18 +167,30 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             onChanged: notifier.setOffset,
                             onNudge: notifier.nudgeOffset,
                           ),
-                        UpcomingCard(state: state),
+                        UpcomingCard(state: state, onEventTap: _showEvent),
 
                         const SizedBox(height: 4),
 
                         // ── Data cards ──────────────────────────────────
-                        MoonTimesCard(
-                          state: state,
-                          onEditLocation: () => showLocationSheet(context),
+                        KeyedSubtree(
+                          key: _skyAnchor,
+                          child: MoonTimesCard(
+                            state: state,
+                            onEditLocation: () => showLocationSheet(context),
+                          ),
                         ),
-                        LunarEventsCard(state: state),
-                        PeriapsisCard(state: state),
-                        EclipseCard(state: state),
+                        KeyedSubtree(
+                          key: _phasesAnchor,
+                          child: LunarEventsCard(state: state),
+                        ),
+                        KeyedSubtree(
+                          key: _orbitAnchor,
+                          child: PeriapsisCard(state: state),
+                        ),
+                        KeyedSubtree(
+                          key: _eclipseAnchor,
+                          child: EclipseCard(state: state),
+                        ),
                         RemindersCard(
                           prefs: ref.watch(reminderPrefsProvider),
                           onManage: () => showRemindersSheet(context),
