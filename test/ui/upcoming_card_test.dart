@@ -203,8 +203,6 @@ void main() {
       expect(phase, greaterThan(upcoming));
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
       expect(text(tester, 'nextPhaseSummaryLabel'), 'Next');
-      final fullMoonDate =
-          formatEventDateTime(stateOf(tester).fullMoon).split(' · ').first;
       final followingDate =
           formatEventDateTime(stateOf(tester).lastQuarter).split(' · ').first;
       expect(text(tester, 'nextPhaseSummaryValue'), 'Last Quarter • $followingDate');
