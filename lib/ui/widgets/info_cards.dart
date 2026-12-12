@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import '../../core/astronomy/moon_trajectory.dart';
 import '../../core/models/geo_location.dart';
 import '../../core/models/moon_state.dart';
 import '../../core/notifications/reminder_models.dart';
 import '../../services/time_zone_service.dart';
 import '../theme/app_theme.dart';
+import 'moon_altitude_chart.dart';
 
 // ── Shared formatters ────────────────────────────────────────────────────────
 
@@ -93,7 +95,7 @@ class _Row extends StatelessWidget {
 // Moonrise / moonset (needs a location)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-class MoonTimesCard extends StatelessWidget {
+class MoonTimesCard extends StatefulWidget {
   final MoonState state;
   final VoidCallback onEditLocation;
 
@@ -103,7 +105,38 @@ class MoonTimesCard extends StatelessWidget {
     required this.onEditLocation,
   });
 
+  @override
+  State<MoonTimesCard> createState() => _MoonTimesCardState();
+}
+
+class _MoonTimesCardState extends State<MoonTimesCard> {
+  // The day's curve is ~300 ephemeris evaluations, so compute it once per
+  // local day and place; only the "now" marker is evaluated on each tick.
+  MoonTrajectory? _trajectory;
+
+  MoonTrajectory? _trajectoryFor(MoonState state) {
+    final loc = state.location;
+    if (loc == null) return null;
+    final day = TimeZoneService.localDayBounds(
+        state.displayTime.toUtc(), loc.timeZoneName);
+    final cached = _trajectory;
+    if (cached != null &&
+        cached.startUtc == day.startUtc &&
+        cached.endUtc == day.endUtc &&
+        cached.latitude == loc.latitude &&
+        cached.longitude == loc.longitude) {
+      return cached;
+    }
+    return _trajectory = MoonTrajectory.compute(
+      startUtc: day.startUtc,
+      endUtc: day.endUtc,
+      latitude: loc.latitude,
+      longitude: loc.longitude,
+    );
+  }
+
   String _fmtEvent(DateTime? utcEvent) {
+    final state = widget.state;
     if (utcEvent == null) return 'None within 3 days';
     final tzName = state.location?.timeZoneName;
     final ev = TimeZoneService.toZone(utcEvent, tzName);
@@ -121,9 +154,12 @@ class MoonTimesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final loc = state.location;
     final rise = state.nextMoonrise;
     final set = state.nextMoonset;
+    final trajectory = _trajectoryFor(state);
+    final note = trajectory == null ? null : moonDayNote(trajectory);
     final source = loc == null
         ? null
         : loc.source == LocationSource.gps
@@ -142,17 +178,31 @@ class MoonTimesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('SKY OBSERVATION',
-              style: AppTextStyles.label(size: 9).copyWith(
-                color: AppColors.textDim,
-                letterSpacing: 1.35,
-                fontWeight: FontWeight.w700,
-              )),
+          Row(
+            children: [
+              Expanded(
+                child: Text('SKY OBSERVATION',
+                    style: AppTextStyles.label(size: 9).copyWith(
+                      color: AppColors.textDim,
+                      letterSpacing: 1.35,
+                      fontWeight: FontWeight.w700,
+                    )),
+              ),
+              if (loc != null)
+                Text(
+                  _dateFmt.format(TimeZoneService.toZone(
+                      state.displayTime.toUtc(), loc.timeZoneName)),
+                  key: const Key('moonTimesDate'),
+                  style: AppTextStyles.label(size: 9)
+                      .copyWith(color: AppColors.textDim),
+                ),
+            ],
+          ),
           const SizedBox(height: 3),
           Text('Moonrise & Moonset',
               style: AppTextStyles.heading(size: 13)),
           const SizedBox(height: 12),
-          if (loc == null) ...[
+          if (loc == null || trajectory == null) ...[
             Text(
               'Set your location to see when the Moon rises and sets.',
               style: AppTextStyles.label(size: 12),
@@ -161,7 +211,7 @@ class MoonTimesCard extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: OutlinedButton.icon(
-                onPressed: onEditLocation,
+                onPressed: widget.onEditLocation,
                 icon: const Icon(Icons.location_on_outlined, size: 18),
                 label: Text('Set location',
                     style: AppTextStyles.value(size: 12)),
@@ -171,14 +221,21 @@ class MoonTimesCard extends StatelessWidget {
               ),
             ),
           ] else ...[
-            SizedBox(
-              height: 100,
-              width: double.infinity,
-              child: CustomPaint(
-                painter: _MoonHorizonPainter(),
-                child: const SizedBox.expand(),
-              ),
+            MoonAltitudeChart(
+              key: const Key('moonAltitudeChart'),
+              trajectory: trajectory,
+              nowUtc: state.displayTime.toUtc(),
+              elongation: state.elongation,
+              isNorthernHemisphere: state.isNorthernHemisphere,
+              timeZoneName: loc.timeZoneName,
             ),
+            if (note != null) ...[
+              const SizedBox(height: 6),
+              Text(note,
+                  key: const Key('moonDayNote'),
+                  style: AppTextStyles.label(size: 11)
+                      .copyWith(color: AppColors.textDim)),
+            ],
             const SizedBox(height: 12),
             Row(
               children: [
@@ -210,7 +267,7 @@ class MoonTimesCard extends StatelessWidget {
                       style: AppTextStyles.label(size: 9)),
                 ),
                 TextButton.icon(
-                  onPressed: onEditLocation,
+                  onPressed: widget.onEditLocation,
                   icon: const Icon(Icons.edit_location_alt_outlined, size: 15),
                   label: Text('Change',
                       style: AppTextStyles.label(size: 10)
@@ -257,72 +314,6 @@ class _MoonTimeMetric extends StatelessWidget {
       ],
     );
   }
-}
-
-class _MoonHorizonPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final horizonY = size.height * .78;
-    final path = Path()
-      ..moveTo(0, horizonY)
-      ..quadraticBezierTo(size.width * .5, size.height * .02,
-          size.width, horizonY);
-
-    final arcPaint = Paint()
-      ..color = AppColors.accent.withValues(alpha: .7)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4;
-    final dashPath = Path();
-    for (final metric in path.computeMetrics()) {
-      double distance = 0;
-      while (distance < metric.length) {
-        dashPath.addPath(
-          metric.extractPath(distance, ((distance + 5) < metric.length ? distance + 5 : metric.length)),
-          Offset.zero,
-        );
-        distance += 9;
-      }
-    }
-    canvas.drawPath(dashPath, arcPaint);
-
-    final horizonPaint = Paint()
-      ..color = AppColors.cardBorder
-      ..strokeWidth = 1;
-    canvas.drawLine(Offset(0, horizonY), Offset(size.width, horizonY),
-        horizonPaint);
-
-    final moonCenter = Offset(size.width * .5, size.height * .25);
-    canvas.drawCircle(
-      moonCenter,
-      9,
-      Paint()..color = AppColors.textPrimary,
-    );
-    canvas.drawCircle(
-      moonCenter.translate(4, -2),
-      8,
-      Paint()..color = AppColors.card,
-    );
-
-    final markerPaint = Paint()..color = AppColors.accent;
-    canvas.drawCircle(Offset(5, horizonY), 3, markerPaint);
-    canvas.drawCircle(Offset(size.width - 5, horizonY), 3, markerPaint);
-
-    final textStyle = AppTextStyles.label(size: 8)
-        .copyWith(color: AppColors.textDim);
-    final left = TextPainter(
-      text: TextSpan(text: 'RISE', style: textStyle),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    final right = TextPainter(
-      text: TextSpan(text: 'SET', style: textStyle),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    left.paint(canvas, Offset(0, horizonY + 6));
-    right.paint(canvas, Offset(size.width - right.width, horizonY + 6));
-  }
-
-  @override
-  bool shouldRepaint(covariant _MoonHorizonPainter oldDelegate) => false;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

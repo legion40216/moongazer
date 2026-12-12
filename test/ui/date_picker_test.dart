@@ -105,6 +105,8 @@ void main() {
     // The real-world reference is separate; the VIEWING card remains present.
     expect(find.text('REAL-WORLD TIME'), findsOneWidget);
     expect(find.text('VIEWING'), findsOneWidget);
+    expect(find.text('TIME SOURCE'), findsNothing,
+        reason: 'a selected date replaces the live time-offset source');
     expect(find.text('Play'), findsOneWidget);
     // The headline date is the selected one...
     expect(find.textContaining('15 Dec 2026'), findsWidgets);
@@ -117,6 +119,8 @@ void main() {
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('REAL-WORLD TIME'), findsNothing);
+    expect(find.text('TIME SOURCE'), findsOneWidget,
+        reason: 'returning to live restores the time-offset source');
     expect(find.textContaining('Now:'), findsNothing);
     expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
     expect(find.text('Pick Date'), findsOneWidget);
@@ -153,6 +157,7 @@ void main() {
     expect(find.text('REAL-WORLD TIME'), findsOneWidget);
     expect(find.text('Total solar eclipse'), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('TIME SOURCE'), findsNothing);
     // 8 Apr 2024 18:17 UTC shown in local time (the day can differ by zone,
     // the month and year cannot).
     expect(find.textContaining('Apr 2024'), findsWidgets);

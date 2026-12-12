@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/models/moon_state.dart';
 import '../../core/models/next_lunar_event.dart';
@@ -21,6 +22,7 @@ class UpcomingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final events = upcomingEvents(state);
     final phase = nextPhase(state);
+    final following = followingPhase(state);
     final remaining = phase?.time.difference(state.displayTime);
     final approaching = remaining != null &&
         remaining <= kApproachingWindow &&
@@ -74,6 +76,7 @@ class UpcomingCard extends StatelessWidget {
           _PhaseSection(
             state: state,
             phase: phase,
+            following: following,
             remaining: remaining,
             approaching: approaching,
           ),
@@ -290,25 +293,29 @@ class _RecentEventRow extends StatelessWidget {
 class _PhaseSection extends StatelessWidget {
   final MoonState state;
   final UpcomingLunarEvent? phase;
+  final UpcomingLunarEvent? following;
   final Duration? remaining;
   final bool approaching;
 
   const _PhaseSection({
     required this.state,
     required this.phase,
+    required this.following,
     required this.remaining,
     required this.approaching,
   });
 
   @override
   Widget build(BuildContext context) {
+    // A public field can't be null-promoted, so read it once.
+    final next = following;
     final event = phase;
     return Column(
       key: const Key('nextPhaseSection'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          approaching ? 'APPROACHING PHASE' : 'NEXT LUNAR PHASE',
+          approaching ? 'APPROACHING PHASE' : 'UPCOMING LUNAR PHASE',
           key: const Key('nextPhaseHeading'),
           style: AppTextStyles.label(size: 9).copyWith(
             letterSpacing: 1.25,
@@ -374,6 +381,34 @@ class _PhaseSection extends StatelessWidget {
               ),
             ],
           ),
+        const SizedBox(height: 14),
+        Container(height: 1, color: AppColors.cardBorder),
+        const SizedBox(height: 10),
+        Row(
+          key: const Key('nextPhaseSummary'),
+          children: [
+            Text(
+              'Next',
+              key: const Key('nextPhaseSummaryLabel'),
+              style: AppTextStyles.label(size: 10).copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                next == null
+                    ? 'Unavailable'
+                    : '${next.kind.label} • ${DateFormat('d MMM', 'en_US').format(next.time.toLocal())}',
+                key: const Key('nextPhaseSummaryValue'),
+                textAlign: TextAlign.right,
+                style: AppTextStyles.value(size: 11).copyWith(
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

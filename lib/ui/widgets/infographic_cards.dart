@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/models/moon_state.dart';
 import '../../core/astronomy/moon_calculator.dart' show MoonPhaseLabel;
@@ -220,7 +221,7 @@ class LunarEventsCard extends StatelessWidget {
     return _DataCard(
       eyebrow: 'The lunar cycle',
       title: 'Phase timeline',
-      trailing: Text('5 MILESTONES', style: AppTextStyles.label(size: 9)),
+      trailing: Text('29.53-DAY CYCLE', style: AppTextStyles.label(size: 9)),
       child: Column(
         children: [
           for (var i = 0; i < phases.length; i++)
@@ -230,7 +231,191 @@ class LunarEventsCard extends StatelessWidget {
               isLast: i == phases.length - 1,
               isCurrent: _isCurrentPhase(state.displayTime, phases, i),
             ),
+          const SizedBox(height: 14),
+          Container(height: 1, color: AppColors.cardBorder),
+          const SizedBox(height: 12),
+          _CycleProgress(
+            ageInDays: state.ageInDays,
+            northern: state.isNorthernHemisphere,
+            phaseLabel: state.phase.label,
+          ),
         ],
+      ),
+    );
+  }
+}
+
+/// Length of one lunation (new moon to the next new moon), in days.
+const double _synodicDays = 29.530588861;
+
+/// How far through the lunation a Moon [ageInDays] old is: 0 at new moon, 1
+/// at the next new moon. Out-of-range ages are held to the ends.
+double cycleFraction(double ageInDays) =>
+    (ageInDays / _synodicDays).clamp(0.0, 1.0).toDouble();
+
+/// Where the Moon is in its 29.53-day cycle: the phase name, a row of phase
+/// icons at their place on the cycle, and a bar filled to the Moon's age.
+///
+/// The icons sit at the quarter points of the cycle (new, first quarter, full,
+/// last quarter, new again), so the bar and the icons share one scale. Read by
+/// a screen reader as a single sentence.
+class _CycleProgress extends StatelessWidget {
+  static const double _icon = 18;
+  static const double _thumb = 10;
+  static const double _track = 4;
+
+  static const _marks = <({double fraction, double elongation})>[
+    (fraction: 0.0, elongation: 0.0),
+    (fraction: 0.25, elongation: 90.0),
+    (fraction: 0.5, elongation: 180.0),
+    (fraction: 0.75, elongation: 270.0),
+    (fraction: 1.0, elongation: 0.0),
+  ];
+
+  final double ageInDays;
+  final bool northern;
+  final String phaseLabel;
+
+  const _CycleProgress({
+    required this.ageInDays,
+    required this.northern,
+    required this.phaseLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fraction = cycleFraction(ageInDays);
+    final elapsed = ageInDays.clamp(0.0, _synodicDays).toStringAsFixed(1);
+    final total = _synodicDays.toStringAsFixed(1);
+    final dim = AppColors.textDim.withValues(alpha: .25);
+
+    return Semantics(
+      key: const Key('cycleProgress'),
+      container: true,
+      label: 'Moon is $elapsed days into the $total-day cycle, $phaseLabel',
+      child: ExcludeSemantics(
+        child: LayoutBuilder(builder: (context, constraints) {
+          // Icons and bar share one scale: the bar is inset by half an icon on
+          // each side so an icon's centre sits exactly on its point of the bar.
+          final inner = math.max(0.0, constraints.maxWidth - _icon);
+          final thumbX = _icon / 2 + fraction * inner;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                phaseLabel.toUpperCase(),
+                style: AppTextStyles.label(size: 10)
+                    .copyWith(color: AppColors.accent, letterSpacing: .6),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: _icon,
+                width: double.infinity,
+                child: Stack(
+                  children: [
+                    for (final m in _marks)
+                      Positioned(
+                        left: m.fraction * inner,
+                        top: 0,
+                        child: MoonPhaseIcon(
+                          elongation: m.elongation,
+                          isNorthernHemisphere: northern,
+                          size: _icon,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 7),
+              SizedBox(
+                height: _thumb,
+                width: double.infinity,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned(
+                      left: _icon / 2,
+                      right: _icon / 2,
+                      top: (_thumb - _track) / 2,
+                      height: _track,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: dim,
+                          borderRadius: BorderRadius.circular(_track / 2),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: _icon / 2,
+                      top: (_thumb - _track) / 2,
+                      width: fraction * inner,
+                      height: _track,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: BorderRadius.circular(_track / 2),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: thumbX - _thumb / 2,
+                      top: 0,
+                      width: _thumb,
+                      height: _thumb,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: AppColors.accent,
+                          border: Border.all(color: AppColors.card, width: 1.5),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 7),
+              // Each label may wrap, so large system text never overflows.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '0 days',
+                        key: const Key('cycleStartLabel'),
+                        style: AppTextStyles.label(size: 10),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.center,
+                      child: Text(
+                        '$elapsed days elapsed',
+                        key: const Key('cycleElapsedLabel'),
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.label(size: 10)
+                            .copyWith(color: AppColors.accent),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        '$total days',
+                        key: const Key('cycleEndLabel'),
+                        textAlign: TextAlign.right,
+                        style: AppTextStyles.label(size: 10),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          );
+        }),
       ),
     );
   }

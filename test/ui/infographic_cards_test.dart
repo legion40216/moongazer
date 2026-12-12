@@ -8,6 +8,7 @@ import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
 import 'package:moongazer/ui/widgets/info_cards.dart' show BottomControls;
 import 'package:moongazer/ui/widgets/infographic_cards.dart';
+import 'package:moongazer/ui/widgets/moon_phase_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The infographic cards on their own, at a phone width, at several text
@@ -66,6 +67,54 @@ void main() {
       // Perigee and apogee are named once, in the rows below the diagram.
       expect(find.text('PERIGEE'), findsOneWidget);
       expect(find.text('APOGEE'), findsOneWidget);
+    });
+  });
+
+  group('cycle progress', () {
+    test('cycleFraction maps age onto 0..1 and holds to the ends', () {
+      expect(cycleFraction(0), 0);
+      expect(cycleFraction(29.530588861 / 2), closeTo(0.5, 1e-12));
+      expect(cycleFraction(29.530588861), 1);
+      expect(cycleFraction(-3), 0);
+      expect(cycleFraction(40), 1);
+    });
+
+    testWidgets('the phase timeline card shows the age on the 29.5 day scale',
+        (tester) async {
+      final state = await loadState(tester);
+      await pumpCard(tester, LunarEventsCard(state: state));
+
+      expect(find.text('Next'), findsNothing,
+          reason: 'the next phase date is shown in the Lunar Phase Card');
+      expect(find.byKey(const Key('cycleProgress')), findsOneWidget);
+      expect(find.text('0 days'), findsOneWidget);
+      expect(find.text('29.5 days'), findsOneWidget);
+      expect(find.text('${state.ageInDays.toStringAsFixed(1)} days elapsed'),
+          findsOneWidget);
+
+      final stripRect = tester.getRect(find.byKey(const Key('cycleProgress')));
+      final startRect = tester.getRect(find.byKey(const Key('cycleStartLabel')));
+      final endRect = tester.getRect(find.byKey(const Key('cycleEndLabel')));
+      expect(startRect.left, closeTo(stripRect.left, 0.1));
+      expect(endRect.right, closeTo(stripRect.right, 0.1));
+
+      // Five icons on the strip (new, first quarter, full, last quarter, new)
+      // plus one for each of the five milestone rows.
+      expect(find.byType(MoonPhaseIcon), findsNWidgets(10));
+    });
+
+    testWidgets('a screen reader gets one sentence for the strip',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final state = await loadState(tester);
+      await pumpCard(tester, LunarEventsCard(state: state));
+
+      expect(
+        find.bySemanticsLabel(
+            RegExp(r'^Moon is \d+\.\d days into the 29\.5-day cycle, .+$')),
+        findsOneWidget,
+      );
+      handle.dispose();
     });
   });
 
