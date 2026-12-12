@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:moongazer/core/astronomy/moon_calculator.dart'
+    show MoonPhaseLabel;
 import 'package:moongazer/core/clock/simulation_clock.dart';
 import 'package:moongazer/core/models/moon_state.dart';
 import 'package:moongazer/providers/providers.dart';
