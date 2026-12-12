@@ -66,6 +66,24 @@ UpcomingLunarEvent? nextPhase(MoonState state) =>
       LunarEventKind.newMoon: state.nextNewMoon,
     });
 
+/// The phase after [nextPhase], for the Upcoming Lunar Phase card's
+/// compact "Next" preview. Returns null when the current state does not
+/// contain a second future phase.
+UpcomingLunarEvent? followingPhase(MoonState state) {
+  final phases = [
+    if (state.firstQuarter.isAfter(state.displayTime))
+      UpcomingLunarEvent(LunarEventKind.firstQuarter, state.firstQuarter),
+    if (state.fullMoon.isAfter(state.displayTime))
+      UpcomingLunarEvent(LunarEventKind.fullMoon, state.fullMoon),
+    if (state.lastQuarter.isAfter(state.displayTime))
+      UpcomingLunarEvent(LunarEventKind.lastQuarter, state.lastQuarter),
+    if (state.nextNewMoon.isAfter(state.displayTime))
+      UpcomingLunarEvent(LunarEventKind.newMoon, state.nextNewMoon),
+  ]..sort((a, b) => a.time.compareTo(b.time));
+
+  return phases.length > 1 ? phases[1] : null;
+}
+
 /// The next moonrise or moonset, whichever comes first. Null without a
 /// location, or when neither happens within the search window.
 ///
