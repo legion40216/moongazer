@@ -31,6 +31,7 @@ class AppColors {
   static const sun = Color(0xFFFFD36B);
   static const eclipseShadow = Color(0xFF1A2438); // Earth's shadow on the Moon
   static const moonSurface = Color(0xFFE8E0C8);
+  static const totalEclipseMoon = Color(0xFFB4553A); // coppery Moon in totality
   static const moonShadow = Color(0xFF050A15);
   static const moonGlow = Color(0xFFFFFFAA);
 }

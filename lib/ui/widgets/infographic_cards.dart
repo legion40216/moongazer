@@ -729,7 +729,11 @@ class OrbitPainter extends CustomPainter {
 
 class EclipseCard extends StatelessWidget {
   final MoonState state;
-  const EclipseCard({super.key, required this.state});
+
+  /// Called when an eclipse row is tapped, to show its details.
+  final ValueChanged<EclipseEvent>? onSelect;
+
+  const EclipseCard({super.key, required this.state, this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -739,17 +743,21 @@ class EclipseCard extends StatelessWidget {
       child: Column(
         children: [
           _EclipseTile(
+            key: const Key('eclipseRow_solar'),
             event: state.nextSolarEclipse,
             isSolar: true,
             from: state.displayTime,
+            onSelect: onSelect,
           ),
           const SizedBox(height: 10),
           Container(height: 1, color: AppColors.cardBorder),
           const SizedBox(height: 10),
           _EclipseTile(
+            key: const Key('eclipseRow_lunar'),
             event: state.nextLunarEclipse,
             isSolar: false,
             from: state.displayTime,
+            onSelect: onSelect,
           ),
         ],
       ),
@@ -761,20 +769,37 @@ class _EclipseTile extends StatelessWidget {
   final EclipseEvent? event;
   final bool isSolar;
   final DateTime from;
+  final ValueChanged<EclipseEvent>? onSelect;
 
   const _EclipseTile({
+    super.key,
     required this.event,
     required this.isSolar,
     required this.from,
+    this.onSelect,
   });
 
   @override
   Widget build(BuildContext context) {
     final title = isSolar ? 'SOLAR ECLIPSE' : 'LUNAR ECLIPSE';
+    final e = event;
+    final onTap =
+        e == null || onSelect == null ? null : () => onSelect!(e);
     return Semantics(
       container: true,
+      button: onTap != null,
+      onTap: onTap,
       label: _eclipseSemanticLabel(),
-      child: ExcludeSemantics(child: _row(title)),
+      child: ExcludeSemantics(
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: _row(title, tappable: onTap != null),
+          ),
+        ),
+      ),
     );
   }
 
@@ -792,7 +817,7 @@ class _EclipseTile extends StatelessWidget {
     ].join(', ');
   }
 
-  Widget _row(String title) {
+  Widget _row(String title, {required bool tappable}) {
     return Row(
       children: [
         SizedBox(
@@ -821,6 +846,8 @@ class _EclipseTile extends StatelessWidget {
             ],
           ),
         ),
+        if (tappable)
+          const Icon(Icons.chevron_right, size: 18, color: AppColors.textDim),
       ],
     );
   }

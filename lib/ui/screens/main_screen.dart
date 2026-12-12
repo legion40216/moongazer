@@ -15,6 +15,7 @@ import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/info_cards.dart';
+import '../widgets/eclipse_sheet.dart';
 import '../widgets/upcoming_card.dart';
 import '../widgets/infographic_cards.dart';
 import '../widgets/real_world_time_panel.dart';
@@ -189,7 +190,11 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         ),
                         KeyedSubtree(
                           key: _eclipseAnchor,
-                          child: EclipseCard(state: state),
+                          child: EclipseCard(
+                            state: state,
+                            onSelect: (event) =>
+                                showEclipseSheet(context, event),
+                          ),
                         ),
                         RemindersCard(
                           prefs: ref.watch(reminderPrefsProvider),

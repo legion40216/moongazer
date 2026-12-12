@@ -143,6 +143,18 @@ void main() {
     });
   });
 
+  testWidgets('tapping an eclipse row selects that eclipse', (tester) async {
+    final state = await loadState(tester);
+    final picked = <bool>[];
+    await pumpCard(tester,
+        EclipseCard(state: state, onSelect: (e) => picked.add(e.isSolar)));
+
+    await tester.tap(find.byKey(const Key('eclipseRow_solar')));
+    await tester.tap(find.byKey(const Key('eclipseRow_lunar')));
+
+    expect(picked, [true, false]);
+  });
+
   group('screen reader labels', () {
     testWidgets('the illumination ring says the phase and the percentage',
         (tester) async {
