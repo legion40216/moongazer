@@ -35,21 +35,6 @@ String formatShortCountdown(Duration remaining) {
   return '${hours}h ${rest.toString().padLeft(2, '0')}m';
 }
 
-/// A countdown for a sentence: "In 3 days · 8 hours" from a day out,
-/// "In 3h 08m" under a day, "In less than a minute" under a minute.
-String formatCountdownPhrase(Duration remaining) {
-  final minutes = remaining.inMinutes;
-  if (minutes < 1) return 'In less than a minute';
-  if (minutes < 24 * 60) return 'In ${formatShortCountdown(remaining)}';
-
-  String unit(int n, String name) => '$n $name${n == 1 ? '' : 's'}';
-  final days = minutes ~/ (24 * 60);
-  final hours = (minutes % (24 * 60)) ~/ 60;
-  return hours == 0
-      ? 'In ${unit(days, 'day')}'
-      : 'In ${unit(days, 'day')} · ${unit(hours, 'hour')}';
-}
-
 /// How long ago something happened: "Just now" under a minute, then
 /// "3h 08m ago" or "1d 3h ago".
 String formatAgo(Duration elapsed) {

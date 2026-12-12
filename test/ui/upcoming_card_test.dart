@@ -69,33 +69,6 @@ void main() {
     });
   });
 
-  group('countdown phrase', () {
-    test('says less than a minute under one minute', () {
-      expect(formatCountdownPhrase(const Duration(seconds: 30)),
-          'In less than a minute');
-    });
-
-    test('uses hours and minutes under a day', () {
-      expect(formatCountdownPhrase(const Duration(hours: 3, minutes: 8)),
-          'In 3h 08m');
-      expect(formatCountdownPhrase(const Duration(hours: 23, minutes: 59)),
-          'In 23h 59m');
-    });
-
-    test('uses days and hours from a day out', () {
-      expect(formatCountdownPhrase(const Duration(days: 3, hours: 8, minutes: 40)),
-          'In 3 days · 8 hours');
-    });
-
-    test('uses singular units and drops a zero part', () {
-      expect(formatCountdownPhrase(const Duration(days: 1, hours: 1)),
-          'In 1 day · 1 hour');
-      expect(formatCountdownPhrase(const Duration(hours: 24)), 'In 1 day');
-      expect(formatCountdownPhrase(const Duration(days: 2, minutes: 30)),
-          'In 2 days');
-    });
-  });
-
   group('choosing the phase', () {
     setUp(() {
       SharedPreferences.setMockInitialValues({});
@@ -176,9 +149,9 @@ void main() {
             .read(simulationClockProvider.notifier);
 
     /// What the pinned phase countdown should read for [phase].
-    String expectedPhrase(WidgetTester tester, DateTime Function(MoonState) phase) {
+    String expectedCountdown(WidgetTester tester, DateTime Function(MoonState) phase) {
       final state = stateOf(tester);
-      return formatCountdownPhrase(phase(state).difference(state.displayTime));
+      return formatShortCountdown(phase(state).difference(state.displayTime));
     }
 
     testWidgets('sits below the slider and the VIEWING card', (tester) async {
@@ -206,6 +179,12 @@ void main() {
       final followingDate =
           formatEventDateTime(stateOf(tester).lastQuarter).split(' · ').first;
       expect(text(tester, 'nextPhaseSummaryValue'), 'Last Quarter • $followingDate');
+      // The countdown ends on the same right edge as the rest of the section.
+      expect(
+          tester.getTopRight(find.byKey(const Key('nextPhaseCountdown'))).dx,
+          closeTo(
+              tester.getTopRight(find.byKey(const Key('nextPhaseSummary'))).dx,
+              0.1));
 
       await unmount(tester);
     });
@@ -243,14 +222,14 @@ void main() {
       expect(text(tester, 'nextPhaseHeading'), 'APPROACHING PHASE');
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
       expect(text(tester, 'nextPhaseCountdown'),
-          expectedPhrase(tester, (m) => m.fullMoon));
-      expect(text(tester, 'nextPhaseCountdown'), startsWith('In 3h'));
+          expectedCountdown(tester, (m) => m.fullMoon));
+      expect(text(tester, 'nextPhaseCountdown'), startsWith('3h'));
 
       await tester.tap(find.byKey(const Key('timeOffsetForward')));
       await tester.pump();
       expect(text(tester, 'nextPhaseCountdown'),
-          expectedPhrase(tester, (m) => m.fullMoon));
-      expect(text(tester, 'nextPhaseCountdown'), startsWith('In 2h'));
+          expectedCountdown(tester, (m) => m.fullMoon));
+      expect(text(tester, 'nextPhaseCountdown'), startsWith('2h'));
 
       // Past the full moon: on to the last quarter, about a week away, and
       // no longer "approaching".
@@ -259,8 +238,8 @@ void main() {
       expect(text(tester, 'nextPhaseHeading'), 'UPCOMING LUNAR PHASE');
       expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
       expect(text(tester, 'nextPhaseCountdown'),
-          expectedPhrase(tester, (m) => m.lastQuarter));
-      expect(text(tester, 'nextPhaseCountdown'), contains('days'));
+          expectedCountdown(tester, (m) => m.lastQuarter));
+      expect(text(tester, 'nextPhaseCountdown'), contains('d '));
 
       await unmount(tester);
     });
@@ -274,7 +253,7 @@ void main() {
       // Between the full moon and the last quarter (14 Jan).
       expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
       expect(text(tester, 'nextPhaseCountdown'),
-          expectedPhrase(tester, (m) => m.lastQuarter));
+          expectedCountdown(tester, (m) => m.lastQuarter));
 
       await unmount(tester);
     });

@@ -365,18 +365,23 @@ class _PhaseSection extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(formatEventDateTime(event.time),
                         style: AppTextStyles.label(size: 10)),
-                    const SizedBox(height: 4),
-                    Text(
-                      formatCountdownPhrase(remaining!),
-                      key: const Key('nextPhaseCountdown'),
-                      style: AppTextStyles.label(size: 11).copyWith(
-                        color: approaching
-                            ? AppColors.accent
-                            : AppColors.accentDim,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
                   ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              // On the right, like the countdowns of the rows above.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .35),
+                child: Text(
+                  formatShortCountdown(remaining!),
+                  key: const Key('nextPhaseCountdown'),
+                  textAlign: TextAlign.right,
+                  style: AppTextStyles.label(size: 11).copyWith(
+                    color:
+                        approaching ? AppColors.accent : AppColors.accentDim,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
