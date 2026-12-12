@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../core/clock/simulation_clock.dart';
 import '../../core/models/hemisphere.dart';
 import '../../core/models/moon_state.dart';
+import '../../core/models/next_lunar_event.dart';
 import '../../core/astronomy/moon_calculator.dart';
 import '../../providers/providers.dart';
 import '../../services/audio_service.dart';
@@ -37,6 +38,12 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
 
+  // The cards an event in the Upcoming card can lead to.
+  final _skyAnchor = GlobalKey();
+  final _phasesAnchor = GlobalKey();
+  final _orbitAnchor = GlobalKey();
+  final _eclipseAnchor = GlobalKey();
+
   @override
   void initState() {
     super.initState();
@@ -53,8 +60,23 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     }
   }
 
-  void _showLunarConditions() {
-    final target = _lunarConditionsAnchor.currentContext;
+  void _showLunarConditions() => _scrollTo(_lunarConditionsAnchor);
+
+  void _showEvent(LunarEventKind kind) => _scrollTo(switch (kind) {
+        LunarEventKind.moonrise || LunarEventKind.moonset => _skyAnchor,
+        LunarEventKind.perigee || LunarEventKind.apogee => _orbitAnchor,
+        LunarEventKind.solarEclipse ||
+        LunarEventKind.lunarEclipse =>
+          _eclipseAnchor,
+        LunarEventKind.newMoon ||
+        LunarEventKind.firstQuarter ||
+        LunarEventKind.fullMoon ||
+        LunarEventKind.lastQuarter =>
+          _phasesAnchor,
+      });
+
+  void _scrollTo(GlobalKey anchor) {
+    final target = anchor.currentContext;
     if (target == null) return;
     Scrollable.ensureVisible(
       target,
@@ -115,8 +137,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                       children: [
                         // The real-world reference appears only while the
                         // user is away from live time. The Moon remains first
-                        // in the main content, followed by the primary VIEWING
-                        // panel and its simulation controls.
+                        // in the main content, followed by its lunar conditions
+                        // and then the VIEWING panel and simulation controls.
                         if (!clock.isLive || clock.hasOffset) ...[
                           RealWorldTimePanel(
                             now: realTime,
@@ -129,11 +151,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           state: state,
                           onLunarFactTap: _showLunarConditions,
                         ),
-                        _LunarQuickFacts(
-                          state: state,
-                          onTap: _showLunarConditions,
-                        ),
-                        const SizedBox(height: 8),
+                        MoonStatusCard(key: _lunarConditionsAnchor, state: state),
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
@@ -149,19 +167,30 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             onChanged: notifier.setOffset,
                             onNudge: notifier.nudgeOffset,
                           ),
-                        UpcomingCard(state: state),
+                        UpcomingCard(state: state, onEventTap: _showEvent),
 
                         const SizedBox(height: 4),
 
                         // ── Data cards ──────────────────────────────────
-                        MoonStatusCard(key: _lunarConditionsAnchor, state: state),
-                        MoonTimesCard(
-                          state: state,
-                          onEditLocation: () => showLocationSheet(context),
+                        KeyedSubtree(
+                          key: _skyAnchor,
+                          child: MoonTimesCard(
+                            state: state,
+                            onEditLocation: () => showLocationSheet(context),
+                          ),
                         ),
-                        LunarEventsCard(state: state),
-                        PeriapsisCard(state: state),
-                        EclipseCard(state: state),
+                        KeyedSubtree(
+                          key: _phasesAnchor,
+                          child: LunarEventsCard(state: state),
+                        ),
+                        KeyedSubtree(
+                          key: _orbitAnchor,
+                          child: PeriapsisCard(state: state),
+                        ),
+                        KeyedSubtree(
+                          key: _eclipseAnchor,
+                          child: EclipseCard(state: state),
+                        ),
                         RemindersCard(
                           prefs: ref.watch(reminderPrefsProvider),
                           onManage: () => showRemindersSheet(context),
@@ -279,7 +308,7 @@ class _HeroSection extends StatelessWidget {
             child: _HemisphereBadge(isNorthern: state.isNorthernHemisphere),
           ),
 
-          // Phase label – phase only; illumination is a separate quick fact.
+          // Phase label – phase only; the card below has the numbers.
           Positioned(
             bottom: 12,
             child: Material(
@@ -304,104 +333,6 @@ class _HeroSection extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _LunarQuickFacts extends StatelessWidget {
-  final MoonState state;
-  final VoidCallback onTap;
-
-  const _LunarQuickFacts({required this.state, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final illumination = (state.illumination * 100).clamp(0.0, 100.0);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: _LunarFactTile(
-              key: const Key('lunar-age-summary'),
-              icon: Icons.timelapse,
-              label: 'MOON AGE',
-              value: '${state.ageInDays.toStringAsFixed(2)} days',
-              onTap: onTap,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _LunarFactTile(
-              key: const Key('lunar-illumination-summary'),
-              icon: Icons.brightness_5_outlined,
-              label: 'ILLUMINATION',
-              value: '${illumination.toStringAsFixed(1)}%',
-              onTap: onTap,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LunarFactTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  const _LunarFactTile({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.cardBorder),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 13, color: AppColors.accentDim),
-                  const SizedBox(width: 5),
-                  Text(
-                    label,
-                    style: AppTextStyles.label(size: 8).copyWith(
-                      color: AppColors.textDim,
-                      letterSpacing: .7,
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(Icons.arrow_forward, size: 11, color: AppColors.textDim),
-                ],
-              ),
-              const SizedBox(height: 5),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value, style: AppTextStyles.value(size: 13), maxLines: 1),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

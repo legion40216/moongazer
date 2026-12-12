@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/models/moon_state.dart';
 import '../../core/astronomy/moon_calculator.dart' show MoonPhaseLabel;
@@ -74,26 +73,61 @@ class _DataCard extends StatelessWidget {
   }
 }
 
-class _Metric extends StatelessWidget {
+/// A named value beside the illumination ring, spoken as one item. Both lines
+/// shrink rather than wrap, so large system text never splits a word.
+class _Readout extends StatelessWidget {
   final String label;
   final String value;
-  const _Metric(this.label, this.value);
+  final Color color;
+  const _Readout(this.label, this.value, {this.color = AppColors.textPrimary});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label.toUpperCase(), style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .7)),
-        const SizedBox(height: 4),
-        // Shrinks rather than cutting the number off: "384,400 km" must stay
-        // whole, because the digits are the point.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(value, style: AppTextStyles.value(size: 13), maxLines: 1),
-        ),
-      ],
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label.toUpperCase(),
+                style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .7)),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value,
+                style: AppTextStyles.hero(size: 19).copyWith(color: color),
+                maxLines: 1),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A distance on its own row: name on the left, number on the right.
+class _DistanceRow extends StatelessWidget {
+  final String label;
+  final String value;
+  const _DistanceRow(this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppTextStyles.label(size: 11))),
+          const SizedBox(width: 8),
+          // Shrinks rather than cutting the number off.
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(value, style: AppTextStyles.value(size: 13), maxLines: 1),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -141,6 +175,8 @@ class _IlluminationRing extends StatelessWidget {
   }
 }
 
+/// The illumination ring, the two numbers that describe the current Moon, and
+/// how far away the Moon and Sun are. The phase is named on the Moon above.
 class MoonStatusCard extends StatelessWidget {
   final MoonState state;
   const MoonStatusCard({super.key, required this.state});
@@ -151,8 +187,6 @@ class MoonStatusCard extends StatelessWidget {
     return _DataCard(
       eyebrow: 'Lunar conditions',
       title: 'Moon at a glance',
-      trailing: Text(state.phase.label.toUpperCase(),
-          style: AppTextStyles.label(size: 9).copyWith(color: AppColors.accent, letterSpacing: .6)),
       child: Column(
         children: [
           Row(
@@ -160,45 +194,23 @@ class MoonStatusCard extends StatelessWidget {
               _IlluminationRing(state: state, illumination: illumination),
               const SizedBox(width: 17),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${illumination.toStringAsFixed(1)}%',
-                        style: AppTextStyles.hero(size: 27)),
-                    const SizedBox(height: 2),
-                    Text('ILLUMINATED', style: AppTextStyles.label(size: 9).copyWith(letterSpacing: 1.1)),
-                    const SizedBox(height: 8),
-                    Text('${state.ageInDays.toStringAsFixed(2)} days into this lunation',
-                        style: AppTextStyles.label(size: 10)),
-                    const SizedBox(height: 7),
-                    // Repeats the percentage above, so screen readers skip it.
-                    ExcludeSemantics(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: illumination / 100,
-                          minHeight: 4,
-                          backgroundColor:
-                              AppColors.textDim.withValues(alpha: .25),
-                          valueColor:
-                              const AlwaysStoppedAnimation(AppColors.accentDim),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+                child: _Readout(
+                    'Illumination', '${illumination.toStringAsFixed(1)}%',
+                    color: AppColors.accent),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _Readout(
+                    'Moon age', '${state.ageInDays.toStringAsFixed(2)} days'),
               ),
             ],
           ),
           const SizedBox(height: 15),
           Container(height: 1, color: AppColors.cardBorder),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: _Metric('Moon distance', formatKm(state.moonDistanceKm))),
-              Expanded(child: _Metric('Sun distance', formatKm(state.sunDistanceKm))),
-            ],
-          ),
+          _DistanceRow('Moon distance', formatKm(state.moonDistanceKm)),
+          const SizedBox(height: 8),
+          _DistanceRow('Sun distance', formatKm(state.sunDistanceKm)),
         ],
       ),
     );

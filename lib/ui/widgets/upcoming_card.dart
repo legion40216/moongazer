@@ -16,7 +16,15 @@ import 'moon_phase_icon.dart';
 class UpcomingCard extends StatelessWidget {
   final MoonState state;
 
-  const UpcomingCard({super.key, required this.state});
+  /// Called when an event is tapped, to show the card with its details.
+  final ValueChanged<LunarEventKind>? onEventTap;
+
+  const UpcomingCard({super.key, required this.state, this.onEventTap});
+
+  Widget _link(LunarEventKind kind, Widget child) => _EventLink(
+        onTap: onEventTap == null ? null : () => onEventTap!(kind),
+        child: child,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -56,30 +64,45 @@ class UpcomingCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (events.isNotEmpty) ...[
-            _FeaturedEventRow(state: state, event: events.first),
+            _link(events.first.kind,
+                _FeaturedEventRow(state: state, event: events.first)),
             for (var i = 1; i < events.length; i++) ...[
               const SizedBox(height: 10),
               Container(height: 1, color: AppColors.cardBorder),
               const SizedBox(height: 10),
-              _UpcomingEventRow(state: state, event: events[i]),
+              _link(events[i].kind,
+                  _UpcomingEventRow(state: state, event: events[i])),
             ],
             const SizedBox(height: 10),
             Container(height: 1, color: AppColors.cardBorder),
             const SizedBox(height: 10),
           ],
           if (recentEvents(state).isNotEmpty) ...[
-            _RecentEventsSection(state: state),
+            _RecentEventsSection(state: state, link: _link),
             const SizedBox(height: 10),
             Container(height: 1, color: AppColors.cardBorder),
             const SizedBox(height: 10),
           ],
-          _PhaseSection(
-            state: state,
-            phase: phase,
-            following: following,
-            remaining: remaining,
-            approaching: approaching,
-          ),
+          // With no phase there is nothing to link to.
+          if (phase == null)
+            _PhaseSection(
+              state: state,
+              phase: phase,
+              following: following,
+              remaining: remaining,
+              approaching: approaching,
+            )
+          else
+            _link(
+              phase.kind,
+              _PhaseSection(
+                state: state,
+                phase: phase,
+                following: following,
+                remaining: remaining,
+                approaching: approaching,
+              ),
+            ),
         ],
       ),
     );
@@ -87,12 +110,40 @@ class UpcomingCard extends StatelessWidget {
 }
 
 
+/// Makes an event tappable, with a ripple over the card.
+class _EventLink extends StatelessWidget {
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _EventLink({required this.onTap, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(9),
+            child: child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The existing Just Passed divider and expandable history, now inside
 /// [UpcomingCard] between upcoming events and the next lunar phase.
 class _RecentEventsSection extends StatefulWidget {
   final MoonState state;
 
-  const _RecentEventsSection({required this.state});
+  final Widget Function(LunarEventKind kind, Widget child) link;
+
+  const _RecentEventsSection({required this.state, required this.link});
 
   @override
   State<_RecentEventsSection> createState() => _RecentEventsSectionState();
@@ -199,7 +250,10 @@ class _RecentEventsSectionState extends State<_RecentEventsSection>
                           Container(height: 1, color: AppColors.cardBorder),
                           const SizedBox(height: 8),
                         ],
-                        _RecentEventRow(state: widget.state, event: events[i]),
+                        widget.link(
+                            events[i].kind,
+                            _RecentEventRow(
+                                state: widget.state, event: events[i])),
                       ],
                       const SizedBox(height: 4),
                     ],
@@ -365,18 +419,23 @@ class _PhaseSection extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(formatEventDateTime(event.time),
                         style: AppTextStyles.label(size: 10)),
-                    const SizedBox(height: 4),
-                    Text(
-                      formatCountdownPhrase(remaining!),
-                      key: const Key('nextPhaseCountdown'),
-                      style: AppTextStyles.label(size: 11).copyWith(
-                        color: approaching
-                            ? AppColors.accent
-                            : AppColors.accentDim,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
                   ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              // On the right, like the countdowns of the rows above.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * .35),
+                child: Text(
+                  formatShortCountdown(remaining!),
+                  key: const Key('nextPhaseCountdown'),
+                  textAlign: TextAlign.right,
+                  style: AppTextStyles.label(size: 11).copyWith(
+                    color:
+                        approaching ? AppColors.accent : AppColors.accentDim,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],

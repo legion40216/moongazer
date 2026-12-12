@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:moongazer/core/astronomy/moon_calculator.dart'
+    show MoonPhaseLabel;
 import 'package:moongazer/core/clock/simulation_clock.dart';
 import 'package:moongazer/core/models/moon_state.dart';
 import 'package:moongazer/providers/providers.dart';
@@ -115,6 +117,29 @@ void main() {
         findsOneWidget,
       );
       handle.dispose();
+    });
+  });
+
+  group('lunar conditions card', () {
+    testWidgets('draws illumination once, as the ring', (tester) async {
+      final state = await loadState(tester);
+      await pumpCard(tester, MoonStatusCard(state: state));
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('shows each number once and leaves the phase to the Moon',
+        (tester) async {
+      final state = await loadState(tester);
+      await pumpCard(tester, MoonStatusCard(state: state));
+
+      final illumination = (state.illumination * 100).toStringAsFixed(1);
+      expect(find.text('Moon at a glance'), findsOneWidget);
+      expect(find.text(state.phase.label), findsNothing);
+      expect(find.text('$illumination%'), findsOneWidget);
+      expect(find.text('${state.ageInDays.toStringAsFixed(2)} days'),
+          findsOneWidget);
     });
   });
 
