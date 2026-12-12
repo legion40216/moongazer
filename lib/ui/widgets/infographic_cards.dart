@@ -229,14 +229,6 @@ class LunarEventsCard extends StatelessWidget {
       trailing: Text('29.53-DAY CYCLE', style: AppTextStyles.label(size: 9)),
       child: Column(
         children: [
-          _CycleProgress(
-            ageInDays: state.ageInDays,
-            northern: state.isNorthernHemisphere,
-            phaseLabel: state.phase.label,
-          ),
-          const SizedBox(height: 14),
-          Container(height: 1, color: AppColors.cardBorder),
-          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
@@ -267,6 +259,14 @@ class LunarEventsCard extends StatelessWidget {
               isLast: i == phases.length - 1,
               isCurrent: _isCurrentPhase(state.displayTime, phases, i),
             ),
+          const SizedBox(height: 14),
+          Container(height: 1, color: AppColors.cardBorder),
+          const SizedBox(height: 12),
+          _CycleProgress(
+            ageInDays: state.ageInDays,
+            northern: state.isNorthernHemisphere,
+            phaseLabel: state.phase.label,
+          ),
         ],
       ),
     );
