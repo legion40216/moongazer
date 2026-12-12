@@ -25,8 +25,6 @@ import '../../providers/reminder_providers.dart';
 final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
 final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
 
-final _lunarConditionsAnchor = GlobalKey();
-
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
@@ -51,17 +49,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     } else if (state == AppLifecycleState.resumed) {
       clock.onForeground();
     }
-  }
-
-  void _showLunarConditions() {
-    final target = _lunarConditionsAnchor.currentContext;
-    if (target == null) return;
-    Scrollable.ensureVisible(
-      target,
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeInOut,
-      alignment: 0.08,
-    );
   }
 
   @override
@@ -115,8 +102,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                       children: [
                         // The real-world reference appears only while the
                         // user is away from live time. The Moon remains first
-                        // in the main content, followed by the primary VIEWING
-                        // panel and its simulation controls.
+                        // in the main content, followed by its lunar conditions
+                        // and then the VIEWING panel and simulation controls.
                         if (!clock.isLive || clock.hasOffset) ...[
                           RealWorldTimePanel(
                             now: realTime,
@@ -127,13 +114,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         _HeroSection(
                           key: const ValueKey('hero'),
                           state: state,
-                          onLunarFactTap: _showLunarConditions,
                         ),
-                        _LunarQuickFacts(
-                          state: state,
-                          onTap: _showLunarConditions,
-                        ),
-                        const SizedBox(height: 8),
+                        MoonStatusCard(state: state),
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
@@ -154,7 +136,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         const SizedBox(height: 4),
 
                         // ── Data cards ──────────────────────────────────
-                        MoonStatusCard(key: _lunarConditionsAnchor, state: state),
                         MoonTimesCard(
                           state: state,
                           onEditLocation: () => showLocationSheet(context),
@@ -214,18 +195,16 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
 
 class _HeroSection extends StatelessWidget {
   final MoonState state;
-  final VoidCallback onLunarFactTap;
 
   const _HeroSection({
     super.key,
     required this.state,
-    required this.onLunarFactTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 280,
+      height: 260,
       width: double.infinity,
       child: Stack(
         alignment: Alignment.center,
@@ -278,130 +257,7 @@ class _HeroSection extends StatelessWidget {
             right: 16,
             child: _HemisphereBadge(isNorthern: state.isNorthernHemisphere),
           ),
-
-          // Phase label – phase only; illumination is a separate quick fact.
-          Positioned(
-            bottom: 12,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('lunar-phase-summary'),
-                onTap: onLunarFactTap,
-                borderRadius: BorderRadius.circular(7),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.75),
-                    border: Border.all(color: AppColors.cardBorder),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Text(
-                    '${state.phase.emoji}  ${state.phase.label}',
-                    style: AppTextStyles.value(size: 12),
-                  ),
-                ),
-              ),
-            ),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-class _LunarQuickFacts extends StatelessWidget {
-  final MoonState state;
-  final VoidCallback onTap;
-
-  const _LunarQuickFacts({required this.state, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final illumination = (state.illumination * 100).clamp(0.0, 100.0);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: _LunarFactTile(
-              key: const Key('lunar-age-summary'),
-              icon: Icons.timelapse,
-              label: 'MOON AGE',
-              value: '${state.ageInDays.toStringAsFixed(2)} days',
-              onTap: onTap,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _LunarFactTile(
-              key: const Key('lunar-illumination-summary'),
-              icon: Icons.brightness_5_outlined,
-              label: 'ILLUMINATION',
-              value: '${illumination.toStringAsFixed(1)}%',
-              onTap: onTap,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LunarFactTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  const _LunarFactTile({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.cardBorder),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 13, color: AppColors.accentDim),
-                  const SizedBox(width: 5),
-                  Text(
-                    label,
-                    style: AppTextStyles.label(size: 8).copyWith(
-                      color: AppColors.textDim,
-                      letterSpacing: .7,
-                    ),
-                  ),
-                  const Spacer(),
-                  Icon(Icons.arrow_forward, size: 11, color: AppColors.textDim),
-                ],
-              ),
-              const SizedBox(height: 5),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value, style: AppTextStyles.value(size: 13), maxLines: 1),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
