@@ -203,7 +203,9 @@ void main() {
       expect(phase, greaterThan(upcoming));
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
       expect(text(tester, 'nextPhaseSummaryLabel'), 'Next');
-      expect(text(tester, 'nextPhaseSummaryValue'), 'Full Moon • 7 Jan');
+      final fullMoonDate =
+          formatEventDateTime(stateOf(tester).fullMoon).split(' · ').first;
+      expect(text(tester, 'nextPhaseSummaryValue'), 'Full Moon • $fullMoonDate');
 
       await unmount(tester);
     });
