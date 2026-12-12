@@ -95,6 +95,26 @@ class EclipseCalculator {
   static EclipseEvent? nextLunarEclipse(DateTime dt) =>
       _next(dt, solar: false);
 
+  /// The latest solar or lunar eclipse at or before [dt], if it was no more
+  /// than [within] ago. Looks only at the lunations around [dt], so it is
+  /// cheap enough to call while drawing.
+  static EclipseEvent? recent(DateTime dt, {required Duration within}) {
+    final jd = JulianDate.fromDateTime(dt);
+    final kBase = ((jd - 2451550.09766) / 29.530588861).floor();
+    final now = dt.toUtc();
+
+    EclipseEvent? best;
+    for (var i = -2; i <= 1; i++) {
+      for (final half in const [0.0, 0.5]) {
+        final ev = eclipseAtK(kBase + i + half);
+        if (ev == null || ev.date.isAfter(now)) continue;
+        if (now.difference(ev.date) > within) continue;
+        if (best == null || ev.date.isAfter(best.date)) best = ev;
+      }
+    }
+    return best;
+  }
+
   // ─── Search ───────────────────────────────────────────────────────────────
 
   static EclipseEvent? _next(DateTime dt, {required bool solar}) {
