@@ -84,6 +84,8 @@ void main() {
       final state = await loadState(tester);
       await pumpCard(tester, LunarEventsCard(state: state));
 
+      expect(find.text('Next'), findsNothing,
+          reason: 'the next phase date is shown in the Lunar Phase Card');
       expect(find.byKey(const Key('cycleProgress')), findsOneWidget);
       expect(find.text('0 days'), findsOneWidget);
       expect(find.text('29.5 days'), findsOneWidget);
