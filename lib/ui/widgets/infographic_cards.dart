@@ -98,6 +98,138 @@ class _Metric extends StatelessWidget {
   }
 }
 
+/// The illumination ring around the Moon. One spoken value for the whole
+/// picture ("Moon waxing gibbous, 62.3 percent illuminated"); the ring and the
+/// icon inside it are not announced separately.
+class _IlluminationRing extends StatelessWidget {
+  final MoonState state;
+  final double illumination; // percent, 0-100
+
+  const _IlluminationRing({required this.state, required this.illumination});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Moon ${state.phase.label}, '
+          '${illumination.toStringAsFixed(1)} percent illuminated',
+      image: true,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: 88,
+          height: 88,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              SizedBox.expand(
+                child: CircularProgressIndicator(
+                  value: illumination / 100,
+                  strokeWidth: 3,
+                  backgroundColor: AppColors.textDim.withValues(alpha: .35),
+                  valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+                ),
+              ),
+              MoonPhaseIcon(
+                elongation: state.elongation,
+                isNorthernHemisphere: state.isNorthernHemisphere,
+                size: 61,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MoonStatusCard extends StatelessWidget {
+  final MoonState state;
+  const MoonStatusCard({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final illumination = (state.illumination * 100).clamp(0.0, 100.0);
+    return _DataCard(
+      eyebrow: 'Lunar conditions',
+      title: 'Moon at a glance',
+      trailing: Text(state.phase.label.toUpperCase(),
+          style: AppTextStyles.label(size: 9).copyWith(color: AppColors.accent, letterSpacing: .6)),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              _IlluminationRing(state: state, illumination: illumination),
+              const SizedBox(width: 17),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${illumination.toStringAsFixed(1)}%',
+                        style: AppTextStyles.hero(size: 27)),
+                    const SizedBox(height: 2),
+                    Text('ILLUMINATED', style: AppTextStyles.label(size: 9).copyWith(letterSpacing: 1.1)),
+                    const SizedBox(height: 8),
+                    Text('${state.ageInDays.toStringAsFixed(2)} days into this lunation',
+                        style: AppTextStyles.label(size: 10)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 15),
+          Container(height: 1, color: AppColors.cardBorder),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(child: _Metric('Moon distance', formatKm(state.moonDistanceKm))),
+              Expanded(child: _Metric('Sun distance', formatKm(state.sunDistanceKm))),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class LunarEventsCard extends StatelessWidget {
+  final MoonState state;
+  const LunarEventsCard({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final phases = <_PhaseMilestone>[
+      _PhaseMilestone('New Moon', state.lastNewMoon, 0),
+      _PhaseMilestone('First Quarter', state.firstQuarter, 90),
+      _PhaseMilestone('Full Moon', state.fullMoon, 180),
+      _PhaseMilestone('Last Quarter', state.lastQuarter, 270),
+      _PhaseMilestone('Next New Moon', state.nextNewMoon, 0),
+    ];
+    return _DataCard(
+      eyebrow: 'The lunar cycle',
+      title: 'Phase timeline',
+      trailing: Text('29.53-DAY CYCLE', style: AppTextStyles.label(size: 9)),
+      child: Column(
+        children: [
+          for (var i = 0; i < phases.length; i++)
+            _PhaseRow(
+              milestone: phases[i],
+              northern: state.isNorthernHemisphere,
+              isLast: i == phases.length - 1,
+              isCurrent: _isCurrentPhase(state.displayTime, phases, i),
+            ),
+          const SizedBox(height: 14),
+          Container(height: 1, color: AppColors.cardBorder),
+          const SizedBox(height: 12),
+          _CycleProgress(
+            ageInDays: state.ageInDays,
+            northern: state.isNorthernHemisphere,
+            phaseLabel: state.phase.label,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Length of one lunation (new moon to the next new moon), in days.
 const double _synodicDays = 29.530588861;
 
@@ -106,12 +238,12 @@ const double _synodicDays = 29.530588861;
 double cycleFraction(double ageInDays) =>
     (ageInDays / _synodicDays).clamp(0.0, 1.0).toDouble();
 
-/// Where the Moon is in its 29.53-day cycle: a row of phase icons at their
-/// place on the cycle, and a bar filled to the Moon's age.
+/// Where the Moon is in its 29.53-day cycle: the phase name, a row of phase
+/// icons at their place on the cycle, and a bar filled to the Moon's age.
 ///
 /// The icons sit at the quarter points of the cycle (new, first quarter, full,
-/// last quarter, new again), so the bar and the icons share one scale. It draws
-/// the age and phase already written on the card, so screen readers skip it.
+/// last quarter, new again), so the bar and the icons share one scale. Read by
+/// a screen reader as a single sentence.
 class _CycleProgress extends StatelessWidget {
   static const double _icon = 18;
   static const double _thumb = 10;
@@ -127,20 +259,26 @@ class _CycleProgress extends StatelessWidget {
 
   final double ageInDays;
   final bool northern;
+  final String phaseLabel;
 
   const _CycleProgress({
-    super.key,
     required this.ageInDays,
     required this.northern,
+    required this.phaseLabel,
   });
 
   @override
   Widget build(BuildContext context) {
     final fraction = cycleFraction(ageInDays);
+    final elapsed = ageInDays.clamp(0.0, _synodicDays).toStringAsFixed(1);
     final total = _synodicDays.toStringAsFixed(1);
     final dim = AppColors.textDim.withValues(alpha: .25);
 
-    return ExcludeSemantics(
+    return Semantics(
+      key: const Key('cycleProgress'),
+      container: true,
+      label: 'Moon is $elapsed days into the $total-day cycle, $phaseLabel',
+      child: ExcludeSemantics(
         child: LayoutBuilder(builder: (context, constraints) {
           // Icons and bar share one scale: the bar is inset by half an icon on
           // each side so an icon's centre sits exactly on its point of the bar.
@@ -149,6 +287,12 @@ class _CycleProgress extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(
+                phaseLabel.toUpperCase(),
+                style: AppTextStyles.label(size: 10)
+                    .copyWith(color: AppColors.accent, letterSpacing: .6),
+              ),
+              const SizedBox(height: 10),
               SizedBox(
                 height: _icon,
                 width: double.infinity,
@@ -231,6 +375,18 @@ class _CycleProgress extends StatelessWidget {
                   ),
                   Expanded(
                     child: Align(
+                      alignment: Alignment.center,
+                      child: Text(
+                        '$elapsed days elapsed',
+                        key: const Key('cycleElapsedLabel'),
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.label(size: 10)
+                            .copyWith(color: AppColors.accent),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Align(
                       alignment: Alignment.centerRight,
                       child: Text(
                         '$total days',
@@ -245,113 +401,6 @@ class _CycleProgress extends StatelessWidget {
             ],
           );
         }),
-    );
-  }
-}
-
-/// The lunar conditions card under the Moon. Each fact appears once: the phase
-/// is the title, illumination and age are the two readouts, and the cycle strip
-/// shows where that age falls without writing it out again.
-class MoonStatusCard extends StatelessWidget {
-  final MoonState state;
-  const MoonStatusCard({super.key, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final illumination = (state.illumination * 100).clamp(0.0, 100.0);
-    return _DataCard(
-      eyebrow: 'Lunar conditions',
-      title: state.phase.label,
-      child: Column(
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _Readout(
-                    'Illuminated', '${illumination.toStringAsFixed(1)}%'),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _Readout(
-                    'Moon age', '${state.ageInDays.toStringAsFixed(2)} days'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _CycleProgress(
-            key: const Key('cycleProgress'),
-            ageInDays: state.ageInDays,
-            northern: state.isNorthernHemisphere,
-          ),
-          const SizedBox(height: 12),
-          Container(height: 1, color: AppColors.cardBorder),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: _Metric('Moon distance', formatKm(state.moonDistanceKm))),
-              Expanded(child: _Metric('Sun distance', formatKm(state.sunDistanceKm))),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A large readout with its name above, spoken as one item.
-class _Readout extends StatelessWidget {
-  final String label;
-  final String value;
-  const _Readout(this.label, this.value);
-
-  @override
-  Widget build(BuildContext context) {
-    return MergeSemantics(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label.toUpperCase(),
-              style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .7)),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, style: AppTextStyles.hero(size: 24), maxLines: 1),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class LunarEventsCard extends StatelessWidget {
-  final MoonState state;
-  const LunarEventsCard({super.key, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final phases = <_PhaseMilestone>[
-      _PhaseMilestone('New Moon', state.lastNewMoon, 0),
-      _PhaseMilestone('First Quarter', state.firstQuarter, 90),
-      _PhaseMilestone('Full Moon', state.fullMoon, 180),
-      _PhaseMilestone('Last Quarter', state.lastQuarter, 270),
-      _PhaseMilestone('Next New Moon', state.nextNewMoon, 0),
-    ];
-    return _DataCard(
-      eyebrow: 'The lunar cycle',
-      title: 'Phase timeline',
-      trailing: Text('29.53-DAY CYCLE', style: AppTextStyles.label(size: 9)),
-      child: Column(
-        children: [
-          for (var i = 0; i < phases.length; i++)
-            _PhaseRow(
-              milestone: phases[i],
-              northern: state.isNorthernHemisphere,
-              isLast: i == phases.length - 1,
-              isCurrent: _isCurrentPhase(state.displayTime, phases, i),
-            ),
-        ],
       ),
     );
   }
