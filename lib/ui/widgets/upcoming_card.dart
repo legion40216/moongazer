@@ -307,6 +307,8 @@ class _PhaseSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A public field can't be null-promoted, so read it once.
+    final next = following;
     final event = phase;
     return Column(
       key: const Key('nextPhaseSection'),
@@ -395,9 +397,9 @@ class _PhaseSection extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                following == null
+                next == null
                     ? 'Unavailable'
-                    : '${following.kind.label} • ${DateFormat('d MMM', 'en_US').format(following.time.toLocal())}',
+                    : '${next.kind.label} • ${DateFormat('d MMM', 'en_US').format(next.time.toLocal())}',
                 key: const Key('nextPhaseSummaryValue'),
                 textAlign: TextAlign.right,
                 style: AppTextStyles.value(size: 11).copyWith(
