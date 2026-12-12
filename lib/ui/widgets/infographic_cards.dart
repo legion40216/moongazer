@@ -176,8 +176,8 @@ class _IlluminationRing extends StatelessWidget {
   }
 }
 
-/// The current Moon: its phase as the heading, the illumination ring, the two
-/// numbers that describe it, and how far away the Moon and Sun are.
+/// The illumination ring, the two numbers that describe the current Moon, and
+/// how far away the Moon and Sun are. The phase is named on the Moon above.
 class MoonStatusCard extends StatelessWidget {
   final MoonState state;
   const MoonStatusCard({super.key, required this.state});
@@ -187,7 +187,7 @@ class MoonStatusCard extends StatelessWidget {
     final illumination = (state.illumination * 100).clamp(0.0, 100.0);
     return _DataCard(
       eyebrow: 'Lunar conditions',
-      title: state.phase.label,
+      title: 'Moon at a glance',
       child: Column(
         children: [
           Row(

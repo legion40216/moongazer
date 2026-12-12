@@ -127,12 +127,14 @@ void main() {
       expect(find.byType(LinearProgressIndicator), findsNothing);
     });
 
-    testWidgets('names the phase and each number once', (tester) async {
+    testWidgets('shows each number once and leaves the phase to the Moon',
+        (tester) async {
       final state = await loadState(tester);
       await pumpCard(tester, MoonStatusCard(state: state));
 
       final illumination = (state.illumination * 100).toStringAsFixed(1);
-      expect(find.text(state.phase.label), findsOneWidget);
+      expect(find.text('Moon at a glance'), findsOneWidget);
+      expect(find.text(state.phase.label), findsNothing);
       expect(find.text('$illumination%'), findsOneWidget);
       expect(find.text('${state.ageInDays.toStringAsFixed(2)} days'),
           findsOneWidget);

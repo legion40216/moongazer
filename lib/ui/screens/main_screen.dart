@@ -25,6 +25,8 @@ import '../../providers/reminder_providers.dart';
 final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
 final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
 
+final _lunarConditionsAnchor = GlobalKey();
+
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
@@ -49,6 +51,17 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     } else if (state == AppLifecycleState.resumed) {
       clock.onForeground();
     }
+  }
+
+  void _showLunarConditions() {
+    final target = _lunarConditionsAnchor.currentContext;
+    if (target == null) return;
+    Scrollable.ensureVisible(
+      target,
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeInOut,
+      alignment: 0.08,
+    );
   }
 
   @override
@@ -114,8 +127,9 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         _HeroSection(
                           key: const ValueKey('hero'),
                           state: state,
+                          onLunarFactTap: _showLunarConditions,
                         ),
-                        MoonStatusCard(state: state),
+                        MoonStatusCard(key: _lunarConditionsAnchor, state: state),
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
@@ -195,16 +209,18 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
 
 class _HeroSection extends StatelessWidget {
   final MoonState state;
+  final VoidCallback onLunarFactTap;
 
   const _HeroSection({
     super.key,
     required this.state,
+    required this.onLunarFactTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 260,
+      height: 280,
       width: double.infinity,
       child: Stack(
         alignment: Alignment.center,
@@ -256,6 +272,31 @@ class _HeroSection extends StatelessWidget {
             top: 12,
             right: 16,
             child: _HemisphereBadge(isNorthern: state.isNorthernHemisphere),
+          ),
+
+          // Phase label – phase only; the card below has the numbers.
+          Positioned(
+            bottom: 12,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const Key('lunar-phase-summary'),
+                onTap: onLunarFactTap,
+                borderRadius: BorderRadius.circular(7),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface.withValues(alpha: 0.75),
+                    border: Border.all(color: AppColors.cardBorder),
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Text(
+                    '${state.phase.emoji}  ${state.phase.label}',
+                    style: AppTextStyles.value(size: 12),
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
