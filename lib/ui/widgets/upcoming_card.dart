@@ -524,15 +524,35 @@ class _PhaseSection extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                next == null
-                    ? 'Unavailable'
-                    : '${next.kind.label} • ${DateFormat('d MMM', 'en_US').format(next.time.toLocal())}',
-                key: const Key('nextPhaseSummaryValue'),
-                textAlign: TextAlign.right,
-                style: AppTextStyles.value(size: 11).copyWith(
-                  color: AppColors.textPrimary,
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (next != null) ...[
+                    MoonPhaseIcon(
+                      key: const Key('nextPhaseSummaryIcon'),
+                      elongation: phaseElongation(next.kind) ?? 0,
+                      isNorthernHemisphere: state.isNorthernHemisphere,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Text('•',
+                        style: AppTextStyles.value(size: 11)
+                            .copyWith(color: AppColors.textPrimary)),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      next == null
+                          ? 'Unavailable'
+                          : '${next.kind.label} • ${DateFormat('d MMM', 'en_US').format(next.time.toLocal())}',
+                      key: const Key('nextPhaseSummaryValue'),
+                      textAlign: TextAlign.right,
+                      style: AppTextStyles.value(size: 11).copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

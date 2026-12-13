@@ -14,6 +14,7 @@ import 'package:moongazer/ui/theme/app_theme.dart';
 import 'package:moongazer/ui/screens/calendar_screen.dart';
 import 'package:moongazer/ui/widgets/attention_blink.dart';
 import 'package:moongazer/ui/widgets/infographic_cards.dart';
+import 'package:moongazer/ui/widgets/moon_phase_icon.dart';
 import 'package:moongazer/ui/widgets/phase_sheet.dart';
 import 'package:moongazer/ui/widgets/upcoming_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -247,6 +248,15 @@ void main() {
       final followingDate =
           formatEventDateTime(stateOf(tester).lastQuarter).split(' · ').first;
       expect(text(tester, 'nextPhaseSummaryValue'), 'Last Quarter • $followingDate');
+      // Its own Moon sits just before the name.
+      final icon = find.byKey(const Key('nextPhaseSummaryIcon'));
+      expect(tester.widget<MoonPhaseIcon>(icon).elongation,
+          phaseElongation(LunarEventKind.lastQuarter));
+      expect(
+          tester.getTopRight(icon).dx,
+          lessThan(tester
+              .getTopLeft(find.byKey(const Key('nextPhaseSummaryValue')))
+              .dx));
       // The countdown sits on the right, leaving room only for the chevron.
       expect(
           tester.getTopRight(find.byKey(const Key('nextPhaseCountdown'))).dx,
