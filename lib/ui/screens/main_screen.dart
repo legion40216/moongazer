@@ -14,6 +14,7 @@ import '../widgets/star_field_widget.dart';
 import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
+import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
 import '../widgets/upcoming_card.dart';
@@ -46,10 +47,10 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   final _scroll = ScrollController();
 
   // The cards an event in the Upcoming card can lead to.
-  final _skyAnchor = GlobalKey();
-  final _phasesAnchor = GlobalKey();
-  final _orbitAnchor = GlobalKey();
-  final _eclipseAnchor = GlobalKey();
+  final _skyAnchor = GlobalKey<AttentionBlinkState>();
+  final _phasesAnchor = GlobalKey<AttentionBlinkState>();
+  final _orbitAnchor = GlobalKey<AttentionBlinkState>();
+  final _eclipseAnchor = GlobalKey<AttentionBlinkState>();
 
   @override
   void initState() {
@@ -69,23 +70,29 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
 
   void _showLunarConditions() => _scrollTo(_lunarConditionsAnchor);
 
-  void _showEvent(LunarEventKind kind) => _scrollTo(switch (kind) {
-        LunarEventKind.moonrise || LunarEventKind.moonset => _skyAnchor,
-        LunarEventKind.perigee || LunarEventKind.apogee => _orbitAnchor,
-        LunarEventKind.solarEclipse ||
-        LunarEventKind.lunarEclipse =>
-          _eclipseAnchor,
-        LunarEventKind.newMoon ||
-        LunarEventKind.firstQuarter ||
-        LunarEventKind.fullMoon ||
-        LunarEventKind.lastQuarter =>
-          _phasesAnchor,
-      });
+  /// Scrolls to the card for an event, then makes it blink so it is easy to
+  /// pick out from its neighbours.
+  Future<void> _showEvent(LunarEventKind kind) async {
+    final anchor = switch (kind) {
+      LunarEventKind.moonrise || LunarEventKind.moonset => _skyAnchor,
+      LunarEventKind.perigee || LunarEventKind.apogee => _orbitAnchor,
+      LunarEventKind.solarEclipse ||
+      LunarEventKind.lunarEclipse =>
+        _eclipseAnchor,
+      LunarEventKind.newMoon ||
+      LunarEventKind.firstQuarter ||
+      LunarEventKind.fullMoon ||
+      LunarEventKind.lastQuarter =>
+        _phasesAnchor,
+    };
+    await _scrollTo(anchor);
+    if (mounted) anchor.currentState?.blink();
+  }
 
-  void _scrollTo(GlobalKey anchor) {
+  Future<void> _scrollTo(GlobalKey anchor) async {
     final target = anchor.currentContext;
     if (target == null) return;
-    Scrollable.ensureVisible(
+    await Scrollable.ensureVisible(
       target,
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeInOut,
@@ -183,22 +190,22 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         const SizedBox(height: 4),
 
                         // ── Data cards ──────────────────────────────────
-                        KeyedSubtree(
+                        AttentionBlink(
                           key: _skyAnchor,
                           child: MoonTimesCard(
                             state: state,
                             onEditLocation: () => showLocationSheet(context),
                           ),
                         ),
-                        KeyedSubtree(
+                        AttentionBlink(
                           key: _phasesAnchor,
                           child: LunarEventsCard(state: state),
                         ),
-                        KeyedSubtree(
+                        AttentionBlink(
                           key: _orbitAnchor,
                           child: PeriapsisCard(state: state),
                         ),
-                        KeyedSubtree(
+                        AttentionBlink(
                           key: _eclipseAnchor,
                           child: EclipseCard(
                             state: state,

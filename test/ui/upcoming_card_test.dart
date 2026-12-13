@@ -12,6 +12,7 @@ import 'package:moongazer/ui/format.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
 import 'package:moongazer/ui/screens/calendar_screen.dart';
+import 'package:moongazer/ui/widgets/attention_blink.dart';
 import 'package:moongazer/ui/widgets/infographic_cards.dart';
 import 'package:moongazer/ui/widgets/upcoming_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -185,6 +186,20 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
         expect(tester.getTopLeft(card).dy, inInclusiveRange(0, 400));
+
+        // Once the scroll arrives, that card alone blinks, then stops.
+        final glow = find.byKey(const Key('attentionGlow'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+        expect(glow, findsOneWidget);
+        expect(
+            find.descendant(
+                of: find.ancestor(
+                    of: card, matching: find.byType(AttentionBlink)),
+                matching: glow),
+            findsOneWidget);
+        await tester.pump(const Duration(seconds: 2));
+        expect(glow, findsNothing);
       }
 
       await unmount(tester);
