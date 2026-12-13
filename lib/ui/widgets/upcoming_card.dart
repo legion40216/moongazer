@@ -19,6 +19,9 @@ class UpcomingCard extends StatelessWidget {
   /// Called when an event is tapped, to show the card with its details.
   final ValueChanged<LunarEventKind>? onEventTap;
 
+  /// Called when the upcoming lunar phase is tapped, to show its details.
+  final ValueChanged<UpcomingLunarEvent>? onPhaseTap;
+
   /// Called by the calendar link under the lunar phase. No callback, no link.
   final VoidCallback? onViewCalendar;
 
@@ -26,6 +29,7 @@ class UpcomingCard extends StatelessWidget {
     super.key,
     required this.state,
     this.onEventTap,
+    this.onPhaseTap,
     this.onViewCalendar,
   });
 
@@ -103,7 +107,7 @@ class UpcomingCard extends StatelessWidget {
             )
           else
             _EventLink(
-              onTap: onEventTap == null ? null : () => onEventTap!(phase.kind),
+              onTap: onPhaseTap == null ? null : () => onPhaseTap!(phase),
               chevron: false,
               child: _PhaseSection(
                 state: state,
@@ -111,7 +115,7 @@ class UpcomingCard extends StatelessWidget {
                 following: following,
                 remaining: remaining,
                 approaching: approaching,
-                tappable: onEventTap != null,
+                tappable: onPhaseTap != null,
               ),
             ),
           // Outside the phase link above: this one leads to the calendar.

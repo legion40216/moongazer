@@ -18,6 +18,7 @@ import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
 import '../widgets/orbit_sheet.dart';
+import '../widgets/phase_sheet.dart';
 import '../widgets/upcoming_card.dart';
 import '../widgets/infographic_cards.dart';
 import '../widgets/real_world_time_panel.dart';
@@ -185,6 +186,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         UpcomingCard(
                           state: state,
                           onEventTap: _showEvent,
+                          onPhaseTap: (phase) =>
+                              showPhaseSheet(context, phase),
                           onViewCalendar: () => _openCalendar(context),
                         ),
 

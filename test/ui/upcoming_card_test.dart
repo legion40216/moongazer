@@ -14,6 +14,7 @@ import 'package:moongazer/ui/theme/app_theme.dart';
 import 'package:moongazer/ui/screens/calendar_screen.dart';
 import 'package:moongazer/ui/widgets/attention_blink.dart';
 import 'package:moongazer/ui/widgets/infographic_cards.dart';
+import 'package:moongazer/ui/widgets/phase_sheet.dart';
 import 'package:moongazer/ui/widgets/upcoming_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -176,31 +177,42 @@ void main() {
       tester.view.physicalSize = const Size(400, 800);
       await tester.pump();
 
-      for (final (row, card) in [
-        (eventRow('apogee'), find.byType(PeriapsisCard)),
-        (find.byKey(const Key('nextPhaseName')), find.byType(LunarEventsCard)),
-      ]) {
-        await tester.ensureVisible(row);
-        await tester.pump();
-        await tester.tap(row);
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 600));
-        expect(tester.getTopLeft(card).dy, inInclusiveRange(0, 400));
+      final row = eventRow('apogee');
+      final card = find.byType(PeriapsisCard);
+      await tester.ensureVisible(row);
+      await tester.pump();
+      await tester.tap(row);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.getTopLeft(card).dy, inInclusiveRange(0, 400));
 
-        // Once the scroll arrives, that card alone blinks, then stops.
-        final glow = find.byKey(const Key('attentionGlow'));
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 350));
-        expect(glow, findsOneWidget);
-        expect(
-            find.descendant(
-                of: find.ancestor(
-                    of: card, matching: find.byType(AttentionBlink)),
-                matching: glow),
-            findsOneWidget);
-        await tester.pump(const Duration(seconds: 2));
-        expect(glow, findsNothing);
-      }
+      // Once the scroll arrives, that card alone blinks, then stops.
+      final glow = find.byKey(const Key('attentionGlow'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(glow, findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.ancestor(
+                  of: card, matching: find.byType(AttentionBlink)),
+              matching: glow),
+          findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      expect(glow, findsNothing);
+
+      await unmount(tester);
+    });
+
+    testWidgets('tapping the upcoming phase opens its details',
+        (tester) async {
+      await setUpScreen(tester);
+
+      await tester.tap(find.byKey(const Key('nextPhaseName')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(PhaseDetails), findsOneWidget);
+      expect(text(tester, 'phaseSheetTitle'), 'Full Moon');
 
       await unmount(tester);
     });
@@ -379,7 +391,11 @@ void main() {
                   final state = ref.watch(moonStateProvider);
                   final shown = tweak?.call(state) ?? state;
                   return Column(children: [
-                    UpcomingCard(state: shown, onEventTap: onEventTap),
+                    UpcomingCard(
+                      state: shown,
+                      onEventTap: onEventTap,
+                      onPhaseTap: onEventTap == null ? null : (_) {},
+                    ),
                   ]);
                 }),
               ),
