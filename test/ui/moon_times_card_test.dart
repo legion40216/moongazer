@@ -67,6 +67,11 @@ void main() {
     expect(find.text(kCities.first.name), findsWidgets);
     expect(find.text('Change'), findsOneWidget);
     expect(find.text('Set location'), findsNothing);
+    // Moonset sits against the card's right edge, in line with the date.
+    expect(
+        tester.getTopRight(find.text('NEXT MOONSET')).dx,
+        closeTo(
+            tester.getTopRight(find.byKey(const Key('moonTimesDate'))).dx, 1));
 
     await unmount(tester);
   });

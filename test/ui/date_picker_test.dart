@@ -344,24 +344,24 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the bottom bar switches between north and south', (tester) async {
+  testWidgets('the toggle beside the Moon switches between north and south',
+      (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+    String caption() => tester
+        .widget<Text>(find.byKey(const Key('hemisphere-caption')))
+        .data!;
 
-    final startsNorth = find.text('N. Hemisphere').evaluate().isNotEmpty;
-    final startsSouth = find.text('S. Hemisphere').evaluate().isNotEmpty;
-    expect(startsNorth || startsSouth, isTrue,
-        reason: 'Hemisphere control should be visible in the bottom bar');
+    expect(caption(), 'NORTHERN HEMISPHERE');
 
-    await tester.tap(startsNorth ? find.text('N. Hemisphere') : find.text('S. Hemisphere'));
+    await tester.tap(find.byKey(const Key('hemisphere-toggle-south')));
     await tester.pump();
-    expect(
-      startsNorth ? find.text('S. Hemisphere') : find.text('N. Hemisphere'),
-      findsOneWidget,
-      reason: 'Tapping the hemisphere control should switch hemispheres',
-    );
-    expect(find.textContaining('View:'), findsNothing);
-    // The small badge beside the moon follows the switch too.
-    expect(find.text(startsNorth ? '🌐  S' : '🌐  N'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(caption(), 'SOUTHERN HEMISPHERE');
+
+    await tester.tap(find.byKey(const Key('hemisphere-toggle-north')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(caption(), 'NORTHERN HEMISPHERE');
 
     await unmount(tester);
   });

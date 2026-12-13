@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'astro_math.dart';
 import 'julian_date.dart';
 import 'lunar_ephemeris.dart';
@@ -49,10 +50,18 @@ class RiseSetCalculator {
   static double topocentricAltitude(double jd, double latDeg, double lonDeg) =>
       _altitudeAndDistance(jd, latDeg, lonDeg).altitudeDeg;
 
-  /// Topocentric altitude plus the Moon's distance, from a single ephemeris
-  /// evaluation (the ephemeris is the expensive part).
-  static ({double altitudeDeg, double distanceKm}) _altitudeAndDistance(
+  /// Compass direction of the Moon in degrees clockwise from true north
+  /// (90 = east), with its [topocentricAltitude].
+  static ({double altitudeDeg, double azimuthDeg}) direction(
       double jd, double latDeg, double lonDeg) {
+    final r = _altitudeAndDistance(jd, latDeg, lonDeg);
+    return (altitudeDeg: r.altitudeDeg, azimuthDeg: r.azimuthDeg);
+  }
+
+  /// Topocentric altitude, azimuth and the Moon's distance, from a single
+  /// ephemeris evaluation (the ephemeris is the expensive part).
+  static ({double altitudeDeg, double azimuthDeg, double distanceKm})
+      _altitudeAndDistance(double jd, double latDeg, double lonDeg) {
     final m = LunarEphemeris.equatorial(jd);
 
     // Greenwich apparent sidereal time
@@ -72,8 +81,15 @@ class RiseSetCalculator {
 
     // Parallax (Moon is close enough that this is ~57′)
     final hp = AstroMath.asinD(_earthRadiusKm / m.distanceKm);
+    // Meeus 13.5 measures azimuth from the south; turn it to run from north.
+    final azimuth = AstroMath.normalize360(180.0 +
+        AstroMath.toDeg(math.atan2(
+            AstroMath.sinD(H),
+            AstroMath.cosD(H) * AstroMath.sinD(latDeg) -
+                AstroMath.tanD(m.decDeg) * AstroMath.cosD(latDeg))));
     return (
       altitudeDeg: h - hp * AstroMath.cosD(h),
+      azimuthDeg: azimuth,
       distanceKm: m.distanceKm,
     );
   }

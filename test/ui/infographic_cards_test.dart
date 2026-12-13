@@ -1,7 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:moongazer/core/astronomy/eclipse_calculator.dart';
+import 'package:moongazer/core/astronomy/moon_calculator.dart'
+    show MoonPhaseLabel;
 import 'package:moongazer/core/clock/simulation_clock.dart';
 import 'package:moongazer/core/models/moon_state.dart';
 import 'package:moongazer/providers/providers.dart';
@@ -118,6 +123,96 @@ void main() {
     });
   });
 
+  group('lunar conditions card', () {
+    testWidgets('draws illumination once, as the ring', (tester) async {
+      final state = await loadState(tester);
+      await pumpCard(tester, MoonStatusCard(state: state));
+
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('shows each number once and leaves the phase to the Moon',
+        (tester) async {
+      final state = await loadState(tester);
+      await pumpCard(tester, MoonStatusCard(state: state));
+
+      final illumination = (state.illumination * 100).toStringAsFixed(1);
+      expect(find.text('Moon at a glance'), findsOneWidget);
+      expect(find.text(state.phase.label), findsNothing);
+      expect(find.text('$illumination%'), findsOneWidget);
+      expect(find.text('${state.ageInDays.toStringAsFixed(2)} days'),
+          findsOneWidget);
+    });
+  });
+
+  testWidgets('a vertical bar separates illumination from moon age',
+      (tester) async {
+    final state = await loadState(tester);
+    await pumpCard(tester, MoonStatusCard(state: state));
+
+    final bar = tester.getRect(find.byKey(const Key('readoutDivider')));
+    expect(bar.height, greaterThan(bar.width));
+    expect(bar.left,
+        greaterThan(tester.getRect(find.text('ILLUMINATION')).right));
+    expect(bar.right, lessThan(tester.getRect(find.text('MOON AGE')).left));
+  });
+
+  testWidgets('the bar sits halfway between the two readings', (tester) async {
+    final state = await loadState(tester);
+    // Small text, so that there is spare width on both sides to share.
+    await pumpCard(tester, MoonStatusCard(state: state), textScale: .5);
+
+    Rect of(String text) => tester.getRect(find.text(text));
+    final illumination = (state.illumination * 100).toStringAsFixed(1);
+    final left = math.max(
+        of('ILLUMINATION').right, of('$illumination%').right);
+    final right = math.min(of('MOON AGE').left,
+        of('${state.ageInDays.toStringAsFixed(2)} days').left);
+    final bar = tester.getCenter(find.byKey(const Key('readoutDivider'))).dx;
+
+    expect(bar - left, closeTo(right - bar, 1));
+  });
+
+  testWidgets('the whole orbit card opens its details', (tester) async {
+    final state = await loadState(tester);
+    var opened = 0;
+    await pumpCard(
+        tester, PeriapsisCard(state: state, onViewDetails: () => opened++),
+        textScale: 2.0);
+    expect(tester.takeException(), isNull);
+    expect(find.text('View details'), findsOneWidget);
+
+    // The title and the diagram both lead to the same place.
+    await tester.tap(find.text('Orbital range'), warnIfMissed: false);
+    await tester.tap(find.text('Earth'), warnIfMissed: false);
+
+    expect(opened, 2);
+  });
+
+  testWidgets('tapping an eclipse row selects that eclipse', (tester) async {
+    // loadState returns before the eclipse search finishes, and a row with no
+    // eclipse yet is not tappable, so fill them in.
+    final loaded = await loadState(tester);
+    final state = loaded.copyWith(
+      nextSolarEclipse:
+          EclipseCalculator.nextSolarEclipse(loaded.displayTime),
+      nextLunarEclipse:
+          EclipseCalculator.nextLunarEclipse(loaded.displayTime),
+    );
+    final picked = <bool>[];
+    // At 2x text, to cover the chevron taking width from the row.
+    await pumpCard(tester,
+        EclipseCard(state: state, onSelect: (e) => picked.add(e.isSolar)),
+        textScale: 2.0);
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byKey(const Key('eclipseRow_solar')));
+    await tester.tap(find.byKey(const Key('eclipseRow_lunar')));
+
+    expect(picked, [true, false]);
+  });
+
   group('screen reader labels', () {
     testWidgets('the illumination ring says the phase and the percentage',
         (tester) async {
@@ -201,11 +296,9 @@ void main() {
             isFast: false,
             isPinned: false,
             isPlaying: true,
-            isNorthern: true,
             soundOn: false,
             onToggleSkip: () {},
             onTogglePlayback: () {},
-            onSelectHemisphere: (_) {},
             onPickDate: () {},
             onToggleSound: () {},
           ),
@@ -217,13 +310,13 @@ void main() {
           of: find.byType(BottomControls),
           matching: find.byType(GestureDetector),
         );
-        expect(buttons, findsNWidgets(5));
+        expect(buttons, findsNWidgets(4));
         final heights = [
           for (final b in buttons.evaluate())
             tester.getSize(find.byWidget(b.widget)).height,
         ];
         expect(heights.every((h) => h >= 52), isTrue);
-        expect(heights.toSet().length, 1, reason: 'all five match: $heights');
+        expect(heights.toSet().length, 1, reason: 'all four match: $heights');
       });
     }
   });

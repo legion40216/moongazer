@@ -14,6 +14,7 @@ class AppColors {
   static const surface = Color(0xFF0F1628); // sheets and dialogs
   static const card = Color(0xFF0B1020); // cards: bluish black
   static const cardBorder = Color(0xFF1F2A47);
+  static const separator = Color(0xFF55648A); // lines between things, 3:1
 
   static const accent = Color(0xFF00FF00); // electric green: brand and active state, 13.8:1
   static const textPrimary = Color(0xFFE6ECF5); // headings and readouts, 15.9:1
@@ -31,6 +32,7 @@ class AppColors {
   static const sun = Color(0xFFFFD36B);
   static const eclipseShadow = Color(0xFF1A2438); // Earth's shadow on the Moon
   static const moonSurface = Color(0xFFE8E0C8);
+  static const totalEclipseMoon = Color(0xFFB4553A); // coppery Moon in totality
   static const moonShadow = Color(0xFF050A15);
   static const moonGlow = Color(0xFFFFFFAA);
 }
@@ -102,7 +104,7 @@ class AppTheme {
         margin: EdgeInsets.zero,
       ),
       dividerTheme: const DividerThemeData(
-        color: AppColors.cardBorder,
+        color: AppColors.separator,
         thickness: 1,
       ),
       iconTheme: const IconThemeData(color: AppColors.accent),

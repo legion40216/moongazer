@@ -54,6 +54,13 @@ class EclipseEvent {
   final double? umbralMagnitude;
   final double? penumbralMagnitude;
 
+  /// Lunar eclipses only: time from a contact to greatest eclipse, for the
+  /// penumbral, partial (umbral) and total phases. A phase lasts twice this
+  /// long. Null when the eclipse has no such phase.
+  final Duration? penumbralSemiDuration;
+  final Duration? partialSemiDuration;
+  final Duration? totalSemiDuration;
+
   const EclipseEvent({
     required this.date,
     required this.isSolar,
@@ -61,6 +68,9 @@ class EclipseEvent {
     this.gamma = 0.0,
     this.umbralMagnitude,
     this.penumbralMagnitude,
+    this.penumbralSemiDuration,
+    this.partialSemiDuration,
+    this.totalSemiDuration,
   });
 
   String get title => isSolar ? 'Solar Eclipse' : 'Lunar Eclipse';
@@ -258,9 +268,20 @@ class EclipseCalculator {
     } else {
       type = EclipseType.penumbral;
     }
+    // Phase durations (Meeus p.382): the Moon's path crosses a shadow of the
+    // given radius at n Earth radii per hour.
+    final n = 0.5458 + 0.0400 * c(Mp);
+    Duration? semiDuration(double radius) => radius > g
+        ? Duration(
+            seconds: (3600.0 / n * math.sqrt(radius * radius - g * g)).round())
+        : null;
+
     return EclipseEvent(
       date: date,
       isSolar: false,
+      penumbralSemiDuration: semiDuration(1.5573 + u),
+      partialSemiDuration: semiDuration(1.0128 - u),
+      totalSemiDuration: semiDuration(0.4678 - u),
       type: type,
       gamma: gamma,
       umbralMagnitude: umbralMag,

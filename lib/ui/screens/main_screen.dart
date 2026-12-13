@@ -5,15 +5,23 @@ import 'package:intl/intl.dart';
 import '../../core/clock/simulation_clock.dart';
 import '../../core/models/hemisphere.dart';
 import '../../core/models/moon_state.dart';
+import '../../core/models/next_lunar_event.dart';
 import '../../core/astronomy/moon_calculator.dart';
 import '../../providers/providers.dart';
-import '../../services/audio_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/star_field_widget.dart';
 import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
 import '../widgets/date_time_picker.dart';
+import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
+import '../widgets/eclipse_sheet.dart';
+import '../widgets/hemisphere_toggle.dart';
+import '../widgets/explore_sheet.dart';
+import '../widgets/nav_bar.dart';
+import '../widgets/settings_sheet.dart';
+import '../widgets/orbit_sheet.dart';
+import '../widgets/phase_sheet.dart';
 import '../widgets/upcoming_card.dart';
 import '../widgets/infographic_cards.dart';
 import '../widgets/real_world_time_panel.dart';
@@ -27,6 +35,12 @@ final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
 
 final _lunarConditionsAnchor = GlobalKey();
 
+void _openCalendar(BuildContext context) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
+  );
+}
+
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
@@ -36,6 +50,12 @@ class MainScreen extends ConsumerStatefulWidget {
 
 class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
+
+  // The cards an event in the Upcoming card can lead to.
+  final _skyAnchor = GlobalKey<AttentionBlinkState>();
+  final _phasesAnchor = GlobalKey<AttentionBlinkState>();
+  final _orbitAnchor = GlobalKey<AttentionBlinkState>();
+  final _eclipseAnchor = GlobalKey<AttentionBlinkState>();
 
   @override
   void initState() {
@@ -53,10 +73,40 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     }
   }
 
-  void _showLunarConditions() {
-    final target = _lunarConditionsAnchor.currentContext;
+  void _showLunarConditions() => _scrollTo(_lunarConditionsAnchor);
+
+  void _scrollHome() => _scroll.animateTo(0,
+      duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
+
+  /// Shows the Phase timeline card, which draws the whole lunar cycle.
+  Future<void> _showCycle() async {
+    await _scrollTo(_phasesAnchor);
+    if (mounted) _phasesAnchor.currentState?.blink();
+  }
+
+  /// Scrolls to the card for an event, then makes it blink so it is easy to
+  /// pick out from its neighbours.
+  Future<void> _showEvent(LunarEventKind kind) async {
+    final anchor = switch (kind) {
+      LunarEventKind.moonrise || LunarEventKind.moonset => _skyAnchor,
+      LunarEventKind.perigee || LunarEventKind.apogee => _orbitAnchor,
+      LunarEventKind.solarEclipse ||
+      LunarEventKind.lunarEclipse =>
+        _eclipseAnchor,
+      LunarEventKind.newMoon ||
+      LunarEventKind.firstQuarter ||
+      LunarEventKind.fullMoon ||
+      LunarEventKind.lastQuarter =>
+        _phasesAnchor,
+    };
+    await _scrollTo(anchor);
+    if (mounted) anchor.currentState?.blink();
+  }
+
+  Future<void> _scrollTo(GlobalKey anchor) async {
+    final target = anchor.currentContext;
     if (target == null) return;
-    Scrollable.ensureVisible(
+    await Scrollable.ensureVisible(
       target,
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeInOut,
@@ -115,8 +165,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                       children: [
                         // The real-world reference appears only while the
                         // user is away from live time. The Moon remains first
-                        // in the main content, followed by the primary VIEWING
-                        // panel and its simulation controls.
+                        // in the main content, followed by its lunar conditions
+                        // and then the VIEWING panel and simulation controls.
                         if (!clock.isLive || clock.hasOffset) ...[
                           RealWorldTimePanel(
                             now: realTime,
@@ -128,12 +178,13 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           key: const ValueKey('hero'),
                           state: state,
                           onLunarFactTap: _showLunarConditions,
+                          onHemisphereChanged: (north) => ref
+                              .read(settingsProvider.notifier)
+                              .setHemisphereMode(north
+                                  ? HemisphereMode.north
+                                  : HemisphereMode.south),
                         ),
-                        _LunarQuickFacts(
-                          state: state,
-                          onTap: _showLunarConditions,
-                        ),
-                        const SizedBox(height: 8),
+                        MoonStatusCard(key: _lunarConditionsAnchor, state: state),
                         _ViewingCard(
                           viewing: state.displayTime,
                           clock: clock,
@@ -149,19 +200,46 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             onChanged: notifier.setOffset,
                             onNudge: notifier.nudgeOffset,
                           ),
-                        UpcomingCard(state: state),
+                        UpcomingCard(
+                          state: state,
+                          onEventTap: _showEvent,
+                          onPhaseTap: (phase) =>
+                              showPhaseSheet(context, phase),
+                          onViewCycle: _showCycle,
+                        ),
 
                         const SizedBox(height: 4),
 
                         // ── Data cards ──────────────────────────────────
-                        MoonStatusCard(key: _lunarConditionsAnchor, state: state),
-                        MoonTimesCard(
-                          state: state,
-                          onEditLocation: () => showLocationSheet(context),
+                        AttentionBlink(
+                          key: _skyAnchor,
+                          child: MoonTimesCard(
+                            state: state,
+                            onEditLocation: () => showLocationSheet(context),
+                          ),
                         ),
-                        LunarEventsCard(state: state),
-                        PeriapsisCard(state: state),
-                        EclipseCard(state: state),
+                        AttentionBlink(
+                          key: _phasesAnchor,
+                          child: LunarEventsCard(
+                            state: state,
+                            onViewCalendar: () => _openCalendar(context),
+                          ),
+                        ),
+                        AttentionBlink(
+                          key: _orbitAnchor,
+                          child: PeriapsisCard(
+                            state: state,
+                            onViewDetails: () => showOrbitSheet(context),
+                          ),
+                        ),
+                        AttentionBlink(
+                          key: _eclipseAnchor,
+                          child: EclipseCard(
+                            state: state,
+                            onSelect: (event) =>
+                                showEclipseSheet(context, event),
+                          ),
+                        ),
                         RemindersCard(
                           prefs: ref.watch(reminderPrefsProvider),
                           onManage: () => showRemindersSheet(context),
@@ -173,12 +251,19 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                   ),
                 ),
 
+                // ── Navigation, above the controls ───────────────────────
+                MainNavBar(
+                  onHome: _scrollHome,
+                  onCalendar: () => _openCalendar(context),
+                  onExplore: () => showExploreSheet(context),
+                  onSettings: () => showSettingsSheet(context),
+                ),
+
                 // ── Sticky bottom controls ───────────────────────────────
                 BottomControls(
                   isFast: clock.isFast,
                   isPinned: clock.isPinned,
                   isPlaying: clock.isLive || clock.isLivePlayback || clock.isSkipping,
-                  isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
                   onToggleSkip: () {
                     if (clock.isFast) {
@@ -188,18 +273,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                     }
                   },
                   onTogglePlayback: () { if (clock.isLive || clock.isLivePlayback || clock.isSkipping) { notifier.pause(); } else { notifier.play(); } },
-                  onSelectHemisphere: (north) => ref.read(settingsProvider.notifier).setHemisphereMode(north ? HemisphereMode.north : HemisphereMode.south),
                   onPickDate: () => pickMoonDateTime(context, ref),
-                  onToggleSound: () async {
-                    await ref.read(settingsProvider.notifier).toggleSound();
-                    final enabled =
-                        ref.read(settingsProvider).soundEnabled;
-                    if (enabled) {
-                      AudioService.instance.play();
-                    } else {
-                      AudioService.instance.stop();
-                    }
-                  },
+                  onToggleSound: () => toggleSound(ref),
                 ),
               ],
             ),
@@ -210,20 +285,24 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   }
 }
 
-// ── Hero: moon canvas + hemisphere badge ───────────────────────────────────────
+// ── Hero: moon canvas, hemisphere toggle, phase + hemisphere footer ─────────
 
 class _HeroSection extends StatelessWidget {
   final MoonState state;
   final VoidCallback onLunarFactTap;
+  final ValueChanged<bool> onHemisphereChanged;
 
   const _HeroSection({
     super.key,
     required this.state,
     required this.onLunarFactTap,
+    required this.onHemisphereChanged,
   });
 
   @override
   Widget build(BuildContext context) {
+    final north = state.isNorthernHemisphere;
+
     return SizedBox(
       height: 280,
       width: double.infinity,
@@ -233,15 +312,27 @@ class _HeroSection extends StatelessWidget {
         // stack's edge cut it off into a visible box.
         clipBehavior: Clip.none,
         children: [
-          // Moon
-          MoonCanvasWidget(
-            illumination: state.illumination,
-            elongation: state.elongation,
-            isNorthernHemisphere: state.isNorthernHemisphere,
-            size: 220,
-            semanticLabel: 'Moon ${state.phase.label}, '
-                '${(state.illumination * 100).toStringAsFixed(1)} percent '
-                'illuminated',
+          // Moon. Crossfades when the hemisphere changes so the flip is
+          // visible. The custom layout keeps the glow from being clipped.
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [...previous, if (current != null) current],
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(north),
+              child: MoonCanvasWidget(
+                illumination: state.illumination,
+                elongation: state.elongation,
+                isNorthernHemisphere: north,
+                size: 220,
+                semanticLabel: 'Moon ${state.phase.label}, '
+                    '${(state.illumination * 100).toStringAsFixed(1)} percent '
+                    'illuminated',
+              ),
+            ),
           ),
 
           // Phase calendar – top left
@@ -253,9 +344,7 @@ class _HeroSection extends StatelessWidget {
               child: InkWell(
                 key: const Key('open-calendar'),
                 borderRadius: BorderRadius.circular(7),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const CalendarScreen()),
-                ),
+                onTap: () => _openCalendar(context),
                 child: Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -272,158 +361,73 @@ class _HeroSection extends StatelessWidget {
             ),
           ),
 
-          // Hemisphere badge – top right
+          // Hemisphere toggle – top right. The control is 48 tall (tap area)
+          // but looks 28 tall; top: 1 centres it on the calendar button.
           Positioned(
-            top: 12,
+            top: 1,
             right: 16,
-            child: _HemisphereBadge(isNorthern: state.isNorthernHemisphere),
+            child: HemisphereToggle(
+              isNorthern: north,
+              onChanged: onHemisphereChanged,
+            ),
           ),
 
-          // Phase label – phase only; illumination is a separate quick fact.
+          // Footer: phase on the left, full hemisphere name on the right.
           Positioned(
+            left: 16,
+            right: 16,
             bottom: 12,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('lunar-phase-summary'),
-                onTap: onLunarFactTap,
-                borderRadius: BorderRadius.circular(7),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.75),
-                    border: Border.all(color: AppColors.cardBorder),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Text(
-                    '${state.phase.emoji}  ${state.phase.label}',
-                    style: AppTextStyles.value(size: 12),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LunarQuickFacts extends StatelessWidget {
-  final MoonState state;
-  final VoidCallback onTap;
-
-  const _LunarQuickFacts({required this.state, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final illumination = (state.illumination * 100).clamp(0.0, 100.0);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-      child: Row(
-        children: [
-          Expanded(
-            child: _LunarFactTile(
-              key: const Key('lunar-age-summary'),
-              icon: Icons.timelapse,
-              label: 'MOON AGE',
-              value: '${state.ageInDays.toStringAsFixed(2)} days',
-              onTap: onTap,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: _LunarFactTile(
-              key: const Key('lunar-illumination-summary'),
-              icon: Icons.brightness_5_outlined,
-              label: 'ILLUMINATION',
-              value: '${illumination.toStringAsFixed(1)}%',
-              onTap: onTap,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LunarFactTile extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String value;
-  final VoidCallback onTap;
-
-  const _LunarFactTile({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          decoration: BoxDecoration(
-            border: Border.all(color: AppColors.cardBorder),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(icon, size: 13, color: AppColors.accentDim),
-                  const SizedBox(width: 5),
-                  Text(
-                    label,
-                    style: AppTextStyles.label(size: 8).copyWith(
-                      color: AppColors.textDim,
-                      letterSpacing: .7,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: const Key('lunar-phase-summary'),
+                      onTap: onLunarFactTap,
+                      borderRadius: BorderRadius.circular(7),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface.withValues(alpha: 0.75),
+                          border: Border.all(color: AppColors.cardBorder),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          state.phase.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.value(size: 12),
+                        ),
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Icon(Icons.arrow_forward, size: 11, color: AppColors.textDim),
-                ],
-              ),
-              const SizedBox(height: 5),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value, style: AppTextStyles.value(size: 13), maxLines: 1),
-              ),
-            ],
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        north ? 'NORTHERN HEMISPHERE' : 'SOUTHERN HEMISPHERE',
+                        key: const Key('hemisphere-caption'),
+                        maxLines: 1,
+                        style: AppTextStyles.label(size: 10).copyWith(
+                          color: AppColors.accentDim,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _HemisphereBadge extends StatelessWidget {
-  final bool isNorthern;
-  const _HemisphereBadge({required this.isNorthern});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.accentFaint,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Text(
-        isNorthern ? '🌐  N' : '🌐  S',
-        style: AppTextStyles.label(size: 11)
-            .copyWith(color: AppColors.accentDim),
+        ],
       ),
     );
   }

@@ -5,6 +5,7 @@ import '../../core/models/moon_state.dart';
 import '../../core/models/next_lunar_event.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
+import 'card_link.dart';
 import 'event_icon.dart';
 import 'moon_phase_icon.dart';
 
@@ -16,7 +17,27 @@ import 'moon_phase_icon.dart';
 class UpcomingCard extends StatelessWidget {
   final MoonState state;
 
-  const UpcomingCard({super.key, required this.state});
+  /// Called when an event is tapped, to show the card with its details.
+  final ValueChanged<LunarEventKind>? onEventTap;
+
+  /// Called when the upcoming lunar phase is tapped, to show its details.
+  final ValueChanged<UpcomingLunarEvent>? onPhaseTap;
+
+  /// Called by the calendar link under the lunar phase. No callback, no link.
+  final VoidCallback? onViewCycle;
+
+  const UpcomingCard({
+    super.key,
+    required this.state,
+    this.onEventTap,
+    this.onPhaseTap,
+    this.onViewCycle,
+  });
+
+  Widget _link(LunarEventKind kind, Widget child) => _EventLink(
+        onTap: onEventTap == null ? null : () => onEventTap!(kind),
+        child: child,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -56,21 +77,23 @@ class UpcomingCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (events.isNotEmpty) ...[
-            _FeaturedEventRow(state: state, event: events.first),
+            _link(events.first.kind,
+                _FeaturedEventRow(state: state, event: events.first)),
             for (var i = 1; i < events.length; i++) ...[
               const SizedBox(height: 10),
-              Container(height: 1, color: AppColors.cardBorder),
+              Container(height: 1, color: AppColors.separator),
               const SizedBox(height: 10),
-              _UpcomingEventRow(state: state, event: events[i]),
+              _link(events[i].kind,
+                  _UpcomingEventRow(state: state, event: events[i])),
             ],
             const SizedBox(height: 10),
-            Container(height: 1, color: AppColors.cardBorder),
+            Container(height: 1, color: AppColors.separator),
             const SizedBox(height: 10),
           ],
           if (recentEvents(state).isNotEmpty) ...[
-            _RecentEventsSection(state: state),
+            _RecentEventsSection(state: state, link: _link),
             const SizedBox(height: 10),
-            Container(height: 1, color: AppColors.cardBorder),
+            Container(height: 1, color: AppColors.separator),
             const SizedBox(height: 10),
           ],
           _PhaseSection(
@@ -79,7 +102,19 @@ class UpcomingCard extends StatelessWidget {
             following: following,
             remaining: remaining,
             approaching: approaching,
+            onTap: phase == null || onPhaseTap == null
+                ? null
+                : () => onPhaseTap!(phase),
           ),
+          // Leads to the card showing the whole cycle.
+          if (onViewCycle != null) ...[
+            const SizedBox(height: 6),
+            CardLink(
+              key: const Key('viewLunarCycle'),
+              label: 'View lunar cycle',
+              onPressed: onViewCycle!,
+            ),
+          ],
         ],
       ),
     );
@@ -87,12 +122,63 @@ class UpcomingCard extends StatelessWidget {
 }
 
 
+/// Marks an entry as one that leads somewhere.
+class _Chevron extends StatelessWidget {
+  const _Chevron();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(left: 4),
+      child: Icon(Icons.chevron_right, size: 18, color: AppColors.textDim),
+    );
+  }
+}
+
+/// Makes an event tappable, with a ripple over the card and a chevron so it can
+/// be seen to be tappable.
+class _EventLink extends StatelessWidget {
+  final VoidCallback? onTap;
+
+  /// False when [child] places the chevron itself.
+  final bool chevron;
+  final Widget child;
+
+  const _EventLink({
+    required this.onTap,
+    required this.child,
+    this.chevron = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (onTap == null) return child;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(9),
+            child: chevron
+                ? Row(children: [Expanded(child: child), const _Chevron()])
+                : child,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The existing Just Passed divider and expandable history, now inside
 /// [UpcomingCard] between upcoming events and the next lunar phase.
 class _RecentEventsSection extends StatefulWidget {
   final MoonState state;
 
-  const _RecentEventsSection({required this.state});
+  final Widget Function(LunarEventKind kind, Widget child) link;
+
+  const _RecentEventsSection({required this.state, required this.link});
 
   @override
   State<_RecentEventsSection> createState() => _RecentEventsSectionState();
@@ -127,7 +213,7 @@ class _RecentEventsSectionState extends State<_RecentEventsSection>
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    const Divider(color: AppColors.cardBorder, height: 1),
+                    const Divider(color: AppColors.separator, height: 1),
                     Container(
                       color: AppColors.card,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -196,10 +282,13 @@ class _RecentEventsSectionState extends State<_RecentEventsSection>
                       for (var i = 0; i < events.length; i++) ...[
                         if (i > 0) ...[
                           const SizedBox(height: 8),
-                          Container(height: 1, color: AppColors.cardBorder),
+                          Container(height: 1, color: AppColors.separator),
                           const SizedBox(height: 8),
                         ],
-                        _RecentEventRow(state: widget.state, event: events[i]),
+                        widget.link(
+                            events[i].kind,
+                            _RecentEventRow(
+                                state: widget.state, event: events[i])),
                       ],
                       const SizedBox(height: 4),
                     ],
@@ -297,12 +386,16 @@ class _PhaseSection extends StatelessWidget {
   final Duration? remaining;
   final bool approaching;
 
+  /// Opens the phase's details. The "Next" line below is not part of it.
+  final VoidCallback? onTap;
+
   const _PhaseSection({
     required this.state,
     required this.phase,
     required this.following,
     required this.remaining,
     required this.approaching,
+    required this.onTap,
   });
 
   @override
@@ -314,75 +407,90 @@ class _PhaseSection extends StatelessWidget {
       key: const Key('nextPhaseSection'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          approaching ? 'APPROACHING PHASE' : 'UPCOMING LUNAR PHASE',
-          key: const Key('nextPhaseHeading'),
-          style: AppTextStyles.label(size: 9).copyWith(
-            letterSpacing: 1.25,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if (approaching) ...[
-          const SizedBox(height: 3),
-          Text('WITHIN 24 HOURS',
-              key: const Key('nextPhaseWithin'),
-              style: AppTextStyles.label(size: 8)
-                  .copyWith(color: AppColors.accent, letterSpacing: .7)),
-        ],
-        const SizedBox(height: 10),
-        if (event == null)
-          Text('No upcoming phase available',
-              key: const Key('nextPhaseName'),
-              style: AppTextStyles.value(size: 13))
-        else
-          Row(
+        _EventLink(
+          onTap: onTap,
+          chevron: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border:
-                      Border.all(color: AppColors.accent.withValues(alpha: .35)),
-                  color: AppColors.accentFaint,
-                ),
-                child: Center(
-                  child: MoonPhaseIcon(
-                    elongation: phaseElongation(event.kind) ?? 0,
-                    isNorthernHemisphere: state.isNorthernHemisphere,
-                    size: 42,
-                  ),
+              Text(
+                approaching ? 'APPROACHING PHASE' : 'UPCOMING LUNAR PHASE',
+                key: const Key('nextPhaseHeading'),
+                style: AppTextStyles.label(size: 9).copyWith(
+                  letterSpacing: 1.25,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              if (approaching) ...[
+                const SizedBox(height: 3),
+                Text('WITHIN 24 HOURS',
+                    key: const Key('nextPhaseWithin'),
+                    style: AppTextStyles.label(size: 8)
+                        .copyWith(color: AppColors.accent, letterSpacing: .7)),
+              ],
+              const SizedBox(height: 10),
+              if (event == null)
+                Text('No upcoming phase available',
+                    key: const Key('nextPhaseName'),
+                    style: AppTextStyles.value(size: 13))
+              else
+                Row(
                   children: [
-                    Text(event.kind.label,
-                        key: const Key('nextPhaseName'),
-                        style: AppTextStyles.heading(size: 17)),
-                    const SizedBox(height: 4),
-                    Text(formatEventDateTime(event.time),
-                        style: AppTextStyles.label(size: 10)),
-                    const SizedBox(height: 4),
-                    Text(
-                      formatCountdownPhrase(remaining!),
-                      key: const Key('nextPhaseCountdown'),
-                      style: AppTextStyles.label(size: 11).copyWith(
-                        color: approaching
-                            ? AppColors.accent
-                            : AppColors.accentDim,
-                        fontWeight: FontWeight.w700,
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border:
+                            Border.all(color: AppColors.accent.withValues(alpha: .35)),
+                        color: AppColors.accentFaint,
+                      ),
+                      child: Center(
+                        child: MoonPhaseIcon(
+                          elongation: phaseElongation(event.kind) ?? 0,
+                          isNorthernHemisphere: state.isNorthernHemisphere,
+                          size: 42,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(event.kind.label,
+                              key: const Key('nextPhaseName'),
+                              style: AppTextStyles.heading(size: 17)),
+                          const SizedBox(height: 4),
+                          Text(formatEventDateTime(event.time),
+                              style: AppTextStyles.label(size: 10)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // On the right, like the countdowns of the rows above.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * .35),
+                      child: Text(
+                        formatShortCountdown(remaining!),
+                        key: const Key('nextPhaseCountdown'),
+                        textAlign: TextAlign.right,
+                        style: AppTextStyles.label(size: 11).copyWith(
+                          color:
+                              approaching ? AppColors.accent : AppColors.accentDim,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (onTap != null) const _Chevron(),
                   ],
                 ),
-              ),
             ],
           ),
+        ),
         const SizedBox(height: 14),
-        Container(height: 1, color: AppColors.cardBorder),
+        Container(height: 1, color: AppColors.separator),
         const SizedBox(height: 10),
         Row(
           key: const Key('nextPhaseSummary'),
@@ -396,15 +504,35 @@ class _PhaseSection extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                next == null
-                    ? 'Unavailable'
-                    : '${next.kind.label} • ${DateFormat('d MMM', 'en_US').format(next.time.toLocal())}',
-                key: const Key('nextPhaseSummaryValue'),
-                textAlign: TextAlign.right,
-                style: AppTextStyles.value(size: 11).copyWith(
-                  color: AppColors.textPrimary,
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (next != null) ...[
+                    MoonPhaseIcon(
+                      key: const Key('nextPhaseSummaryIcon'),
+                      elongation: phaseElongation(next.kind) ?? 0,
+                      isNorthernHemisphere: state.isNorthernHemisphere,
+                      size: 16,
+                    ),
+                    const SizedBox(width: 6),
+                    Text('•',
+                        style: AppTextStyles.value(size: 11)
+                            .copyWith(color: AppColors.textPrimary)),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      next == null
+                          ? 'Unavailable'
+                          : '${next.kind.label} • ${DateFormat('d MMM', 'en_US').format(next.time.toLocal())}',
+                      key: const Key('nextPhaseSummaryValue'),
+                      textAlign: TextAlign.right,
+                      style: AppTextStyles.value(size: 11).copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

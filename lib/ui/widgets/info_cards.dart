@@ -49,7 +49,7 @@ class _InfoCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+              border: Border(bottom: BorderSide(color: AppColors.separator)),
             ),
             child: Text(title.toUpperCase(),
                 style: AppTextStyles.heading(size: 11)),
@@ -252,6 +252,7 @@ class _MoonTimesCardState extends State<MoonTimesCard> {
                     label: 'NEXT MOONSET',
                     value: _fmtEvent(set),
                     icon: Icons.south_east,
+                    alignEnd: true,
                   ),
                 ),
               ],
@@ -287,30 +288,40 @@ class _MoonTimeMetric extends StatelessWidget {
   final String value;
   final IconData icon;
 
+  /// True for the column against the card's right edge.
+  final bool alignEnd;
+
   const _MoonTimeMetric({
     required this.label,
     required this.value,
     required this.icon,
+    this.alignEnd = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment:
+          alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 13, color: AppColors.accent),
             const SizedBox(width: 5),
-            Text(label,
-                style: AppTextStyles.label(size: 8).copyWith(
-                  color: AppColors.textDim,
-                  letterSpacing: .65,
-                )),
+            Flexible(
+              child: Text(label,
+                  style: AppTextStyles.label(size: 8).copyWith(
+                    color: AppColors.textDim,
+                    letterSpacing: .65,
+                  )),
+            ),
           ],
         ),
         const SizedBox(height: 5),
-        Text(value, style: AppTextStyles.value(size: 12)),
+        Text(value,
+            textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+            style: AppTextStyles.value(size: 12)),
       ],
     );
   }
@@ -356,11 +367,9 @@ class BottomControls extends StatelessWidget {
   final bool isFast;
   final bool isPinned;
   final bool isPlaying;
-  final bool isNorthern;
   final bool soundOn;
   final VoidCallback onToggleSkip;
   final VoidCallback onTogglePlayback;
-  final ValueChanged<bool> onSelectHemisphere;
   final VoidCallback onPickDate;
   final VoidCallback onToggleSound;
 
@@ -369,11 +378,9 @@ class BottomControls extends StatelessWidget {
     required this.isFast,
     required this.isPinned,
     required this.isPlaying,
-    required this.isNorthern,
     required this.soundOn,
     required this.onToggleSkip,
     required this.onTogglePlayback,
-    required this.onSelectHemisphere,
     required this.onPickDate,
     required this.onToggleSound,
   });
@@ -394,7 +401,7 @@ class BottomControls extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
       decoration: const BoxDecoration(
         color: AppColors.card,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
+        border: Border(top: BorderSide(color: AppColors.separator)),
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -422,13 +429,6 @@ class BottomControls extends StatelessWidget {
           onTap: onPickDate,
         )),
         _slot(_CtrlButton(
-          key: Key(isNorthern ? 'hemisphere-north' : 'hemisphere-south'),
-          label: isNorthern ? 'N. Hemisphere' : 'S. Hemisphere',
-          icon: Icons.public,
-          active: false,
-          onTap: () => onSelectHemisphere(!isNorthern),
-        )),
-        _slot(_CtrlButton(
           label: soundOn ? 'Sound On' : 'Sound Off',
           icon: soundOn ? Icons.volume_up : Icons.volume_off,
           active: soundOn,
@@ -446,7 +446,6 @@ class _CtrlButton extends StatelessWidget {
   final VoidCallback? onTap;
 
   const _CtrlButton({
-    super.key,
     required this.label,
     required this.icon,
     required this.active,
