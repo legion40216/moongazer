@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:moongazer/core/clock/simulation_clock.dart';
+import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/screens/calendar_screen.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
@@ -14,6 +16,15 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
+  // A fixed clock, and no real-time stream that would leave a timer behind.
+  final clockNow = DateTime.utc(2023, 1, 6, 20).toLocal();
+  final overrides = [
+    simulationClockProvider.overrideWith(
+      (ref) => SimulationClockNotifier(now: () => clockNow),
+    ),
+    realTimeProvider.overrideWith((ref) => Stream<DateTime>.value(clockNow)),
+  ];
+
   // Never pumpAndSettle: the screen's clock keeps ticking.
   Future<void> pumpScreen(WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -21,6 +32,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
+      overrides: overrides,
       child: MaterialApp(theme: AppTheme.dark, home: const MainScreen()),
     ));
     await tester.pump(const Duration(milliseconds: 100));
@@ -49,6 +61,8 @@ void main() {
     await tapAndWait(tester, 'navCalendar');
 
     expect(find.byType(CalendarScreen), findsOneWidget);
+    // Its day cells fit a narrow phone.
+    expect(tester.takeException(), isNull);
 
     await unmount(tester);
   });
