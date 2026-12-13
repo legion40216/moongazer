@@ -8,7 +8,6 @@ import '../../core/models/moon_state.dart';
 import '../../core/models/next_lunar_event.dart';
 import '../../core/astronomy/moon_calculator.dart';
 import '../../providers/providers.dart';
-import '../../services/audio_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/star_field_widget.dart';
 import 'calendar_screen.dart';
@@ -17,6 +16,9 @@ import '../widgets/date_time_picker.dart';
 import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
+import '../widgets/explore_sheet.dart';
+import '../widgets/nav_bar.dart';
+import '../widgets/settings_sheet.dart';
 import '../widgets/orbit_sheet.dart';
 import '../widgets/phase_sheet.dart';
 import '../widgets/upcoming_card.dart';
@@ -71,6 +73,9 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   }
 
   void _showLunarConditions() => _scrollTo(_lunarConditionsAnchor);
+
+  void _scrollHome() => _scroll.animateTo(0,
+      duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
 
   /// Scrolls to the card for an event, then makes it blink so it is easy to
   /// pick out from its neighbours.
@@ -231,6 +236,14 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                   ),
                 ),
 
+                // ── Navigation, above the controls ───────────────────────
+                MainNavBar(
+                  onHome: _scrollHome,
+                  onCalendar: () => _openCalendar(context),
+                  onExplore: () => showExploreSheet(context),
+                  onSettings: () => showSettingsSheet(context),
+                ),
+
                 // ── Sticky bottom controls ───────────────────────────────
                 BottomControls(
                   isFast: clock.isFast,
@@ -248,16 +261,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                   onTogglePlayback: () { if (clock.isLive || clock.isLivePlayback || clock.isSkipping) { notifier.pause(); } else { notifier.play(); } },
                   onSelectHemisphere: (north) => ref.read(settingsProvider.notifier).setHemisphereMode(north ? HemisphereMode.north : HemisphereMode.south),
                   onPickDate: () => pickMoonDateTime(context, ref),
-                  onToggleSound: () async {
-                    await ref.read(settingsProvider.notifier).toggleSound();
-                    final enabled =
-                        ref.read(settingsProvider).soundEnabled;
-                    if (enabled) {
-                      AudioService.instance.play();
-                    } else {
-                      AudioService.instance.stop();
-                    }
-                  },
+                  onToggleSound: () => toggleSound(ref),
                 ),
               ],
             ),

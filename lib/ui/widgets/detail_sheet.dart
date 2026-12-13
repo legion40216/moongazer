@@ -86,3 +86,17 @@ class SheetText extends StatelessWidget {
   Widget build(BuildContext context) =>
       Text(text, style: AppTextStyles.label(size: 12).copyWith(height: 1.45));
 }
+
+/// A bottom sheet only as tall as its content, for menus and settings.
+Future<void> showCompactSheet(BuildContext context, Widget child) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AppColors.card,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
+    ),
+    builder: (_) => SingleChildScrollView(child: child),
+  );
+}
