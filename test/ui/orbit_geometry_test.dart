@@ -30,4 +30,12 @@ void main() {
     expect(quarter.dx, closeTo(center.dx, 1e-9));
     expect(quarter.dy, greaterThan(center.dy));
   });
+
+  test('Earth sits off centre, much nearer perigee than apogee', () {
+    final earth = perigeeFocus(center, a, b);
+    final near = (ellipsePoint(center, a, b, 0) - earth).distance;
+    final far = (ellipsePoint(center, a, b, math.pi) - earth).distance;
+    expect(near, lessThan(far));
+    expect(near + far, closeTo(2 * a, 1e-9));
+  });
 }

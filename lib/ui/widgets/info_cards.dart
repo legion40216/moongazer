@@ -252,6 +252,7 @@ class _MoonTimesCardState extends State<MoonTimesCard> {
                     label: 'NEXT MOONSET',
                     value: _fmtEvent(set),
                     icon: Icons.south_east,
+                    alignEnd: true,
                   ),
                 ),
               ],
@@ -287,30 +288,40 @@ class _MoonTimeMetric extends StatelessWidget {
   final String value;
   final IconData icon;
 
+  /// True for the column against the card's right edge.
+  final bool alignEnd;
+
   const _MoonTimeMetric({
     required this.label,
     required this.value,
     required this.icon,
+    this.alignEnd = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment:
+          alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 13, color: AppColors.accent),
             const SizedBox(width: 5),
-            Text(label,
-                style: AppTextStyles.label(size: 8).copyWith(
-                  color: AppColors.textDim,
-                  letterSpacing: .65,
-                )),
+            Flexible(
+              child: Text(label,
+                  style: AppTextStyles.label(size: 8).copyWith(
+                    color: AppColors.textDim,
+                    letterSpacing: .65,
+                  )),
+            ),
           ],
         ),
         const SizedBox(height: 5),
-        Text(value, style: AppTextStyles.value(size: 12)),
+        Text(value,
+            textAlign: alignEnd ? TextAlign.end : TextAlign.start,
+            style: AppTextStyles.value(size: 12)),
       ],
     );
   }

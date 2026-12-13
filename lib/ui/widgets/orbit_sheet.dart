@@ -138,8 +138,7 @@ class _EllipsePainter extends CustomPainter {
     final center = size.center(Offset.zero);
     const a = 100.0;
     const b = 62.0;
-    // Earth is at one focus of the ellipse, on the perigee (left) side.
-    final earth = center.translate(-math.sqrt(a * a - b * b), 0);
+    final earth = perigeeFocus(center, a, b);
     final perigee = ellipsePoint(center, a, b, 0);
     final apogee = ellipsePoint(center, a, b, math.pi);
 

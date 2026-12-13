@@ -778,8 +778,10 @@ class OrbitPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width * .5, size.height * .51);
-    final a = size.width * .72 / 2;
-    final b = size.height * .68 / 2;
+    // The oval is exaggerated enough for Earth's off-centre place to be seen,
+    // while leaving room for Earth between it and perigee.
+    final b = size.height * .44;
+    final a = b * 1.35;
     final orbit = Rect.fromCenter(center: center, width: a * 2, height: b * 2);
     canvas.drawOval(
       orbit,
@@ -789,8 +791,9 @@ class OrbitPainter extends CustomPainter {
         ..strokeWidth = 1.2,
     );
 
-    canvas.drawCircle(center, 13, Paint()..color = AppColors.textSecondary);
-    canvas.drawCircle(center.translate(-4, -4), 4,
+    final earth = perigeeFocus(center, a, b);
+    canvas.drawCircle(earth, 11, Paint()..color = AppColors.textSecondary);
+    canvas.drawCircle(earth.translate(-3, -3), 3.5,
         Paint()..color = AppColors.textPrimary.withValues(alpha: .8));
 
     // Perigee and apogee sit on the ends of the major axis, exactly on the line.
