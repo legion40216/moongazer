@@ -144,6 +144,18 @@ void main() {
     });
   });
 
+  testWidgets('a vertical bar separates illumination from moon age',
+      (tester) async {
+    final state = await loadState(tester);
+    await pumpCard(tester, MoonStatusCard(state: state));
+
+    final bar = tester.getRect(find.byKey(const Key('readoutDivider')));
+    expect(bar.height, greaterThan(bar.width));
+    expect(bar.left,
+        greaterThan(tester.getRect(find.text('ILLUMINATION')).right));
+    expect(bar.right, lessThan(tester.getRect(find.text('MOON AGE')).left));
+  });
+
   testWidgets('tapping an eclipse row selects that eclipse', (tester) async {
     // loadState returns before the eclipse search finishes, and a row with no
     // eclipse yet is not tappable, so fill them in.

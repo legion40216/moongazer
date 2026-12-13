@@ -199,6 +199,13 @@ class MoonStatusCard extends StatelessWidget {
                     color: AppColors.accent),
               ),
               const SizedBox(width: 10),
+              Container(
+                key: const Key('readoutDivider'),
+                width: 1,
+                height: 36,
+                color: AppColors.cardBorder,
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: _Readout(
                     'Moon age', '${state.ageInDays.toStringAsFixed(2)} days'),
