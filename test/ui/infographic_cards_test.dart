@@ -156,6 +156,22 @@ void main() {
     expect(bar.right, lessThan(tester.getRect(find.text('MOON AGE')).left));
   });
 
+  testWidgets('the whole orbit card opens its details', (tester) async {
+    final state = await loadState(tester);
+    var opened = 0;
+    await pumpCard(
+        tester, PeriapsisCard(state: state, onViewDetails: () => opened++),
+        textScale: 2.0);
+    expect(tester.takeException(), isNull);
+    expect(find.text('View details'), findsOneWidget);
+
+    // The title and the diagram both lead to the same place.
+    await tester.tap(find.text('Orbital range'), warnIfMissed: false);
+    await tester.tap(find.text('Earth'), warnIfMissed: false);
+
+    expect(opened, 2);
+  });
+
   testWidgets('tapping an eclipse row selects that eclipse', (tester) async {
     // loadState returns before the eclipse search finishes, and a row with no
     // eclipse yet is not tappable, so fill them in.

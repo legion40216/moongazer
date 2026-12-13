@@ -535,7 +535,11 @@ class _PhaseRow extends StatelessWidget {
 
 class PeriapsisCard extends StatelessWidget {
   final MoonState state;
-  const PeriapsisCard({super.key, required this.state});
+
+  /// Called when the card is tapped. With it the card shows "View details".
+  final VoidCallback? onViewDetails;
+
+  const PeriapsisCard({super.key, required this.state, this.onViewDetails});
 
   @override
   Widget build(BuildContext context) {
@@ -547,10 +551,13 @@ class PeriapsisCard extends StatelessWidget {
       nextApogee: state.nextApogee,
     );
     final heading = outbound ? 'apogee' : 'perigee';
-    return _DataCard(
+    final card = _DataCard(
       eyebrow: 'Lunar orbit',
       title: 'Orbital range',
-      trailing: Text('EARTH–MOON', style: AppTextStyles.label(size: 9)),
+      // The tap target over the card already says this to screen readers.
+      trailing: onViewDetails == null
+          ? null
+          : const ExcludeSemantics(child: _ViewDetails()),
       child: Column(
         children: [
           Semantics(
@@ -596,6 +603,58 @@ class PeriapsisCard extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+    if (onViewDetails == null) return card;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        card,
+        // Over the card, so the whole of it responds and shows the ripple.
+        Positioned.fill(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Semantics(
+              button: true,
+              label: 'View orbit details',
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  key: const Key('orbitDetails'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onViewDetails,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The green "View details" label in a card's header.
+class _ViewDetails extends StatelessWidget {
+  const _ViewDetails();
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints:
+          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .35),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text('View details',
+                textAlign: TextAlign.right,
+                style: AppTextStyles.label(size: 11).copyWith(
+                    color: AppColors.accent, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.arrow_forward_rounded,
+              size: 14, color: AppColors.accent),
         ],
       ),
     );

@@ -17,6 +17,7 @@ import '../widgets/date_time_picker.dart';
 import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
+import '../widgets/orbit_sheet.dart';
 import '../widgets/upcoming_card.dart';
 import '../widgets/infographic_cards.dart';
 import '../widgets/real_world_time_panel.dart';
@@ -203,7 +204,10 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         ),
                         AttentionBlink(
                           key: _orbitAnchor,
-                          child: PeriapsisCard(state: state),
+                          child: PeriapsisCard(
+                            state: state,
+                            onViewDetails: () => showOrbitSheet(context),
+                          ),
                         ),
                         AttentionBlink(
                           key: _eclipseAnchor,

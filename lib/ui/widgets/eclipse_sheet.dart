@@ -9,39 +9,25 @@ import '../../providers/providers.dart';
 import '../../services/time_zone_service.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
+import 'detail_sheet.dart';
 import 'eclipse_diagram.dart';
 import 'eclipse_info.dart';
 import 'location_sheet.dart';
 
 /// Draggable bottom sheet with the details of one eclipse.
 Future<void> showEclipseSheet(BuildContext context, EclipseEvent event) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    backgroundColor: AppColors.card,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-    ),
-    builder: (_) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: .7,
-      minChildSize: .4,
-      maxChildSize: .95,
-      builder: (context, controller) => SingleChildScrollView(
-        controller: controller,
-        child: Consumer(
-          builder: (context, ref, _) {
-            final state = ref.watch(moonStateProvider);
-            return EclipseDetails(
-              event: event,
-              now: state.displayTime,
-              location: state.location,
-              onSetLocation: () => showLocationSheet(context),
-            );
-          },
-        ),
-      ),
+  return showDetailSheet(
+    context,
+    Consumer(
+      builder: (context, ref, _) {
+        final state = ref.watch(moonStateProvider);
+        return EclipseDetails(
+          event: event,
+          now: state.displayTime,
+          location: state.location,
+          onSetLocation: () => showLocationSheet(context),
+        );
+      },
     ),
   );
 }
@@ -95,62 +81,45 @@ class _EclipseDetailsState extends State<EclipseDetails> {
     final info = eclipseInfo(event);
     final remaining = event.date.difference(widget.now);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.textDim.withValues(alpha: .5),
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
+    return DetailSheetBody(
+      children: [
+        // ── Overview ──────────────────────────────────────────────
+        Text('${event.typeLabel} ${event.title}',
+            key: const Key('eclipseSheetTitle'),
+            style: AppTextStyles.heading(size: 18)),
+        const SizedBox(height: 6),
+        Text('Peak: ${_moment(event.date)}',
+            style: AppTextStyles.value(size: 12)),
+        const SizedBox(height: 3),
+        Text(
+          remaining.isNegative
+              ? 'Peak has passed'
+              : '${formatShortCountdown(remaining)} to peak',
+          style: AppTextStyles.label(size: 11)
+              .copyWith(color: AppColors.accentDim),
+        ),
+        const SizedBox(height: 10),
+        _body(info.summary),
+
+        const SheetSectionTitle('How it works'),
+        _body(info.howItWorks),
+        const SizedBox(height: 12),
+        EclipseDiagram(isSolar: event.isSolar, type: event.type),
+
+        const SheetSectionTitle('Can I see it here?'),
+        ...(event.isSolar ? _solarView() : _lunarView()),
+
+        const SheetSectionTitle('Quick facts'),
+        for (final fact in info.facts)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: _body('•  $fact'),
           ),
-          const SizedBox(height: 14),
-
-          // ── Overview ──────────────────────────────────────────────
-          Text('${event.typeLabel} ${event.title}',
-              key: const Key('eclipseSheetTitle'),
-              style: AppTextStyles.heading(size: 18)),
-          const SizedBox(height: 6),
-          Text('Peak: ${_moment(event.date)}',
-              style: AppTextStyles.value(size: 12)),
-          const SizedBox(height: 3),
-          Text(
-            remaining.isNegative
-                ? 'Peak has passed'
-                : '${formatShortCountdown(remaining)} to peak',
-            style: AppTextStyles.label(size: 11)
-                .copyWith(color: AppColors.accentDim),
-          ),
-          const SizedBox(height: 10),
-          _body(info.summary),
-
-          const _SectionTitle('How it works'),
-          _body(info.howItWorks),
-          const SizedBox(height: 12),
-          EclipseDiagram(isSolar: event.isSolar, type: event.type),
-
-          const _SectionTitle('Can I see it here?'),
-          ...(event.isSolar ? _solarView() : _lunarView()),
-
-          const _SectionTitle('Quick facts'),
-          for (final fact in info.facts)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6),
-              child: _body('•  $fact'),
-            ),
-        ],
-      ),
+      ],
     );
   }
 
-  Widget _body(String text) => Text(text,
-      style: AppTextStyles.label(size: 12).copyWith(height: 1.45));
+  Widget _body(String text) => SheetText(text);
 
   Widget _note(String text) => Padding(
         padding: const EdgeInsets.only(top: 8),
@@ -224,28 +193,5 @@ class _EclipseDetailsState extends State<EclipseDetails> {
       _note('Based on ${loc.name}. This is where the Moon will be, not a '
           'weather forecast: clouds can still hide it.'),
     ];
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  final String text;
-  const _SectionTitle(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 18, bottom: 8),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text.toUpperCase(),
-          style: AppTextStyles.label(size: 10).copyWith(
-            color: AppColors.textDim,
-            letterSpacing: 1.3,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-    );
   }
 }
