@@ -296,11 +296,9 @@ void main() {
             isFast: false,
             isPinned: false,
             isPlaying: true,
-            isNorthern: true,
             soundOn: false,
             onToggleSkip: () {},
             onTogglePlayback: () {},
-            onSelectHemisphere: (_) {},
             onPickDate: () {},
             onToggleSound: () {},
           ),
@@ -312,13 +310,13 @@ void main() {
           of: find.byType(BottomControls),
           matching: find.byType(GestureDetector),
         );
-        expect(buttons, findsNWidgets(5));
+        expect(buttons, findsNWidgets(4));
         final heights = [
           for (final b in buttons.evaluate())
             tester.getSize(find.byWidget(b.widget)).height,
         ];
         expect(heights.every((h) => h >= 52), isTrue);
-        expect(heights.toSet().length, 1, reason: 'all five match: $heights');
+        expect(heights.toSet().length, 1, reason: 'all four match: $heights');
       });
     }
   });

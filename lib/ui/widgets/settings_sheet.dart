@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/models/hemisphere.dart';
 import '../../providers/providers.dart';
 import '../../providers/reminder_providers.dart';
 import '../../services/audio_service.dart';
 import '../theme/app_theme.dart';
-import 'app_choice_chip.dart';
 import 'detail_sheet.dart';
 import 'location_sheet.dart';
 import 'reminders_sheet.dart';
@@ -24,19 +22,13 @@ Future<void> toggleSound(WidgetRef ref) async {
   }
 }
 
-/// The Settings tab: location, hemisphere, sound and reminders.
+/// The Settings tab: location, reminders and sound.
 Future<void> showSettingsSheet(BuildContext context) {
   return showCompactSheet(context, const _Settings());
 }
 
 class _Settings extends ConsumerWidget {
   const _Settings();
-
-  static const _modes = [
-    (mode: HemisphereMode.auto, label: 'Auto'),
-    (mode: HemisphereMode.north, label: 'North'),
-    (mode: HemisphereMode.south, label: 'South'),
-  ];
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,24 +72,6 @@ class _Settings extends ConsumerWidget {
           value: settings.soundEnabled,
           onChanged: (_) => toggleSound(ref),
         ),
-        const SheetSectionTitle('Hemisphere'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            for (final m in _modes)
-              AppChoiceChip(
-                label: m.label,
-                selected: settings.hemisphereMode == m.mode,
-                onSelected: () => ref
-                    .read(settingsProvider.notifier)
-                    .setHemisphereMode(m.mode),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        const SheetText('Auto follows your location, and is north until one '
-            'is set.'),
       ],
     );
   }

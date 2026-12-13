@@ -356,11 +356,9 @@ class BottomControls extends StatelessWidget {
   final bool isFast;
   final bool isPinned;
   final bool isPlaying;
-  final bool isNorthern;
   final bool soundOn;
   final VoidCallback onToggleSkip;
   final VoidCallback onTogglePlayback;
-  final ValueChanged<bool> onSelectHemisphere;
   final VoidCallback onPickDate;
   final VoidCallback onToggleSound;
 
@@ -369,11 +367,9 @@ class BottomControls extends StatelessWidget {
     required this.isFast,
     required this.isPinned,
     required this.isPlaying,
-    required this.isNorthern,
     required this.soundOn,
     required this.onToggleSkip,
     required this.onTogglePlayback,
-    required this.onSelectHemisphere,
     required this.onPickDate,
     required this.onToggleSound,
   });
@@ -420,13 +416,6 @@ class BottomControls extends StatelessWidget {
           // reserved for the selected-date indicator in the VIEWING card.
           active: isPinned,
           onTap: onPickDate,
-        )),
-        _slot(_CtrlButton(
-          key: Key(isNorthern ? 'hemisphere-north' : 'hemisphere-south'),
-          label: isNorthern ? 'N. Hemisphere' : 'S. Hemisphere',
-          icon: Icons.public,
-          active: false,
-          onTap: () => onSelectHemisphere(!isNorthern),
         )),
         _slot(_CtrlButton(
           label: soundOn ? 'Sound On' : 'Sound Off',

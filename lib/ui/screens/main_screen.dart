@@ -16,6 +16,7 @@ import '../widgets/date_time_picker.dart';
 import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
+import '../widgets/hemisphere_toggle.dart';
 import '../widgets/explore_sheet.dart';
 import '../widgets/nav_bar.dart';
 import '../widgets/settings_sheet.dart';
@@ -171,6 +172,11 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           key: const ValueKey('hero'),
                           state: state,
                           onLunarFactTap: _showLunarConditions,
+                          onHemisphereChanged: (north) => ref
+                              .read(settingsProvider.notifier)
+                              .setHemisphereMode(north
+                                  ? HemisphereMode.north
+                                  : HemisphereMode.south),
                         ),
                         MoonStatusCard(key: _lunarConditionsAnchor, state: state),
                         _ViewingCard(
@@ -249,7 +255,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                   isFast: clock.isFast,
                   isPinned: clock.isPinned,
                   isPlaying: clock.isLive || clock.isLivePlayback || clock.isSkipping,
-                  isNorthern: state.isNorthernHemisphere,
                   soundOn: settings.soundEnabled,
                   onToggleSkip: () {
                     if (clock.isFast) {
@@ -259,7 +264,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                     }
                   },
                   onTogglePlayback: () { if (clock.isLive || clock.isLivePlayback || clock.isSkipping) { notifier.pause(); } else { notifier.play(); } },
-                  onSelectHemisphere: (north) => ref.read(settingsProvider.notifier).setHemisphereMode(north ? HemisphereMode.north : HemisphereMode.south),
                   onPickDate: () => pickMoonDateTime(context, ref),
                   onToggleSound: () => toggleSound(ref),
                 ),
@@ -272,20 +276,24 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   }
 }
 
-// ── Hero: moon canvas + hemisphere badge ───────────────────────────────────────
+// ── Hero: moon canvas, hemisphere toggle, phase + hemisphere footer ─────────
 
 class _HeroSection extends StatelessWidget {
   final MoonState state;
   final VoidCallback onLunarFactTap;
+  final ValueChanged<bool> onHemisphereChanged;
 
   const _HeroSection({
     super.key,
     required this.state,
     required this.onLunarFactTap,
+    required this.onHemisphereChanged,
   });
 
   @override
   Widget build(BuildContext context) {
+    final north = state.isNorthernHemisphere;
+
     return SizedBox(
       height: 280,
       width: double.infinity,
@@ -295,15 +303,27 @@ class _HeroSection extends StatelessWidget {
         // stack's edge cut it off into a visible box.
         clipBehavior: Clip.none,
         children: [
-          // Moon
-          MoonCanvasWidget(
-            illumination: state.illumination,
-            elongation: state.elongation,
-            isNorthernHemisphere: state.isNorthernHemisphere,
-            size: 220,
-            semanticLabel: 'Moon ${state.phase.label}, '
-                '${(state.illumination * 100).toStringAsFixed(1)} percent '
-                'illuminated',
+          // Moon. Crossfades when the hemisphere changes so the flip is
+          // visible. The custom layout keeps the glow from being clipped.
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 300),
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [...previous, if (current != null) current],
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(north),
+              child: MoonCanvasWidget(
+                illumination: state.illumination,
+                elongation: state.elongation,
+                isNorthernHemisphere: north,
+                size: 220,
+                semanticLabel: 'Moon ${state.phase.label}, '
+                    '${(state.illumination * 100).toStringAsFixed(1)} percent '
+                    'illuminated',
+              ),
+            ),
           ),
 
           // Phase calendar – top left
@@ -332,60 +352,73 @@ class _HeroSection extends StatelessWidget {
             ),
           ),
 
-          // Hemisphere badge – top right
+          // Hemisphere toggle – top right. The control is 48 tall (tap area)
+          // but looks 28 tall; top: 1 centres it on the calendar button.
           Positioned(
-            top: 12,
+            top: 1,
             right: 16,
-            child: _HemisphereBadge(isNorthern: state.isNorthernHemisphere),
+            child: HemisphereToggle(
+              isNorthern: north,
+              onChanged: onHemisphereChanged,
+            ),
           ),
 
-          // Phase label – phase only; the card below has the numbers.
+          // Footer: phase on the left, full hemisphere name on the right.
           Positioned(
+            left: 16,
+            right: 16,
             bottom: 12,
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: const Key('lunar-phase-summary'),
-                onTap: onLunarFactTap,
-                borderRadius: BorderRadius.circular(7),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.75),
-                    border: Border.all(color: AppColors.cardBorder),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: Text(
-                    '${state.phase.emoji}  ${state.phase.label}',
-                    style: AppTextStyles.value(size: 12),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: const Key('lunar-phase-summary'),
+                      onTap: onLunarFactTap,
+                      borderRadius: BorderRadius.circular(7),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.surface.withValues(alpha: 0.75),
+                          border: Border.all(color: AppColors.cardBorder),
+                          borderRadius: BorderRadius.circular(7),
+                        ),
+                        child: Text(
+                          state.phase.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.value(size: 12),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: Text(
+                        north ? 'NORTHERN HEMISPHERE' : 'SOUTHERN HEMISPHERE',
+                        key: const Key('hemisphere-caption'),
+                        maxLines: 1,
+                        style: AppTextStyles.label(size: 10).copyWith(
+                          color: AppColors.accentDim,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.0,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _HemisphereBadge extends StatelessWidget {
-  final bool isNorthern;
-  const _HemisphereBadge({required this.isNorthern});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.accentFaint,
-        border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
-        borderRadius: BorderRadius.circular(7),
-      ),
-      child: Text(
-        isNorthern ? '🌐  N' : '🌐  S',
-        style: AppTextStyles.label(size: 11)
-            .copyWith(color: AppColors.accentDim),
       ),
     );
   }

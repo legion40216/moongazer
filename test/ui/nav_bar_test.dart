@@ -78,7 +78,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Settings holds location, reminders, sound and hemisphere',
+  testWidgets('Settings holds location, reminders and sound',
       (tester) async {
     await pumpScreen(tester);
     await tapAndWait(tester, 'navSettings');
@@ -90,7 +90,6 @@ void main() {
     ]) {
       expect(find.byKey(Key(key)), findsOneWidget);
     }
-    expect(find.text('South'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await unmount(tester);
