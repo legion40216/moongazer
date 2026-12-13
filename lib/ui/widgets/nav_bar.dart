@@ -23,7 +23,7 @@ class MainNavBar extends StatelessWidget {
     return DecoratedBox(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
+        border: Border(top: BorderSide(color: AppColors.separator)),
       ),
       child: Material(
         type: MaterialType.transparency,

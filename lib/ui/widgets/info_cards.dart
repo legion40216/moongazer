@@ -49,7 +49,7 @@ class _InfoCard extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppColors.cardBorder)),
+              border: Border(bottom: BorderSide(color: AppColors.separator)),
             ),
             child: Text(title.toUpperCase(),
                 style: AppTextStyles.heading(size: 11)),
@@ -394,7 +394,7 @@ class BottomControls extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 8),
       decoration: const BoxDecoration(
         color: AppColors.card,
-        border: Border(top: BorderSide(color: AppColors.cardBorder)),
+        border: Border(top: BorderSide(color: AppColors.separator)),
       ),
       child: IntrinsicHeight(
         child: Row(

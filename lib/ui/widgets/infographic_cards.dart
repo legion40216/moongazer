@@ -194,26 +194,36 @@ class MoonStatusCard extends StatelessWidget {
               _IlluminationRing(state: state, illumination: illumination),
               const SizedBox(width: 17),
               Expanded(
-                child: _Readout(
-                    'Illumination', '${illumination.toStringAsFixed(1)}%',
-                    color: AppColors.accent),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                key: const Key('readoutDivider'),
-                width: 1,
-                height: 36,
-                color: AppColors.cardBorder,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _Readout(
-                    'Moon age', '${state.ageInDays.toStringAsFixed(2)} days'),
+                child: Row(
+                  // Spare width is split evenly, so the bar stays halfway
+                  // between the two readings, however long each one is.
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: _Readout('Illumination',
+                          '${illumination.toStringAsFixed(1)}%',
+                          color: AppColors.accent),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Container(
+                        key: const Key('readoutDivider'),
+                        width: 1,
+                        height: 36,
+                        color: AppColors.separator,
+                      ),
+                    ),
+                    Flexible(
+                      child: _Readout('Moon age',
+                          '${state.ageInDays.toStringAsFixed(2)} days'),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
           const SizedBox(height: 15),
-          Container(height: 1, color: AppColors.cardBorder),
+          Container(height: 1, color: AppColors.separator),
           const SizedBox(height: 12),
           _DistanceRow('Moon distance', formatKm(state.moonDistanceKm)),
           const SizedBox(height: 8),
@@ -251,7 +261,7 @@ class LunarEventsCard extends StatelessWidget {
               isCurrent: _isCurrentPhase(state.displayTime, phases, i),
             ),
           const SizedBox(height: 14),
-          Container(height: 1, color: AppColors.cardBorder),
+          Container(height: 1, color: AppColors.separator),
           const SizedBox(height: 12),
           _CycleProgress(
             ageInDays: state.ageInDays,
@@ -487,7 +497,7 @@ class _PhaseRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: isCurrent ? AppColors.accent : AppColors.cardBorder,
+                      color: isCurrent ? AppColors.accent : AppColors.separator,
                     ),
                     color: isCurrent ? AppColors.accentFaint : Colors.transparent,
                   ),
@@ -498,7 +508,7 @@ class _PhaseRow extends StatelessWidget {
                   ),
                 ),
                 if (!isLast)
-                  Expanded(child: Container(width: 1, color: AppColors.cardBorder)),
+                  Expanded(child: Container(width: 1, color: AppColors.separator)),
               ],
             ),
           ),
@@ -816,7 +826,7 @@ class EclipseCard extends StatelessWidget {
             onSelect: onSelect,
           ),
           const SizedBox(height: 10),
-          Container(height: 1, color: AppColors.cardBorder),
+          Container(height: 1, color: AppColors.separator),
           const SizedBox(height: 10),
           _EclipseTile(
             key: const Key('eclipseRow_lunar'),

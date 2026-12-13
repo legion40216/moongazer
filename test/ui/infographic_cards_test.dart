@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -154,6 +156,22 @@ void main() {
     expect(bar.left,
         greaterThan(tester.getRect(find.text('ILLUMINATION')).right));
     expect(bar.right, lessThan(tester.getRect(find.text('MOON AGE')).left));
+  });
+
+  testWidgets('the bar sits halfway between the two readings', (tester) async {
+    final state = await loadState(tester);
+    // Small text, so that there is spare width on both sides to share.
+    await pumpCard(tester, MoonStatusCard(state: state), textScale: .5);
+
+    Rect of(String text) => tester.getRect(find.text(text));
+    final illumination = (state.illumination * 100).toStringAsFixed(1);
+    final left = math.max(
+        of('ILLUMINATION').right, of('$illumination%').right);
+    final right = math.min(of('MOON AGE').left,
+        of('${state.ageInDays.toStringAsFixed(2)} days').left);
+    final bar = tester.getCenter(find.byKey(const Key('readoutDivider'))).dx;
+
+    expect(bar - left, closeTo(right - bar, 1));
   });
 
   testWidgets('the whole orbit card opens its details', (tester) async {

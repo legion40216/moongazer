@@ -80,19 +80,19 @@ class UpcomingCard extends StatelessWidget {
                 _FeaturedEventRow(state: state, event: events.first)),
             for (var i = 1; i < events.length; i++) ...[
               const SizedBox(height: 10),
-              Container(height: 1, color: AppColors.cardBorder),
+              Container(height: 1, color: AppColors.separator),
               const SizedBox(height: 10),
               _link(events[i].kind,
                   _UpcomingEventRow(state: state, event: events[i])),
             ],
             const SizedBox(height: 10),
-            Container(height: 1, color: AppColors.cardBorder),
+            Container(height: 1, color: AppColors.separator),
             const SizedBox(height: 10),
           ],
           if (recentEvents(state).isNotEmpty) ...[
             _RecentEventsSection(state: state, link: _link),
             const SizedBox(height: 10),
-            Container(height: 1, color: AppColors.cardBorder),
+            Container(height: 1, color: AppColors.separator),
             const SizedBox(height: 10),
           ],
           // With no phase there is nothing to link to.
@@ -244,7 +244,7 @@ class _RecentEventsSectionState extends State<_RecentEventsSection>
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    const Divider(color: AppColors.cardBorder, height: 1),
+                    const Divider(color: AppColors.separator, height: 1),
                     Container(
                       color: AppColors.card,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -313,7 +313,7 @@ class _RecentEventsSectionState extends State<_RecentEventsSection>
                       for (var i = 0; i < events.length; i++) ...[
                         if (i > 0) ...[
                           const SizedBox(height: 8),
-                          Container(height: 1, color: AppColors.cardBorder),
+                          Container(height: 1, color: AppColors.separator),
                           const SizedBox(height: 8),
                         ],
                         widget.link(
@@ -510,7 +510,7 @@ class _PhaseSection extends StatelessWidget {
             ],
           ),
         const SizedBox(height: 14),
-        Container(height: 1, color: AppColors.cardBorder),
+        Container(height: 1, color: AppColors.separator),
         const SizedBox(height: 10),
         Row(
           key: const Key('nextPhaseSummary'),
