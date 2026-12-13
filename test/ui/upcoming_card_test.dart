@@ -218,11 +218,11 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('the centred link under the phase opens the calendar',
+    testWidgets('the centred link under the phase goes to the lunar cycle',
         (tester) async {
       await setUpScreen(tester);
 
-      final link = find.byKey(const Key('viewLunarCalendar'));
+      final link = find.byKey(const Key('viewLunarCycle'));
       final summary = find.byKey(const Key('nextPhaseSummary'));
       expect(tester.getTopLeft(link).dy,
           greaterThan(tester.getBottomLeft(summary).dy));
@@ -232,7 +232,39 @@ void main() {
       await tester.tap(link);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byKey(const Key('attentionGlow')), findsOneWidget);
+      expect(find.byType(CalendarScreen), findsNothing);
+
+      await unmount(tester);
+    });
+
+    testWidgets('the lunar cycle card opens the calendar', (tester) async {
+      await setUpScreen(tester);
+
+      final link = find.descendant(
+          of: find.byType(LunarEventsCard),
+          matching: find.byKey(const Key('viewLunarCalendar')));
+      await tester.ensureVisible(link);
+      await tester.pump();
+      await tester.tap(link);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
       expect(find.byType(CalendarScreen), findsOneWidget);
+
+      await unmount(tester);
+    });
+
+    testWidgets('tapping the Next line does nothing', (tester) async {
+      await setUpScreen(tester);
+
+      await tester.tap(find.byKey(const Key('nextPhaseSummaryValue')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(PhaseDetails), findsNothing);
+      expect(find.byKey(const Key('attentionGlow')), findsNothing);
 
       await unmount(tester);
     });

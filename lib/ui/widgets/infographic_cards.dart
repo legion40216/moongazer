@@ -8,6 +8,7 @@ import '../../core/astronomy/eclipse_calculator.dart';
 import '../../core/astronomy/orbit_position.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
+import 'card_link.dart';
 import 'info_cards.dart' show formatCountdown;
 import 'moon_phase_icon.dart';
 import 'orbit_geometry.dart';
@@ -236,7 +237,11 @@ class MoonStatusCard extends StatelessWidget {
 
 class LunarEventsCard extends StatelessWidget {
   final MoonState state;
-  const LunarEventsCard({super.key, required this.state});
+
+  /// Called by "View lunar calendar". Without it the link is left out.
+  final VoidCallback? onViewCalendar;
+
+  const LunarEventsCard({super.key, required this.state, this.onViewCalendar});
 
   @override
   Widget build(BuildContext context) {
@@ -268,6 +273,14 @@ class LunarEventsCard extends StatelessWidget {
             northern: state.isNorthernHemisphere,
             phaseLabel: state.phase.label,
           ),
+          if (onViewCalendar != null) ...[
+            const SizedBox(height: 8),
+            CardLink(
+              key: const Key('viewLunarCalendar'),
+              label: 'View lunar calendar',
+              onPressed: onViewCalendar!,
+            ),
+          ],
         ],
       ),
     );

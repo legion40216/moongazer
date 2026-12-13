@@ -5,6 +5,7 @@ import '../../core/models/moon_state.dart';
 import '../../core/models/next_lunar_event.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
+import 'card_link.dart';
 import 'event_icon.dart';
 import 'moon_phase_icon.dart';
 
@@ -23,14 +24,14 @@ class UpcomingCard extends StatelessWidget {
   final ValueChanged<UpcomingLunarEvent>? onPhaseTap;
 
   /// Called by the calendar link under the lunar phase. No callback, no link.
-  final VoidCallback? onViewCalendar;
+  final VoidCallback? onViewCycle;
 
   const UpcomingCard({
     super.key,
     required this.state,
     this.onEventTap,
     this.onPhaseTap,
-    this.onViewCalendar,
+    this.onViewCycle,
   });
 
   Widget _link(LunarEventKind kind, Widget child) => _EventLink(
@@ -95,55 +96,23 @@ class UpcomingCard extends StatelessWidget {
             Container(height: 1, color: AppColors.separator),
             const SizedBox(height: 10),
           ],
-          // With no phase there is nothing to link to.
-          if (phase == null)
-            _PhaseSection(
-              state: state,
-              phase: phase,
-              following: following,
-              remaining: remaining,
-              approaching: approaching,
-              tappable: false,
-            )
-          else
-            _EventLink(
-              onTap: onPhaseTap == null ? null : () => onPhaseTap!(phase),
-              chevron: false,
-              child: _PhaseSection(
-                state: state,
-                phase: phase,
-                following: following,
-                remaining: remaining,
-                approaching: approaching,
-                tappable: onPhaseTap != null,
-              ),
-            ),
-          // Outside the phase link above: this one leads to the calendar.
-          if (onViewCalendar != null) ...[
+          _PhaseSection(
+            state: state,
+            phase: phase,
+            following: following,
+            remaining: remaining,
+            approaching: approaching,
+            onTap: phase == null || onPhaseTap == null
+                ? null
+                : () => onPhaseTap!(phase),
+          ),
+          // Leads to the card showing the whole cycle.
+          if (onViewCycle != null) ...[
             const SizedBox(height: 6),
-            Center(
-              child: TextButton(
-                key: const Key('viewLunarCalendar'),
-                onPressed: onViewCalendar,
-                style: TextButton.styleFrom(foregroundColor: AppColors.accent),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        'View lunar calendar',
-                        textAlign: TextAlign.center,
-                        style: AppTextStyles.label(size: 12).copyWith(
-                          color: AppColors.accent,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    const Icon(Icons.arrow_forward_rounded, size: 16),
-                  ],
-                ),
-              ),
+            CardLink(
+              key: const Key('viewLunarCycle'),
+              label: 'View lunar cycle',
+              onPressed: onViewCycle!,
             ),
           ],
         ],
@@ -416,7 +385,9 @@ class _PhaseSection extends StatelessWidget {
   final UpcomingLunarEvent? following;
   final Duration? remaining;
   final bool approaching;
-  final bool tappable;
+
+  /// Opens the phase's details. The "Next" line below is not part of it.
+  final VoidCallback? onTap;
 
   const _PhaseSection({
     required this.state,
@@ -424,7 +395,7 @@ class _PhaseSection extends StatelessWidget {
     required this.following,
     required this.remaining,
     required this.approaching,
-    required this.tappable,
+    required this.onTap,
   });
 
   @override
@@ -436,79 +407,88 @@ class _PhaseSection extends StatelessWidget {
       key: const Key('nextPhaseSection'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          approaching ? 'APPROACHING PHASE' : 'UPCOMING LUNAR PHASE',
-          key: const Key('nextPhaseHeading'),
-          style: AppTextStyles.label(size: 9).copyWith(
-            letterSpacing: 1.25,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        if (approaching) ...[
-          const SizedBox(height: 3),
-          Text('WITHIN 24 HOURS',
-              key: const Key('nextPhaseWithin'),
-              style: AppTextStyles.label(size: 8)
-                  .copyWith(color: AppColors.accent, letterSpacing: .7)),
-        ],
-        const SizedBox(height: 10),
-        if (event == null)
-          Text('No upcoming phase available',
-              key: const Key('nextPhaseName'),
-              style: AppTextStyles.value(size: 13))
-        else
-          Row(
+        _EventLink(
+          onTap: onTap,
+          chevron: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border:
-                      Border.all(color: AppColors.accent.withValues(alpha: .35)),
-                  color: AppColors.accentFaint,
-                ),
-                child: Center(
-                  child: MoonPhaseIcon(
-                    elongation: phaseElongation(event.kind) ?? 0,
-                    isNorthernHemisphere: state.isNorthernHemisphere,
-                    size: 42,
-                  ),
+              Text(
+                approaching ? 'APPROACHING PHASE' : 'UPCOMING LUNAR PHASE',
+                key: const Key('nextPhaseHeading'),
+                style: AppTextStyles.label(size: 9).copyWith(
+                  letterSpacing: 1.25,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              if (approaching) ...[
+                const SizedBox(height: 3),
+                Text('WITHIN 24 HOURS',
+                    key: const Key('nextPhaseWithin'),
+                    style: AppTextStyles.label(size: 8)
+                        .copyWith(color: AppColors.accent, letterSpacing: .7)),
+              ],
+              const SizedBox(height: 10),
+              if (event == null)
+                Text('No upcoming phase available',
+                    key: const Key('nextPhaseName'),
+                    style: AppTextStyles.value(size: 13))
+              else
+                Row(
                   children: [
-                    Text(event.kind.label,
-                        key: const Key('nextPhaseName'),
-                        style: AppTextStyles.heading(size: 17)),
-                    const SizedBox(height: 4),
-                    Text(formatEventDateTime(event.time),
-                        style: AppTextStyles.label(size: 10)),
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border:
+                            Border.all(color: AppColors.accent.withValues(alpha: .35)),
+                        color: AppColors.accentFaint,
+                      ),
+                      child: Center(
+                        child: MoonPhaseIcon(
+                          elongation: phaseElongation(event.kind) ?? 0,
+                          isNorthernHemisphere: state.isNorthernHemisphere,
+                          size: 42,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(event.kind.label,
+                              key: const Key('nextPhaseName'),
+                              style: AppTextStyles.heading(size: 17)),
+                          const SizedBox(height: 4),
+                          Text(formatEventDateTime(event.time),
+                              style: AppTextStyles.label(size: 10)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // On the right, like the countdowns of the rows above.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                          maxWidth: MediaQuery.sizeOf(context).width * .35),
+                      child: Text(
+                        formatShortCountdown(remaining!),
+                        key: const Key('nextPhaseCountdown'),
+                        textAlign: TextAlign.right,
+                        style: AppTextStyles.label(size: 11).copyWith(
+                          color:
+                              approaching ? AppColors.accent : AppColors.accentDim,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (onTap != null) const _Chevron(),
                   ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              // On the right, like the countdowns of the rows above.
-              ConstrainedBox(
-                constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * .35),
-                child: Text(
-                  formatShortCountdown(remaining!),
-                  key: const Key('nextPhaseCountdown'),
-                  textAlign: TextAlign.right,
-                  style: AppTextStyles.label(size: 11).copyWith(
-                    color:
-                        approaching ? AppColors.accent : AppColors.accentDim,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              if (tappable) const _Chevron(),
             ],
           ),
+        ),
         const SizedBox(height: 14),
         Container(height: 1, color: AppColors.separator),
         const SizedBox(height: 10),

@@ -78,6 +78,12 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   void _scrollHome() => _scroll.animateTo(0,
       duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
 
+  /// Shows the Phase timeline card, which draws the whole lunar cycle.
+  Future<void> _showCycle() async {
+    await _scrollTo(_phasesAnchor);
+    if (mounted) _phasesAnchor.currentState?.blink();
+  }
+
   /// Scrolls to the card for an event, then makes it blink so it is easy to
   /// pick out from its neighbours.
   Future<void> _showEvent(LunarEventKind kind) async {
@@ -199,7 +205,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           onEventTap: _showEvent,
                           onPhaseTap: (phase) =>
                               showPhaseSheet(context, phase),
-                          onViewCalendar: () => _openCalendar(context),
+                          onViewCycle: _showCycle,
                         ),
 
                         const SizedBox(height: 4),
@@ -214,7 +220,10 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         ),
                         AttentionBlink(
                           key: _phasesAnchor,
-                          child: LunarEventsCard(state: state),
+                          child: LunarEventsCard(
+                            state: state,
+                            onViewCalendar: () => _openCalendar(context),
+                          ),
                         ),
                         AttentionBlink(
                           key: _orbitAnchor,
