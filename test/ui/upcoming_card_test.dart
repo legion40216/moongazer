@@ -235,11 +235,12 @@ void main() {
       final followingDate =
           formatEventDateTime(stateOf(tester).lastQuarter).split(' · ').first;
       expect(text(tester, 'nextPhaseSummaryValue'), 'Last Quarter • $followingDate');
-      // The countdown ends on the same right edge as the rest of the section.
+      // The countdown sits on the right, leaving room only for the chevron.
       expect(
           tester.getTopRight(find.byKey(const Key('nextPhaseCountdown'))).dx,
           closeTo(
-              tester.getTopRight(find.byKey(const Key('nextPhaseSummary'))).dx,
+              tester.getTopRight(find.byKey(const Key('nextPhaseSummary'))).dx -
+                  22,
               0.1));
 
       await unmount(tester);
@@ -356,6 +357,7 @@ void main() {
       WidgetTester tester, {
       double textScale = 1,
       MoonState Function(MoonState)? tweak,
+      ValueChanged<LunarEventKind>? onEventTap,
     }) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(360, 800);
@@ -377,7 +379,7 @@ void main() {
                   final state = ref.watch(moonStateProvider);
                   final shown = tweak?.call(state) ?? state;
                   return Column(children: [
-                    UpcomingCard(state: shown),
+                    UpcomingCard(state: shown, onEventTap: onEventTap),
                   ]);
                 }),
               ),
@@ -409,6 +411,31 @@ void main() {
 
     Future<void> unmount(WidgetTester tester) =>
         tester.pumpWidget(const SizedBox());
+
+    testWidgets('tappable entries show chevrons in one column',
+        (tester) async {
+      await pumpCard(tester, textScale: 2, onEventTap: (_) {});
+      expect(tester.takeException(), isNull);
+
+      // The upcoming rows and the lunar phase.
+      final chevrons = find.byIcon(Icons.chevron_right);
+      final count = chevrons.evaluate().length;
+      expect(count, greaterThanOrEqualTo(2));
+      final edge = tester.getTopRight(chevrons.first).dx;
+      for (var i = 1; i < count; i++) {
+        expect(tester.getTopRight(chevrons.at(i)).dx, closeTo(edge, 0.1));
+      }
+
+      await unmount(tester);
+    });
+
+    testWidgets('entries that lead nowhere show no chevron', (tester) async {
+      await pumpCard(tester);
+
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+
+      await unmount(tester);
+    });
 
     testWidgets('fits a 360px phone', (tester) async {
       await pumpCard(tester);

@@ -99,16 +99,19 @@ class UpcomingCard extends StatelessWidget {
               following: following,
               remaining: remaining,
               approaching: approaching,
+              tappable: false,
             )
           else
-            _link(
-              phase.kind,
-              _PhaseSection(
+            _EventLink(
+              onTap: onEventTap == null ? null : () => onEventTap!(phase.kind),
+              chevron: false,
+              child: _PhaseSection(
                 state: state,
                 phase: phase,
                 following: following,
                 remaining: remaining,
                 approaching: approaching,
+                tappable: onEventTap != null,
               ),
             ),
           // Outside the phase link above: this one leads to the calendar.
@@ -146,12 +149,33 @@ class UpcomingCard extends StatelessWidget {
 }
 
 
-/// Makes an event tappable, with a ripple over the card.
+/// Marks an entry as one that leads somewhere.
+class _Chevron extends StatelessWidget {
+  const _Chevron();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.only(left: 4),
+      child: Icon(Icons.chevron_right, size: 18, color: AppColors.textDim),
+    );
+  }
+}
+
+/// Makes an event tappable, with a ripple over the card and a chevron so it can
+/// be seen to be tappable.
 class _EventLink extends StatelessWidget {
   final VoidCallback? onTap;
+
+  /// False when [child] places the chevron itself.
+  final bool chevron;
   final Widget child;
 
-  const _EventLink({required this.onTap, required this.child});
+  const _EventLink({
+    required this.onTap,
+    required this.child,
+    this.chevron = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -164,7 +188,9 @@ class _EventLink extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(9),
-            child: child,
+            child: chevron
+                ? Row(children: [Expanded(child: child), const _Chevron()])
+                : child,
           ),
         ),
       ),
@@ -386,6 +412,7 @@ class _PhaseSection extends StatelessWidget {
   final UpcomingLunarEvent? following;
   final Duration? remaining;
   final bool approaching;
+  final bool tappable;
 
   const _PhaseSection({
     required this.state,
@@ -393,6 +420,7 @@ class _PhaseSection extends StatelessWidget {
     required this.following,
     required this.remaining,
     required this.approaching,
+    required this.tappable,
   });
 
   @override
@@ -474,6 +502,7 @@ class _PhaseSection extends StatelessWidget {
                   ),
                 ),
               ),
+              if (tappable) const _Chevron(),
             ],
           ),
         const SizedBox(height: 14),
