@@ -111,7 +111,8 @@ void main() {
     // The headline date is the selected one...
     expect(find.textContaining('15 Dec 2026'), findsWidgets);
     // ...and the real time is shown in the separate compact strip.
-    expect(find.text('10:30:00'), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text('10:30:00')),
+        findsOneWidget);
     expect(find.text('3 Dec 2026'), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
 
@@ -173,7 +174,8 @@ void main() {
 
     expect(find.text('REAL-WORLD TIME'), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
-    expect(find.text('10:30:00'), findsOneWidget);
+    expect(find.descendant(of: panel, matching: find.text('10:30:00')),
+        findsOneWidget);
     expect(find.text('3 Dec 2026'), findsOneWidget);
 
     await tester.tap(panel);

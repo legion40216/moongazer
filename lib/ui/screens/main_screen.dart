@@ -16,7 +16,9 @@ import '../widgets/date_time_picker.dart';
 import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
+import '../widgets/header_icon_button.dart';
 import '../widgets/hemisphere_toggle.dart';
+import '../widgets/moment_header.dart';
 import '../widgets/explore_sheet.dart';
 import '../widgets/nav_bar.dart';
 import '../widgets/settings_sheet.dart';
@@ -175,15 +177,38 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           ),
                           const SizedBox(height: 8),
                         ],
+                        MomentHeader(
+                          key: const ValueKey('moment'),
+                          viewing: state.displayTime,
+                        ),
+                        Padding(
+                          key: const ValueKey('header-controls'),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              HemisphereToggle(
+                                isNorthern: state.isNorthernHemisphere,
+                                onChanged: (north) => ref
+                                    .read(settingsProvider.notifier)
+                                    .setHemisphereMode(north
+                                        ? HemisphereMode.north
+                                        : HemisphereMode.south),
+                              ),
+                              const SizedBox(width: 4),
+                              HeaderIconButton(
+                                key: const Key('openSettings'),
+                                icon: Icons.settings_outlined,
+                                tooltip: 'Settings',
+                                onPressed: () => showSettingsSheet(context),
+                              ),
+                            ],
+                          ),
+                        ),
                         _HeroSection(
                           key: const ValueKey('hero'),
                           state: state,
                           onLunarFactTap: _showLunarConditions,
-                          onHemisphereChanged: (north) => ref
-                              .read(settingsProvider.notifier)
-                              .setHemisphereMode(north
-                                  ? HemisphereMode.north
-                                  : HemisphereMode.south),
                         ),
                         MoonStatusCard(key: _lunarConditionsAnchor, state: state),
                         _ViewingCard(
@@ -260,7 +285,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                   onHome: _scrollHome,
                   onCalendar: () => _openCalendar(context),
                   onExplore: () => showExploreSheet(context),
-                  onSettings: () => showSettingsSheet(context),
                 ),
 
                 // ── Sticky bottom controls ───────────────────────────────
@@ -289,18 +313,16 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   }
 }
 
-// ── Hero: moon canvas, hemisphere toggle, phase + hemisphere footer ─────────
+// ── Hero: moon canvas with the phase + hemisphere footer ─────────────────────
 
 class _HeroSection extends StatelessWidget {
   final MoonState state;
   final VoidCallback onLunarFactTap;
-  final ValueChanged<bool> onHemisphereChanged;
 
   const _HeroSection({
     super.key,
     required this.state,
     required this.onLunarFactTap,
-    required this.onHemisphereChanged,
   });
 
   @override
@@ -336,43 +358,6 @@ class _HeroSection extends StatelessWidget {
                     '${(state.illumination * 100).toStringAsFixed(1)} percent '
                     'illuminated',
               ),
-            ),
-          ),
-
-          // Phase calendar – top left
-          Positioned(
-            top: 12,
-            left: 16,
-            child: Tooltip(
-              message: 'Phase calendar',
-              child: InkWell(
-                key: const Key('open-calendar'),
-                borderRadius: BorderRadius.circular(7),
-                onTap: () => _openCalendar(context),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentFaint,
-                    border: Border.all(
-                        color: AppColors.accent.withValues(alpha: 0.5)),
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  child: const Icon(Icons.calendar_month_outlined,
-                      size: 16, color: AppColors.accentDim),
-                ),
-              ),
-            ),
-          ),
-
-          // Hemisphere toggle – top right. The control is 48 tall (tap area)
-          // but looks 28 tall; top: 1 centres it on the calendar button.
-          Positioned(
-            top: 1,
-            right: 16,
-            child: HemisphereToggle(
-              isNorthern: north,
-              onChanged: onHemisphereChanged,
             ),
           ),
 

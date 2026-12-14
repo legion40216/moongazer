@@ -42,7 +42,7 @@ void main() {
 
     await tester.pumpWidget(app());
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.byKey(const Key('open-calendar')));
+    await tester.tap(find.byKey(const Key('navCalendar')));
     await pumpFor(tester);
   }
 
@@ -131,7 +131,7 @@ void main() {
     await pumpFor(tester);
     expect(find.text('REAL-WORLD TIME'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('open-calendar')));
+    await tester.tap(find.byKey(const Key('navCalendar')));
     await pumpFor(tester);
     await tester.tap(find.byKey(const Key('cal-day-3')));
     await pumpFor(tester);
