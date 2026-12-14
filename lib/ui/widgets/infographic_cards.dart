@@ -275,28 +275,23 @@ class LunarEventsCard extends StatelessWidget {
           ],
           const SizedBox(height: 12),
           Container(height: 1, color: AppColors.separator),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Text(
+              'Lunar Progress',
+              key: const Key('lunarProgressTitle'),
+              style: AppTextStyles.heading(size: 13),
+            ),
+          ),
+          const SizedBox(height: 8),
+          _CycleProgress(
+            ageInDays: state.ageInDays,
+            northern: state.isNorthernHemisphere,
+            phaseLabel: state.phase.label,
+            elongation: state.elongation,
+          ),
         ],
-      ),
-    );
-  }
-}
-
-/// The live position of the Moon within the current lunation.
-class LunarProgressCard extends StatelessWidget {
-  final MoonState state;
-
-  const LunarProgressCard({super.key, required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    return _DataCard(
-      eyebrow: 'The lunar cycle',
-      title: 'Lunar Progress',
-      child: _CycleProgress(
-        ageInDays: state.ageInDays,
-        northern: state.isNorthernHemisphere,
-        phaseLabel: state.phase.label,
-        elongation: state.elongation,
       ),
     );
   }
