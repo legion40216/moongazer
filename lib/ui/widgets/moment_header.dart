@@ -40,13 +40,18 @@ class MomentHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Row(children: [
-                        Text('OBSERVATION DATE', style: caption),
-                        if (isLive) ...[
-                          const SizedBox(width: 6),
-                          Text('LIVE', style: caption),
-                        ],
-                      ]),
+                      // Scales down on a narrow screen or with large text.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text('OBSERVATION DATE', style: caption),
+                          if (isLive) ...[
+                            const SizedBox(width: 6),
+                            Text('LIVE', style: caption),
+                          ],
+                        ]),
+                      ),
                       const SizedBox(height: 5),
                       FittedBox(
                         fit: BoxFit.scaleDown,
