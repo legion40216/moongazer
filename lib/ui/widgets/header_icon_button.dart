@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
-/// Square outlined header action, matching the thumb-bar control buttons.
+/// Square outlined header action using the blue-grey control palette.
 class HeaderIconButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
@@ -17,10 +17,10 @@ class HeaderIconButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(3), onTap: onPressed,
         child: SizedBox.square(dimension: 40, child: Center(child: Stack(clipBehavior: Clip.none, children: [
           Container(width: 40, height: 40, decoration: BoxDecoration(
-            color: AppColors.card.withValues(alpha: .72),
-            border: Border.all(color: AppColors.accent),
+            color: AppColors.surface,
+            border: Border.all(color: AppColors.separator),
             borderRadius: BorderRadius.circular(3),
-          ), child: Icon(icon, size: 19, color: AppColors.accent)),
+          ), child: Icon(icon, size: 19, color: AppColors.textDim)),
           if (showDot) const Positioned(key: Key('notificationDot'), top: -3, right: -3,
             child: SizedBox.square(dimension: 9, child: DecoratedBox(decoration: BoxDecoration(color: AppColors.alert, shape: BoxShape.circle)))),
         ]))),
