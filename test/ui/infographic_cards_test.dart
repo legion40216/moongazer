@@ -108,7 +108,7 @@ void main() {
         (tester) async {
       final handle = tester.ensureSemantics();
       final state = await loadState(tester);
-      await pumpCard(tester, LunarProgressCard(state: state));
+      await pumpCard(tester, LunarEventsCard(state: state));
 
       expect(
         find.bySemanticsLabel(
