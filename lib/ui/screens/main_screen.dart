@@ -229,7 +229,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             onViewCalendar: () => _openCalendar(context),
                           ),
                         ),
-                        LunarProgressCard(state: state),
                         AttentionBlink(
                           key: _orbitAnchor,
                           child: PeriapsisCard(
