@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' hide TextDirection;
 
 import '../../core/models/moon_state.dart';
 import '../../core/astronomy/moon_calculator.dart' show MoonPhaseLabel;
@@ -9,6 +8,7 @@ import '../../core/astronomy/eclipse_calculator.dart';
 import '../../core/astronomy/orbit_position.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
+import 'card_link.dart';
 import 'info_cards.dart' show formatCountdown;
 import 'moon_phase_icon.dart';
 import 'orbit_geometry.dart';
@@ -74,26 +74,61 @@ class _DataCard extends StatelessWidget {
   }
 }
 
-class _Metric extends StatelessWidget {
+/// A named value beside the illumination ring, spoken as one item. Both lines
+/// shrink rather than wrap, so large system text never splits a word.
+class _Readout extends StatelessWidget {
   final String label;
   final String value;
-  const _Metric(this.label, this.value);
+  final Color color;
+  const _Readout(this.label, this.value, {this.color = AppColors.textPrimary});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label.toUpperCase(), style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .7)),
-        const SizedBox(height: 4),
-        // Shrinks rather than cutting the number off: "384,400 km" must stay
-        // whole, because the digits are the point.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(value, style: AppTextStyles.value(size: 13), maxLines: 1),
-        ),
-      ],
+    return MergeSemantics(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(label.toUpperCase(),
+                style: AppTextStyles.label(size: 9).copyWith(letterSpacing: .7)),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value,
+                style: AppTextStyles.hero(size: 19).copyWith(color: color),
+                maxLines: 1),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A distance on its own row: name on the left, number on the right.
+class _DistanceRow extends StatelessWidget {
+  final String label;
+  final String value;
+  const _DistanceRow(this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppTextStyles.label(size: 11))),
+          const SizedBox(width: 8),
+          // Shrinks rather than cutting the number off.
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: Text(value, style: AppTextStyles.value(size: 13), maxLines: 1),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -141,6 +176,8 @@ class _IlluminationRing extends StatelessWidget {
   }
 }
 
+/// The illumination ring, the two numbers that describe the current Moon, and
+/// how far away the Moon and Sun are. The phase is named on the Moon above.
 class MoonStatusCard extends StatelessWidget {
   final MoonState state;
   const MoonStatusCard({super.key, required this.state});
@@ -151,8 +188,6 @@ class MoonStatusCard extends StatelessWidget {
     return _DataCard(
       eyebrow: 'Lunar conditions',
       title: 'Moon at a glance',
-      trailing: Text(state.phase.label.toUpperCase(),
-          style: AppTextStyles.label(size: 9).copyWith(color: AppColors.accent, letterSpacing: .6)),
       child: Column(
         children: [
           Row(
@@ -160,30 +195,28 @@ class MoonStatusCard extends StatelessWidget {
               _IlluminationRing(state: state, illumination: illumination),
               const SizedBox(width: 17),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
+                  // Spare width is split evenly, so the bar stays halfway
+                  // between the two readings, however long each one is.
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('${illumination.toStringAsFixed(1)}%',
-                        style: AppTextStyles.hero(size: 27)),
-                    const SizedBox(height: 2),
-                    Text('ILLUMINATED', style: AppTextStyles.label(size: 9).copyWith(letterSpacing: 1.1)),
-                    const SizedBox(height: 8),
-                    Text('${state.ageInDays.toStringAsFixed(2)} days into this lunation',
-                        style: AppTextStyles.label(size: 10)),
-                    const SizedBox(height: 7),
-                    // Repeats the percentage above, so screen readers skip it.
-                    ExcludeSemantics(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: illumination / 100,
-                          minHeight: 4,
-                          backgroundColor:
-                              AppColors.textDim.withValues(alpha: .25),
-                          valueColor:
-                              const AlwaysStoppedAnimation(AppColors.accentDim),
-                        ),
+                    Flexible(
+                      child: _Readout('Illumination',
+                          '${illumination.toStringAsFixed(1)}%',
+                          color: AppColors.accent),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Container(
+                        key: const Key('readoutDivider'),
+                        width: 1,
+                        height: 36,
+                        color: AppColors.separator,
                       ),
+                    ),
+                    Flexible(
+                      child: _Readout('Moon age',
+                          '${state.ageInDays.toStringAsFixed(2)} days'),
                     ),
                   ],
                 ),
@@ -191,14 +224,11 @@ class MoonStatusCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 15),
-          Container(height: 1, color: AppColors.cardBorder),
+          Container(height: 1, color: AppColors.separator),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: _Metric('Moon distance', formatKm(state.moonDistanceKm))),
-              Expanded(child: _Metric('Sun distance', formatKm(state.sunDistanceKm))),
-            ],
-          ),
+          _DistanceRow('Moon distance', formatKm(state.moonDistanceKm)),
+          const SizedBox(height: 8),
+          _DistanceRow('Sun distance', formatKm(state.sunDistanceKm)),
         ],
       ),
     );
@@ -207,7 +237,11 @@ class MoonStatusCard extends StatelessWidget {
 
 class LunarEventsCard extends StatelessWidget {
   final MoonState state;
-  const LunarEventsCard({super.key, required this.state});
+
+  /// Called by "View lunar calendar". Without it the link is left out.
+  final VoidCallback? onViewCalendar;
+
+  const LunarEventsCard({super.key, required this.state, this.onViewCalendar});
 
   @override
   Widget build(BuildContext context) {
@@ -232,13 +266,21 @@ class LunarEventsCard extends StatelessWidget {
               isCurrent: _isCurrentPhase(state.displayTime, phases, i),
             ),
           const SizedBox(height: 14),
-          Container(height: 1, color: AppColors.cardBorder),
+          Container(height: 1, color: AppColors.separator),
           const SizedBox(height: 12),
           _CycleProgress(
             ageInDays: state.ageInDays,
             northern: state.isNorthernHemisphere,
             phaseLabel: state.phase.label,
           ),
+          if (onViewCalendar != null) ...[
+            const SizedBox(height: 8),
+            CardLink(
+              key: const Key('viewLunarCalendar'),
+              label: 'View lunar calendar',
+              onPressed: onViewCalendar!,
+            ),
+          ],
         ],
       ),
     );
@@ -468,7 +510,7 @@ class _PhaseRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(
-                      color: isCurrent ? AppColors.accent : AppColors.cardBorder,
+                      color: isCurrent ? AppColors.accent : AppColors.separator,
                     ),
                     color: isCurrent ? AppColors.accentFaint : Colors.transparent,
                   ),
@@ -479,7 +521,7 @@ class _PhaseRow extends StatelessWidget {
                   ),
                 ),
                 if (!isLast)
-                  Expanded(child: Container(width: 1, color: AppColors.cardBorder)),
+                  Expanded(child: Container(width: 1, color: AppColors.separator)),
               ],
             ),
           ),
@@ -516,7 +558,11 @@ class _PhaseRow extends StatelessWidget {
 
 class PeriapsisCard extends StatelessWidget {
   final MoonState state;
-  const PeriapsisCard({super.key, required this.state});
+
+  /// Called when the card is tapped. With it the card shows "View details".
+  final VoidCallback? onViewDetails;
+
+  const PeriapsisCard({super.key, required this.state, this.onViewDetails});
 
   @override
   Widget build(BuildContext context) {
@@ -528,10 +574,13 @@ class PeriapsisCard extends StatelessWidget {
       nextApogee: state.nextApogee,
     );
     final heading = outbound ? 'apogee' : 'perigee';
-    return _DataCard(
+    final card = _DataCard(
       eyebrow: 'Lunar orbit',
       title: 'Orbital range',
-      trailing: Text('EARTH–MOON', style: AppTextStyles.label(size: 9)),
+      // The tap target over the card already says this to screen readers.
+      trailing: onViewDetails == null
+          ? null
+          : const ExcludeSemantics(child: _ViewDetails()),
       child: Column(
         children: [
           Semantics(
@@ -577,6 +626,58 @@ class PeriapsisCard extends StatelessWidget {
               ),
             ],
           ),
+        ],
+      ),
+    );
+    if (onViewDetails == null) return card;
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        card,
+        // Over the card, so the whole of it responds and shows the ripple.
+        Positioned.fill(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Semantics(
+              button: true,
+              label: 'View orbit details',
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  key: const Key('orbitDetails'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: onViewDetails,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The green "View details" label in a card's header.
+class _ViewDetails extends StatelessWidget {
+  const _ViewDetails();
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints:
+          BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .35),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text('View details',
+                textAlign: TextAlign.right,
+                style: AppTextStyles.label(size: 11).copyWith(
+                    color: AppColors.accent, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.arrow_forward_rounded,
+              size: 14, color: AppColors.accent),
         ],
       ),
     );
@@ -688,8 +789,11 @@ class OrbitPainter extends CustomPainter {
         ..strokeWidth = 1.2,
     );
 
-    canvas.drawCircle(center, 13, Paint()..color = AppColors.textSecondary);
-    canvas.drawCircle(center.translate(-4, -4), 4,
+    // Towards perigee. The exact focus of an oval this flat would put Earth on
+    // top of the perigee dot, so it stops a little short.
+    final earth = center.translate(-a * .6, 0);
+    canvas.drawCircle(earth, 13, Paint()..color = AppColors.textSecondary);
+    canvas.drawCircle(earth.translate(-4, -4), 4,
         Paint()..color = AppColors.textPrimary.withValues(alpha: .8));
 
     // Perigee and apogee sit on the ends of the major axis, exactly on the line.
@@ -717,7 +821,11 @@ class OrbitPainter extends CustomPainter {
 
 class EclipseCard extends StatelessWidget {
   final MoonState state;
-  const EclipseCard({super.key, required this.state});
+
+  /// Called when an eclipse row is tapped, to show its details.
+  final ValueChanged<EclipseEvent>? onSelect;
+
+  const EclipseCard({super.key, required this.state, this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -727,17 +835,21 @@ class EclipseCard extends StatelessWidget {
       child: Column(
         children: [
           _EclipseTile(
+            key: const Key('eclipseRow_solar'),
             event: state.nextSolarEclipse,
             isSolar: true,
             from: state.displayTime,
+            onSelect: onSelect,
           ),
           const SizedBox(height: 10),
-          Container(height: 1, color: AppColors.cardBorder),
+          Container(height: 1, color: AppColors.separator),
           const SizedBox(height: 10),
           _EclipseTile(
+            key: const Key('eclipseRow_lunar'),
             event: state.nextLunarEclipse,
             isSolar: false,
             from: state.displayTime,
+            onSelect: onSelect,
           ),
         ],
       ),
@@ -749,20 +861,37 @@ class _EclipseTile extends StatelessWidget {
   final EclipseEvent? event;
   final bool isSolar;
   final DateTime from;
+  final ValueChanged<EclipseEvent>? onSelect;
 
   const _EclipseTile({
+    super.key,
     required this.event,
     required this.isSolar,
     required this.from,
+    this.onSelect,
   });
 
   @override
   Widget build(BuildContext context) {
     final title = isSolar ? 'SOLAR ECLIPSE' : 'LUNAR ECLIPSE';
+    final e = event;
+    final onTap =
+        e == null || onSelect == null ? null : () => onSelect!(e);
     return Semantics(
       container: true,
+      button: onTap != null,
+      onTap: onTap,
       label: _eclipseSemanticLabel(),
-      child: ExcludeSemantics(child: _row(title)),
+      child: ExcludeSemantics(
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(8),
+            child: _row(title, tappable: onTap != null),
+          ),
+        ),
+      ),
     );
   }
 
@@ -780,7 +909,7 @@ class _EclipseTile extends StatelessWidget {
     ].join(', ');
   }
 
-  Widget _row(String title) {
+  Widget _row(String title, {required bool tappable}) {
     return Row(
       children: [
         SizedBox(
@@ -809,6 +938,8 @@ class _EclipseTile extends StatelessWidget {
             ],
           ),
         ),
+        if (tappable)
+          const Icon(Icons.chevron_right, size: 18, color: AppColors.textDim),
       ],
     );
   }

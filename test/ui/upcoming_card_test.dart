@@ -11,6 +11,11 @@ import 'package:moongazer/providers/providers.dart';
 import 'package:moongazer/ui/format.dart';
 import 'package:moongazer/ui/screens/main_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
+import 'package:moongazer/ui/screens/calendar_screen.dart';
+import 'package:moongazer/ui/widgets/attention_blink.dart';
+import 'package:moongazer/ui/widgets/infographic_cards.dart';
+import 'package:moongazer/ui/widgets/moon_phase_icon.dart';
+import 'package:moongazer/ui/widgets/phase_sheet.dart';
 import 'package:moongazer/ui/widgets/upcoming_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,33 +71,6 @@ void main() {
       expect(
           formatShortCountdown(const Duration(days: 2, hours: 13, minutes: 59)),
           '2d 13h');
-    });
-  });
-
-  group('countdown phrase', () {
-    test('says less than a minute under one minute', () {
-      expect(formatCountdownPhrase(const Duration(seconds: 30)),
-          'In less than a minute');
-    });
-
-    test('uses hours and minutes under a day', () {
-      expect(formatCountdownPhrase(const Duration(hours: 3, minutes: 8)),
-          'In 3h 08m');
-      expect(formatCountdownPhrase(const Duration(hours: 23, minutes: 59)),
-          'In 23h 59m');
-    });
-
-    test('uses days and hours from a day out', () {
-      expect(formatCountdownPhrase(const Duration(days: 3, hours: 8, minutes: 40)),
-          'In 3 days · 8 hours');
-    });
-
-    test('uses singular units and drops a zero part', () {
-      expect(formatCountdownPhrase(const Duration(days: 1, hours: 1)),
-          'In 1 day · 1 hour');
-      expect(formatCountdownPhrase(const Duration(hours: 24)), 'In 1 day');
-      expect(formatCountdownPhrase(const Duration(days: 2, minutes: 30)),
-          'In 2 days');
     });
   });
 
@@ -176,9 +154,9 @@ void main() {
             .read(simulationClockProvider.notifier);
 
     /// What the pinned phase countdown should read for [phase].
-    String expectedPhrase(WidgetTester tester, DateTime Function(MoonState) phase) {
+    String expectedCountdown(WidgetTester tester, DateTime Function(MoonState) phase) {
       final state = stateOf(tester);
-      return formatCountdownPhrase(phase(state).difference(state.displayTime));
+      return formatShortCountdown(phase(state).difference(state.displayTime));
     }
 
     testWidgets('sits below the slider and the VIEWING card', (tester) async {
@@ -195,6 +173,102 @@ void main() {
       await unmount(tester);
     });
 
+    testWidgets('tapping an event scrolls to its card', (tester) async {
+      await setUpScreen(tester);
+      tester.view.physicalSize = const Size(400, 800);
+      await tester.pump();
+
+      final row = eventRow('apogee');
+      final card = find.byType(PeriapsisCard);
+      await tester.ensureVisible(row);
+      await tester.pump();
+      await tester.tap(row);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.getTopLeft(card).dy, inInclusiveRange(0, 400));
+
+      // Once the scroll arrives, that card alone blinks, then stops.
+      final glow = find.byKey(const Key('attentionGlow'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(glow, findsOneWidget);
+      expect(
+          find.descendant(
+              of: find.ancestor(
+                  of: card, matching: find.byType(AttentionBlink)),
+              matching: glow),
+          findsOneWidget);
+      await tester.pump(const Duration(seconds: 2));
+      expect(glow, findsNothing);
+
+      await unmount(tester);
+    });
+
+    testWidgets('tapping the upcoming phase opens its details',
+        (tester) async {
+      await setUpScreen(tester);
+
+      await tester.tap(find.byKey(const Key('nextPhaseName')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(PhaseDetails), findsOneWidget);
+      expect(text(tester, 'phaseSheetTitle'), 'Full Moon');
+
+      await unmount(tester);
+    });
+
+    testWidgets('the centred link under the phase goes to the lunar cycle',
+        (tester) async {
+      await setUpScreen(tester);
+
+      final link = find.byKey(const Key('viewLunarCycle'));
+      final summary = find.byKey(const Key('nextPhaseSummary'));
+      expect(tester.getTopLeft(link).dy,
+          greaterThan(tester.getBottomLeft(summary).dy));
+      expect(tester.getCenter(link).dx,
+          closeTo(tester.getCenter(summary).dx, 0.5));
+
+      await tester.tap(link);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byKey(const Key('attentionGlow')), findsOneWidget);
+      expect(find.byType(CalendarScreen), findsNothing);
+
+      await unmount(tester);
+    });
+
+    testWidgets('the lunar cycle card opens the calendar', (tester) async {
+      await setUpScreen(tester);
+
+      final link = find.descendant(
+          of: find.byType(LunarEventsCard),
+          matching: find.byKey(const Key('viewLunarCalendar')));
+      await tester.ensureVisible(link);
+      await tester.pump();
+      await tester.tap(link);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byType(CalendarScreen), findsOneWidget);
+
+      await unmount(tester);
+    });
+
+    testWidgets('tapping the Next line does nothing', (tester) async {
+      await setUpScreen(tester);
+
+      await tester.tap(find.byKey(const Key('nextPhaseSummaryValue')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(PhaseDetails), findsNothing);
+      expect(find.byKey(const Key('attentionGlow')), findsNothing);
+
+      await unmount(tester);
+    });
+
     testWidgets('keeps Upcoming above the lunar phase', (tester) async {
       await setUpScreen(tester);
 
@@ -206,6 +280,22 @@ void main() {
       final followingDate =
           formatEventDateTime(stateOf(tester).lastQuarter).split(' · ').first;
       expect(text(tester, 'nextPhaseSummaryValue'), 'Last Quarter • $followingDate');
+      // Its own Moon sits just before the name.
+      final icon = find.byKey(const Key('nextPhaseSummaryIcon'));
+      expect(tester.widget<MoonPhaseIcon>(icon).elongation,
+          phaseElongation(LunarEventKind.lastQuarter));
+      expect(
+          tester.getTopRight(icon).dx,
+          lessThan(tester
+              .getTopLeft(find.byKey(const Key('nextPhaseSummaryValue')))
+              .dx));
+      // The countdown sits on the right, leaving room only for the chevron.
+      expect(
+          tester.getTopRight(find.byKey(const Key('nextPhaseCountdown'))).dx,
+          closeTo(
+              tester.getTopRight(find.byKey(const Key('nextPhaseSummary'))).dx -
+                  22,
+              0.1));
 
       await unmount(tester);
     });
@@ -243,14 +333,14 @@ void main() {
       expect(text(tester, 'nextPhaseHeading'), 'APPROACHING PHASE');
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
       expect(text(tester, 'nextPhaseCountdown'),
-          expectedPhrase(tester, (m) => m.fullMoon));
-      expect(text(tester, 'nextPhaseCountdown'), startsWith('In 3h'));
+          expectedCountdown(tester, (m) => m.fullMoon));
+      expect(text(tester, 'nextPhaseCountdown'), startsWith('3h'));
 
       await tester.tap(find.byKey(const Key('timeOffsetForward')));
       await tester.pump();
       expect(text(tester, 'nextPhaseCountdown'),
-          expectedPhrase(tester, (m) => m.fullMoon));
-      expect(text(tester, 'nextPhaseCountdown'), startsWith('In 2h'));
+          expectedCountdown(tester, (m) => m.fullMoon));
+      expect(text(tester, 'nextPhaseCountdown'), startsWith('2h'));
 
       // Past the full moon: on to the last quarter, about a week away, and
       // no longer "approaching".
@@ -259,8 +349,8 @@ void main() {
       expect(text(tester, 'nextPhaseHeading'), 'UPCOMING LUNAR PHASE');
       expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
       expect(text(tester, 'nextPhaseCountdown'),
-          expectedPhrase(tester, (m) => m.lastQuarter));
-      expect(text(tester, 'nextPhaseCountdown'), contains('days'));
+          expectedCountdown(tester, (m) => m.lastQuarter));
+      expect(text(tester, 'nextPhaseCountdown'), contains('d '));
 
       await unmount(tester);
     });
@@ -274,7 +364,7 @@ void main() {
       // Between the full moon and the last quarter (14 Jan).
       expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
       expect(text(tester, 'nextPhaseCountdown'),
-          expectedPhrase(tester, (m) => m.lastQuarter));
+          expectedCountdown(tester, (m) => m.lastQuarter));
 
       await unmount(tester);
     });
@@ -321,6 +411,7 @@ void main() {
       WidgetTester tester, {
       double textScale = 1,
       MoonState Function(MoonState)? tweak,
+      ValueChanged<LunarEventKind>? onEventTap,
     }) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(360, 800);
@@ -342,7 +433,11 @@ void main() {
                   final state = ref.watch(moonStateProvider);
                   final shown = tweak?.call(state) ?? state;
                   return Column(children: [
-                    UpcomingCard(state: shown),
+                    UpcomingCard(
+                      state: shown,
+                      onEventTap: onEventTap,
+                      onPhaseTap: onEventTap == null ? null : (_) {},
+                    ),
                   ]);
                 }),
               ),
@@ -374,6 +469,31 @@ void main() {
 
     Future<void> unmount(WidgetTester tester) =>
         tester.pumpWidget(const SizedBox());
+
+    testWidgets('tappable entries show chevrons in one column',
+        (tester) async {
+      await pumpCard(tester, textScale: 2, onEventTap: (_) {});
+      expect(tester.takeException(), isNull);
+
+      // The upcoming rows and the lunar phase.
+      final chevrons = find.byIcon(Icons.chevron_right);
+      final count = chevrons.evaluate().length;
+      expect(count, greaterThanOrEqualTo(2));
+      final edge = tester.getTopRight(chevrons.first).dx;
+      for (var i = 1; i < count; i++) {
+        expect(tester.getTopRight(chevrons.at(i)).dx, closeTo(edge, 0.1));
+      }
+
+      await unmount(tester);
+    });
+
+    testWidgets('entries that lead nowhere show no chevron', (tester) async {
+      await pumpCard(tester);
+
+      expect(find.byIcon(Icons.chevron_right), findsNothing);
+
+      await unmount(tester);
+    });
 
     testWidgets('fits a 360px phone', (tester) async {
       await pumpCard(tester);

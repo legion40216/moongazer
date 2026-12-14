@@ -11,3 +11,8 @@ Offset ellipsePoint(Offset center, double a, double b, double e) => Offset(
       center.dx - a * math.cos(e),
       center.dy + b * math.sin(e),
     );
+
+/// Where Earth goes for that ellipse: at the focus on the perigee side, not at
+/// the centre. This is what puts perigee nearer to Earth than apogee.
+Offset perigeeFocus(Offset center, double a, double b) =>
+    center.translate(-math.sqrt(a * a - b * b), 0);

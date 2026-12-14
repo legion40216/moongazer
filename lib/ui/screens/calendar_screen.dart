@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -227,44 +229,50 @@ class _DayCell extends StatelessWidget {
             ),
           ),
           padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-          child: LayoutBuilder(builder: (context, box) {
-            final icon = (box.maxWidth - 6).clamp(16.0, 36.0);
-            return Column(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                Text('${day.date.day}',
-                    style: AppTextStyles.value(size: 12).copyWith(
-                      color: isToday ? AppColors.accent : AppColors.textSecondary,
-                    )),
-                MoonPhaseIcon(
-                  elongation: day.elongation,
-                  isNorthernHemisphere: northern,
-                  size: icon,
-                ),
-                SizedBox(
-                  height: 12,
-                  child: hasEvent
-                      ? FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(_eventLabel(day.event!),
-                              style: AppTextStyles.label(size: 9).copyWith(
-                                color: AppColors.accent,
-                                fontWeight: FontWeight.w700,
-                              )),
-                        )
-                      : FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '${(day.illumination * 100).round()}%',
+          child: Column(
+            children: [
+              Text('${day.date.day}',
+                  style: AppTextStyles.value(size: 12).copyWith(
+                    color: isToday ? AppColors.accent : AppColors.textSecondary,
+                  )),
+              // The Moon takes what is left between the two labels, so a
+              // narrow phone or larger text shrinks it instead of overflowing.
+              Expanded(
+                child: LayoutBuilder(builder: (context, space) {
+                  return Center(
+                    child: MoonPhaseIcon(
+                      elongation: day.elongation,
+                      isNorthernHemisphere: northern,
+                      size: math.min(
+                          36.0,
+                          math.min(space.maxWidth - 6, space.maxHeight)),
+                    ),
+                  );
+                }),
+              ),
+              SizedBox(
+                height: 12,
+                child: hasEvent
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(_eventLabel(day.event!),
                             style: AppTextStyles.label(size: 9).copyWith(
-                              color: AppColors.textDim,
-                            ),
+                              color: AppColors.accent,
+                              fontWeight: FontWeight.w700,
+                            )),
+                      )
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${(day.illumination * 100).round()}%',
+                          style: AppTextStyles.label(size: 9).copyWith(
+                            color: AppColors.textDim,
                           ),
                         ),
-                ),
-              ],
-            );
-          }),
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
