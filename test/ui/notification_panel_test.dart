@@ -142,6 +142,34 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('swiping Tonight summary moves it to notifications until opened',
+      (tester) async {
+    await setUpScreen(tester, fromFullMoon: const Duration(hours: 1));
+
+    final homeSummary = find.byKey(const ValueKey('tonight-summary-home'));
+    expect(homeSummary, findsOneWidget);
+    expect(dot, findsNothing);
+
+    await tester.drag(homeSummary, const Offset(-400, 0));
+    await wait(tester);
+
+    expect(find.byKey(const Key('open-tonight')), findsNothing);
+    expect(dot, findsOneWidget);
+
+    await open(tester);
+    final notification = find.byKey(const Key('tonightSummaryNotification'));
+    expect(notification, findsOneWidget);
+
+    await tester.tap(notification);
+    await wait(tester);
+
+    expect(panel, findsNothing);
+    expect(find.byKey(const Key('tonightSheet')), findsOneWidget);
+    expect(dot, findsNothing);
+
+    await unmount(tester);
+  });
+
   testWidgets('swiping up closes the panel', (tester) async {
     await setUpScreen(tester, fromFullMoon: const Duration(minutes: -4));
     await open(tester);
