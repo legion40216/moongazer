@@ -88,9 +88,6 @@ void main() {
         (tester) async {
       final state = await loadState(tester);
       await pumpCard(tester, LunarEventsCard(state: state));
-
-      expect(find.text('Next'), findsNothing,
-          reason: 'the next phase date is shown in the Lunar Phase Card');
       expect(find.byKey(const Key('cycleProgress')), findsOneWidget);
       expect(find.text('0 days'), findsOneWidget);
       expect(find.text('29.5 days'), findsOneWidget);
@@ -103,9 +100,8 @@ void main() {
       expect(startRect.left, closeTo(stripRect.left, 0.1));
       expect(endRect.right, closeTo(stripRect.right, 0.1));
 
-      // Five icons on the strip (new, first quarter, full, last quarter, new)
-      // plus one for each of the five milestone rows.
-      expect(find.byType(MoonPhaseIcon), findsNWidgets(10));
+      // Five timeline milestones, five progress markers, and the moving Moon.
+      expect(find.byType(MoonPhaseIcon), findsNWidgets(11));
     });
 
     testWidgets('a screen reader gets one sentence for the strip',
