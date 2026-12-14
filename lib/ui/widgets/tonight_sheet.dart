@@ -8,6 +8,7 @@ import '../../core/astronomy/moon_calculator.dart';
 import '../../core/tonight/plain_language.dart';
 import '../../core/tonight/tonight_summary.dart';
 import '../../providers/providers.dart';
+import '../../providers/tonight_notification_provider.dart';
 import '../../services/time_zone_service.dart';
 import '../theme/app_theme.dart';
 import 'location_sheet.dart';
@@ -31,14 +32,21 @@ Future<void> showTonightSheet(BuildContext context) {
 }
 
 /// The row on the main screen that opens the sheet.
-class TonightButton extends StatelessWidget {
+class TonightButton extends ConsumerWidget {
   final bool isLive;
 
   const TonightButton({super.key, required this.isLive});
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notification = ref.watch(tonightNotificationProvider);
+    if (notification.dismissed) return const SizedBox.shrink();
+
+    return Dismissible(
+      key: const ValueKey('tonight-summary-home'),
+      direction: DismissDirection.horizontal,
+      onDismissed: (_) => ref.read(tonightNotificationProvider.notifier).dismiss(),
+      child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Material(
         color: AppColors.accentFaint,
@@ -77,6 +85,7 @@ class TonightButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
