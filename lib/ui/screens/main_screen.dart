@@ -195,7 +195,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         ),
                         Padding(
                           key: const ValueKey('header-controls'),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
@@ -207,11 +207,12 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                                         ? HemisphereMode.north
                                         : HemisphereMode.south),
                               ),
-                              const SizedBox(width: 4),
+                              const SizedBox(width: 6),
                               NotificationBell(
                                 key: const Key('notificationBell'),
                                 onEventTap: _showEvent,
                               ),
+                              const SizedBox(width: 6),
                               HeaderIconButton(
                                 key: const Key('openSettings'),
                                 icon: Icons.settings_outlined,
@@ -347,42 +348,39 @@ class _HeroSection extends StatelessWidget {
     final north = state.isNorthernHemisphere;
 
     return SizedBox(
-      height: 280,
       width: double.infinity,
-      child: Stack(
-        alignment: Alignment.center,
-        // The moon's glow is deliberately larger than the moon; don't let the
-        // stack's edge cut it off into a visible box.
-        clipBehavior: Clip.none,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Moon. Crossfades when the hemisphere changes so the flip is
-          // visible. The custom layout keeps the glow from being clipped.
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [...previous, if (current != null) current],
-            ),
-            child: KeyedSubtree(
-              key: ValueKey(north),
-              child: MoonCanvasWidget(
-                illumination: state.illumination,
-                elongation: state.elongation,
-                isNorthernHemisphere: north,
-                size: 220,
-                semanticLabel: 'Moon ${state.phase.label}, '
-                    '${(state.illumination * 100).toStringAsFixed(1)} percent '
-                    'illuminated',
+          SizedBox(
+            height: 252,
+            width: double.infinity,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [...previous, if (current != null) current],
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(north),
+                  child: MoonCanvasWidget(
+                    illumination: state.illumination,
+                    elongation: state.elongation,
+                    isNorthernHemisphere: north,
+                    size: 220,
+                    semanticLabel: 'Moon ${state.phase.label}, '
+                        '${(state.illumination * 100).toStringAsFixed(1)} percent '
+                        'illuminated',
+                  ),
+                ),
               ),
             ),
           ),
-
-          // Footer: phase on the left, full hemisphere name on the right.
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 12,
+          // Footer sits below the Moon instead of overlaying its image.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Row(
               children: [
                 Flexible(
@@ -391,14 +389,13 @@ class _HeroSection extends StatelessWidget {
                     child: InkWell(
                       key: const Key('lunar-phase-summary'),
                       onTap: onLunarFactTap,
-                      borderRadius: BorderRadius.circular(7),
+                      borderRadius: BorderRadius.circular(3),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: AppColors.surface.withValues(alpha: 0.75),
                           border: Border.all(color: AppColors.cardBorder),
-                          borderRadius: BorderRadius.circular(7),
+                          borderRadius: BorderRadius.circular(3),
                         ),
                         child: Text(
                           state.phase.label,
