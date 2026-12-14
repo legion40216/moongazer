@@ -173,7 +173,7 @@ class _NotificationPanelState extends ConsumerState<NotificationPanel> {
                                     ref.read(tonightNotificationProvider.notifier).markRead();
                                     Navigator.of(context).pop();
                                     WidgetsBinding.instance.addPostFrameCallback((_) {
-                                      onTonightTap();
+                                      widget.onTonightTap();
                                     });
                                   },
                                   child: Container(
