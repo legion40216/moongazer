@@ -102,6 +102,9 @@ class MoonAltitudeChart extends StatelessWidget {
   final bool isNorthernHemisphere;
   final String? timeZoneName;
 
+  /// Replaces the default screen-reader text, which describes a calendar day.
+  final String? semanticsLabel;
+
   const MoonAltitudeChart({
     super.key,
     required this.trajectory,
@@ -109,6 +112,7 @@ class MoonAltitudeChart extends StatelessWidget {
     required this.elongation,
     required this.isNorthernHemisphere,
     required this.timeZoneName,
+    this.semanticsLabel,
   });
 
   @override
@@ -125,11 +129,12 @@ class MoonAltitudeChart extends StatelessWidget {
 
     return Semantics(
       container: true,
-      label: moonAltitudeSummary(
-        trajectory: trajectory,
-        nowUtc: nowUtc,
-        timeZoneName: timeZoneName,
-      ),
+      label: semanticsLabel ??
+          moonAltitudeSummary(
+            trajectory: trajectory,
+            nowUtc: nowUtc,
+            timeZoneName: timeZoneName,
+          ),
       child: ExcludeSemantics(
         child: SizedBox(
           height: height,

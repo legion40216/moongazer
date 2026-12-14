@@ -28,6 +28,7 @@ import '../widgets/real_world_time_panel.dart';
 import '../widgets/time_offset_card.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/reminders_sheet.dart';
+import '../widgets/tonight_sheet.dart';
 import '../../providers/reminder_providers.dart';
 
 final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
@@ -200,6 +201,9 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             onChanged: notifier.setOffset,
                             onNudge: notifier.nudgeOffset,
                           ),
+                        TonightButton(
+                          isLive: clock.isLive && !clock.hasOffset,
+                        ),
                         UpcomingCard(
                           state: state,
                           onEventTap: _showEvent,
