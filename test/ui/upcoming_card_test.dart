@@ -368,25 +368,15 @@ void main() {
       await unmount(tester);
     });
 
-    testWidgets('places Just Passed between Upcoming and Lunar Phase',
-        (tester) async {
+    testWidgets('lists nothing that has passed', (tester) async {
       await setUpScreen(tester);
-      expect(find.byKey(const Key('recentHeading')), findsNothing);
 
-      clockOf(tester).jumpTo(stateOf(tester).fullMoon.add(const Duration(hours: 2)));
+      clockOf(tester)
+          .jumpTo(stateOf(tester).fullMoon.add(const Duration(hours: 2)));
       await tester.pump();
 
-      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
-      final upcomingY = tester.getTopLeft(find.byKey(const Key('upcomingHeading'))).dy;
-      final recentY = tester.getTopLeft(find.byKey(const Key('recentHeading'))).dy;
-      final phaseY = tester.getTopLeft(find.byKey(const Key('nextPhaseSection'))).dy;
-      expect(recentY, greaterThan(upcomingY));
-      expect(phaseY, greaterThan(recentY));
-      await tester.tap(find.byKey(const Key('recentToggle')));
-      // Not pumpAndSettle: the main screen never stops animating. Run out
-      // the card's 220 ms expand instead.
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byKey(const Key('recentRow_fullMoon')), findsOneWidget);
+      // Past events live in the notifications panel.
+      expect(find.text('JUST PASSED'), findsNothing);
 
       await unmount(tester);
     });
@@ -540,84 +530,6 @@ void main() {
           find.byKey(const Key('upcomingFeaturedCountdown')), findsOneWidget);
       expect(eventRow('apogee'), findsOneWidget);
       expect(find.byKey(const Key('upcomingProgress')), findsNothing);
-      await unmount(tester);
-    });
-
-    // Three hours after the full moon, with a moonrise an hour ago.
-    MoonState afterFullMoon(MoonState s) => s.copyWith(
-          displayTime: s.fullMoon.add(const Duration(hours: 3)),
-          lastMoonrise: s.fullMoon.add(const Duration(hours: 2)),
-        );
-
-    testWidgets('Just passed is absent when nothing happened lately',
-        (tester) async {
-      await pumpCard(tester);
-      expect(find.byKey(const Key('recentHeading')), findsNothing);
-      await unmount(tester);
-    });
-
-    testWidgets('Just passed is a centered collapsed divider with a count',
-        (tester) async {
-      await pumpCard(
-        tester,
-        tweak: (s) => s.copyWith(
-          displayTime: s.fullMoon.add(const Duration(hours: 3)),
-        ),
-      );
-
-      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
-      expect(find.byKey(const Key('recentCount')), findsOneWidget);
-      expect(find.byKey(const Key('recentEventsExpanded')), findsNothing);
-      expect(find.byKey(const Key('recentRow_fullMoon')), findsNothing);
-
-      await tester.tap(find.byKey(const Key('recentToggle')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('recentRow_fullMoon')), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const Key('recentAgo_fullMoon'))).data,
-        formatAgo(const Duration(hours: 3)),
-      );
-      await unmount(tester);
-    });
-
-    testWidgets('expanding Just passed lists events newest first',
-        (tester) async {
-      await pumpCard(tester, tweak: afterFullMoon);
-      await tester.tap(find.byKey(const Key('recentToggle')));
-      await tester.pumpAndSettle();
-
-      final rise =
-          tester.getTopLeft(find.byKey(const Key('recentRow_moonrise'))).dy;
-      final full =
-          tester.getTopLeft(find.byKey(const Key('recentRow_fullMoon'))).dy;
-      expect(rise, lessThan(full));
-      await unmount(tester);
-    });
-
-    testWidgets('Just Passed stays inside the Upcoming card', (tester) async {
-      await pumpCard(tester, tweak: afterFullMoon);
-      expect(find.byKey(const Key('upcomingCard')), findsOneWidget);
-      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('upcomingCard')),
-          matching: find.byKey(const Key('recentHeading')),
-        ),
-        findsOneWidget,
-      );
-      await unmount(tester);
-    });
-
-    testWidgets('collapsed history divider fits at 2x text scale',
-        (tester) async {
-      await pumpCard(
-        tester,
-        textScale: 2,
-        tweak: afterFullMoon,
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.byKey(const Key('recentHeading')), findsOneWidget);
-      expect(find.byKey(const Key('recentEventsExpanded')), findsNothing);
       await unmount(tester);
     });
 
