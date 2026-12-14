@@ -20,7 +20,7 @@ class HemisphereToggle extends StatelessWidget {
       container: true,
       label: 'Hemisphere',
       child: Container(
-        height: 40,
+        height: 44,
         decoration: BoxDecoration(
           color: AppColors.surface,
           border: Border.all(color: AppColors.separator),
@@ -34,16 +34,16 @@ class HemisphereToggle extends StatelessWidget {
               label: 'N',
               tooltip: 'Northern Hemisphere',
               selected: isNorthern,
-              icon: Icons.north,
+              icon: Icons.arrow_upward,
               onTap: () => _select(true),
             ),
-            Container(width: 1, height: 40, color: AppColors.separator),
+            Container(width: 1, height: 44, color: AppColors.separator),
             _HemisphereSegment(
               key: const Key('hemisphere-toggle-south'),
               label: 'S',
               tooltip: 'Southern Hemisphere',
               selected: !isNorthern,
-              icon: Icons.south,
+              icon: Icons.arrow_downward,
               onTap: () => _select(false),
             ),
           ]),
@@ -69,8 +69,8 @@ class _HemisphereSegment extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            width: 40,
-            height: 40,
+            width: 44,
+            height: 44,
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(label, style: AppTextStyles.label(size: 12).copyWith(
                 color: AppColors.textDim,
