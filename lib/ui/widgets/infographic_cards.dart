@@ -356,7 +356,8 @@ class _CycleProgress extends StatelessWidget {
           final inner = math.max(0.0, constraints.maxWidth - _icon);
           final thumbX = _icon / 2 + fraction * inner;
           final moonLeft = (thumbX - _movingMoon / 2)
-              .clamp(0.0, math.max(0.0, constraints.maxWidth - _movingMoon));
+              .clamp(0.0, math.max(0.0, constraints.maxWidth - _movingMoon))
+              .toDouble();
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
