@@ -150,12 +150,19 @@ void main() {
     expect(homeSummary, findsOneWidget);
     expect(dot, findsNothing);
 
+    // The row starts below the fold on this small screen.
+    await tester.ensureVisible(homeSummary);
+    await tester.pump();
     await tester.drag(homeSummary, const Offset(-400, 0));
+    // It slides off, then its space closes up.
+    await wait(tester);
     await wait(tester);
 
     expect(find.byKey(const Key('open-tonight')), findsNothing);
     expect(dot, findsOneWidget);
 
+    await tester.ensureVisible(bell);
+    await tester.pump();
     await open(tester);
     final notification = find.byKey(const Key('tonightSummaryNotification'));
     expect(notification, findsOneWidget);
