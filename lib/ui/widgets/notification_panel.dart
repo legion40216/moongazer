@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/next_lunar_event.dart';
 import '../../providers/event_feed_provider.dart';
 import '../../providers/providers.dart';
+import '../../providers/tonight_notification_provider.dart';
 import '../format.dart';
 import '../theme/app_theme.dart';
 import 'detail_sheet.dart';
@@ -15,19 +16,29 @@ import 'header_icon_button.dart';
 class NotificationBell extends ConsumerWidget {
   /// Called when an event in the panel is tapped, after the panel closes.
   final ValueChanged<LunarEventKind> onEventTap;
+  final VoidCallback onTonightTap;
 
-  const NotificationBell({super.key, required this.onEventTap});
+  const NotificationBell({
+    super.key,
+    required this.onEventTap,
+    required this.onTonightTap,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final unseen = ref.watch(hasUnseenEventProvider);
+    final unseenEvents = ref.watch(hasUnseenEventProvider);
+    final tonight = ref.watch(tonightNotificationProvider);
+    final unseen = unseenEvents || tonight.unread;
 
     return HeaderIconButton(
       icon: Icons.notifications_outlined,
       tooltip: unseen ? 'Notifications, new' : 'Notifications',
       showDot: unseen,
       onPressed: () async {
-        final kind = await showNotificationPanel(context);
+        final kind = await showNotificationPanel(
+          context,
+          onTonightTap: onTonightTap,
+        );
         if (kind != null && context.mounted) onEventTap(kind);
       },
     );
@@ -36,14 +47,17 @@ class NotificationBell extends ConsumerWidget {
 
 /// Drops the notifications panel from the top of the screen. Completes with the
 /// kind of the event that was tapped, or null if the panel was just closed.
-Future<LunarEventKind?> showNotificationPanel(BuildContext context) {
+Future<LunarEventKind?> showNotificationPanel(
+  BuildContext context, {
+  required VoidCallback onTonightTap,
+}) {
   return showGeneralDialog<LunarEventKind>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Close notifications',
     barrierColor: Colors.black54,
     transitionDuration: const Duration(milliseconds: 250),
-    pageBuilder: (_, __, ___) => const NotificationPanel(),
+    pageBuilder: (_, __, ___) => NotificationPanel(onTonightTap: onTonightTap),
     transitionBuilder: (_, animation, __, child) => SlideTransition(
       position: Tween(begin: const Offset(0, -1), end: Offset.zero).animate(
           CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
@@ -55,7 +69,9 @@ Future<LunarEventKind?> showNotificationPanel(BuildContext context) {
 /// What is due in the next five minutes, above what has passed. Swipe it up,
 /// tap outside it or press the cross to close it.
 class NotificationPanel extends ConsumerStatefulWidget {
-  const NotificationPanel({super.key});
+  final VoidCallback onTonightTap;
+
+  const NotificationPanel({super.key, required this.onTonightTap});
 
   @override
   ConsumerState<NotificationPanel> createState() => _NotificationPanelState();
@@ -82,6 +98,7 @@ class _NotificationPanelState extends ConsumerState<NotificationPanel> {
     ref.listen(eventFeedProvider, (_, __) => Future.microtask(_markSeen));
 
     final feed = ref.watch(eventFeedProvider);
+    final tonight = ref.watch(tonightNotificationProvider);
     final now = ref.watch(realTimeProvider).value ?? DateTime.now();
     final north = ref
         .watch(moonStateProvider.select((s) => s.isNorthernHemisphere));
@@ -145,6 +162,48 @@ class _NotificationPanelState extends ConsumerState<NotificationPanel> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (tonight.dismissed) ...[
+                              const SheetSectionTitle('Tonight'),
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: InkWell(
+                                  key: const Key('tonightSummaryNotification'),
+                                  borderRadius: BorderRadius.circular(9),
+                                  onTap: () {
+                                    ref.read(tonightNotificationProvider.notifier).markRead();
+                                    Navigator.of(context).pop();
+                                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                                      onTonightTap();
+                                    });
+                                  },
+                                  child: Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accentFaint,
+                                      border: Border.all(
+                                        color: AppColors.accent.withValues(alpha: .5),
+                                      ),
+                                      borderRadius: BorderRadius.circular(9),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.nights_stay_outlined,
+                                            size: 20, color: AppColors.accent),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Text(
+                                            "Tonight's summary",
+                                            style: AppTextStyles.heading(size: 13),
+                                          ),
+                                        ),
+                                        const Icon(Icons.arrow_forward,
+                                            size: 16, color: AppColors.accentDim),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                             const SheetSectionTitle('In 5 minutes'),
                             if (feed.dueSoon.isEmpty)
                               const SheetText(
