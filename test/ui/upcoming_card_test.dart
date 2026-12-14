@@ -159,7 +159,7 @@ void main() {
       return formatShortCountdown(phase(state).difference(state.displayTime));
     }
 
-    testWidgets('sits below the slider and the VIEWING card', (tester) async {
+    testWidgets('sits below the slider', (tester) async {
       await setUpScreen(tester);
 
       final card = tester.getTopLeft(find.byKey(const Key('upcomingCard'))).dy;
@@ -167,7 +167,6 @@ void main() {
           card,
           greaterThan(
               tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy));
-      expect(card, greaterThan(tester.getTopLeft(find.text('VIEWING')).dy));
       expect(find.byKey(const Key('nextRiseSetName')), findsNothing);
 
       await unmount(tester);

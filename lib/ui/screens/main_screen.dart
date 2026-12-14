@@ -133,6 +133,16 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     final notifier = ref.read(simulationClockProvider.notifier);
     final screenSize = MediaQuery.of(context).size;
 
+    // Following the real clock: the header says all the VIEWING card would.
+    final isIdle = clock.isLive && !clock.hasOffset;
+    final viewingCard = _ViewingCard(
+      key: const ValueKey('viewing'),
+      viewing: state.displayTime,
+      clock: clock,
+      onChangeRate: notifier.setAccelerationRate,
+      onBackToSelected: notifier.returnToSelectedDate,
+    );
+
     // The real-world time strip sits at the top; reveal it when a modifier
     // is switched on or another moment is chosen.
     ref.listen(simulationClockProvider, (previous, next) {
@@ -170,7 +180,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         // user is away from live time. The Moon remains first
                         // in the main content, followed by its lunar conditions
                         // and then the VIEWING panel and simulation controls.
-                        if (!clock.isLive || clock.hasOffset) ...[
+                        if (!isIdle) ...[
                           RealWorldTimePanel(
                             now: realTime,
                             onReturnToLive: notifier.returnToLive,
@@ -180,6 +190,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         MomentHeader(
                           key: const ValueKey('moment'),
                           viewing: state.displayTime,
+                          isLive: isIdle,
                         ),
                         Padding(
                           key: const ValueKey('header-controls'),
@@ -211,25 +222,26 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           onLunarFactTap: _showLunarConditions,
                         ),
                         MoonStatusCard(key: _lunarConditionsAnchor, state: state),
-                        _ViewingCard(
-                          viewing: state.displayTime,
-                          clock: clock,
-                          onChangeRate: notifier.setAccelerationRate,
-                          onBackToSelected: notifier.returnToSelectedDate,
-                        ),
+                        if (!clock.isLive) viewingCard,
                         // A manually selected date is its own time source;
                         // don't leave the live-offset controls visible but disabled.
                         if (!clock.isPinned)
                           TimeOffsetCard(
+                            // Keeps a drag alive as cards appear around it.
+                            key: const ValueKey('time-source'),
                             offset: clock.offset,
                             enabled: clock.canChangeOffset,
                             onChanged: notifier.setOffset,
                             onNudge: notifier.nudgeOffset,
                           ),
+                        // With only an offset the card goes under the slider,
+                        // so the slider isn't pushed away while it is used.
+                        if (clock.isLive && clock.hasOffset) viewingCard,
                         TonightButton(
                           isLive: clock.isLive && !clock.hasOffset,
                         ),
                         UpcomingCard(
+                          key: const ValueKey('upcoming'),
                           state: state,
                           onEventTap: _showEvent,
                           onPhaseTap: (phase) =>
@@ -424,8 +436,9 @@ class _HeroSection extends StatelessWidget {
 
 // ── Primary viewing card ────────────────────────────────────────────────────
 
-/// Displays the selected/simulated moment and owns all simulation controls.
-/// The real-world reset control lives in the panel above the Moon.
+/// Displays the offset/selected/simulated moment and owns the simulation
+/// controls. Not shown on plain live time. The real-world reset control lives
+/// in the panel above the Moon.
 class _ViewingCard extends StatelessWidget {
   final DateTime viewing;
   final ClockState clock;
@@ -434,6 +447,7 @@ class _ViewingCard extends StatelessWidget {
   final VoidCallback onBackToSelected;
 
   const _ViewingCard({
+    super.key,
     required this.viewing,
     required this.clock,
     required this.onChangeRate,
@@ -516,11 +530,7 @@ class _ViewingCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        border: Border.all(
-          color: isLive && !clock.hasOffset
-              ? AppColors.cardBorder
-              : clockColor.withValues(alpha: 0.55),
-        ),
+        border: Border.all(color: clockColor.withValues(alpha: 0.55)),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Column(
@@ -545,7 +555,6 @@ class _ViewingCard extends StatelessWidget {
               // Each fact gets its own tag, so a chosen date stays marked
               // as SELECTED while time runs or is paused. Only going back to
               // live time clears it.
-              if (isLive && !clock.hasOffset) _badge('LIVE', AppColors.accent),
               if ((isLive || clock.isLivePlayback || clock.isLivePaused) &&
                   clock.hasOffset)
                 _badge('OFFSET', AppColors.accent),

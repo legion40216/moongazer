@@ -71,14 +71,21 @@ void main() {
   Future<void> unmount(WidgetTester tester) =>
       tester.pumpWidget(const SizedBox());
 
+  // Plain live time: no VIEWING card, the header carries the moment.
+  void expectIdleAt(WidgetTester tester, String time) {
+    expect(find.text('VIEWING'), findsNothing);
+    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data, time);
+    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
+        '03 Dec 2026');
+  }
+
   testWidgets('live: one clock, LIVE badge, no "Now" line', (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
-    expect(find.text('VIEWING'), findsOneWidget);
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('REAL-WORLD TIME'), findsNothing);
     expect(find.text('Resume'), findsNothing);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expectIdleAt(tester, '10:30:00');
     expect(find.textContaining('Now:'), findsNothing);
     expect(find.text('Clear Date'), findsNothing);
     expect(find.text('Pick Date'), findsOneWidget);
@@ -123,7 +130,7 @@ void main() {
     expect(find.text('TIME SOURCE'), findsOneWidget,
         reason: 'returning to live restores the time-offset source');
     expect(find.textContaining('Now:'), findsNothing);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expectIdleAt(tester, '10:30:00');
     expect(find.text('Pick Date'), findsOneWidget);
 
     await unmount(tester);
@@ -141,7 +148,7 @@ void main() {
 
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('REAL-WORLD TIME'), findsNothing);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expectIdleAt(tester, '10:30:00');
 
     await unmount(tester);
   });

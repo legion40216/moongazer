@@ -12,7 +12,11 @@ final _utcDateFmt = DateFormat('d MMM');
 class MomentHeader extends StatelessWidget {
   final DateTime viewing;
 
-  const MomentHeader({super.key, required this.viewing});
+  /// True when the screen is simply following the real clock. The VIEWING card
+  /// is hidden then, so the header carries its LIVE tag.
+  final bool isLive;
+
+  const MomentHeader({super.key, required this.viewing, this.isLive = false});
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +33,7 @@ class MomentHeader extends StatelessWidget {
           Flexible(
             child: _Readout(
               label: 'OBSERVATION DATE',
+              tag: isLive ? 'LIVE' : null,
               alignment: CrossAxisAlignment.start,
               value: Text(
                 _dateFmt.format(local),
@@ -70,12 +75,14 @@ class _Readout extends StatelessWidget {
   final Widget value;
   final CrossAxisAlignment alignment;
   final String? note;
+  final String? tag;
 
   const _Readout({
     required this.label,
     required this.value,
     required this.alignment,
     this.note,
+    this.tag,
   });
 
   @override
@@ -87,7 +94,18 @@ class _Readout extends StatelessWidget {
     return Column(
       crossAxisAlignment: alignment,
       children: [
-        Text(label, style: caption),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(child: Text(label, style: caption)),
+            if (tag != null) ...[
+              const SizedBox(width: 6),
+              Text(tag!,
+                  style: caption.copyWith(
+                      color: AppColors.accent, fontWeight: FontWeight.w700)),
+            ],
+          ],
+        ),
         const SizedBox(height: 4),
         FittedBox(fit: BoxFit.scaleDown, child: value),
         if (note != null) Text(note!, style: caption),
