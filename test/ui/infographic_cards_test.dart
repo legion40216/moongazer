@@ -84,10 +84,10 @@ void main() {
       expect(cycleFraction(40), 1);
     });
 
-    testWidgets('the lunar progress card shows the age on the 29.5 day scale',
+    testWidgets('the phase timeline card shows the age on the 29.5 day scale',
         (tester) async {
       final state = await loadState(tester);
-      await pumpCard(tester, LunarProgressCard(state: state));
+      await pumpCard(tester, LunarEventsCard(state: state));
       expect(find.byKey(const Key('cycleProgress')), findsOneWidget);
       expect(find.text('0 days'), findsOneWidget);
       expect(find.text('29.5 days'), findsOneWidget);
@@ -100,8 +100,8 @@ void main() {
       expect(startRect.left, closeTo(stripRect.left, 0.1));
       expect(endRect.right, closeTo(stripRect.right, 0.1));
 
-      // Five phase markers plus the moving Moon above the track.
-      expect(find.byType(MoonPhaseIcon), findsNWidgets(6));
+      // Five timeline milestones, five progress markers, and the moving Moon.
+      expect(find.byType(MoonPhaseIcon), findsNWidgets(11));
     });
 
     testWidgets('a screen reader gets one sentence for the strip',
