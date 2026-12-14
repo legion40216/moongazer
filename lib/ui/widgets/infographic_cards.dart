@@ -265,14 +265,6 @@ class LunarEventsCard extends StatelessWidget {
               isLast: i == phases.length - 1,
               isCurrent: _isCurrentPhase(state.displayTime, phases, i),
             ),
-          const SizedBox(height: 14),
-          Container(height: 1, color: AppColors.separator),
-          const SizedBox(height: 12),
-          _CycleProgress(
-            ageInDays: state.ageInDays,
-            northern: state.isNorthernHemisphere,
-            phaseLabel: state.phase.label,
-          ),
           if (onViewCalendar != null) ...[
             const SizedBox(height: 8),
             CardLink(
@@ -281,7 +273,30 @@ class LunarEventsCard extends StatelessWidget {
               onPressed: onViewCalendar!,
             ),
           ],
+          const SizedBox(height: 12),
+          Container(height: 1, color: AppColors.separator),
         ],
+      ),
+    );
+  }
+}
+
+/// The live position of the Moon within the current lunation.
+class LunarProgressCard extends StatelessWidget {
+  final MoonState state;
+
+  const LunarProgressCard({super.key, required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    return _DataCard(
+      eyebrow: 'The lunar cycle',
+      title: 'Lunar Progress',
+      child: _CycleProgress(
+        ageInDays: state.ageInDays,
+        northern: state.isNorthernHemisphere,
+        phaseLabel: state.phase.label,
+        elongation: state.elongation,
       ),
     );
   }
@@ -295,15 +310,12 @@ const double _synodicDays = 29.530588861;
 double cycleFraction(double ageInDays) =>
     (ageInDays / _synodicDays).clamp(0.0, 1.0).toDouble();
 
-/// Where the Moon is in its 29.53-day cycle: the phase name, a row of phase
-/// icons at their place on the cycle, and a bar filled to the Moon's age.
-///
-/// The icons sit at the quarter points of the cycle (new, first quarter, full,
-/// last quarter, new again), so the bar and the icons share one scale. Read by
-/// a screen reader as a single sentence.
+/// Shows the current phase and a Moon that travels along the cycle track.
+/// Its position follows cycle age; its shape follows the calculated elongation.
 class _CycleProgress extends StatelessWidget {
   static const double _icon = 18;
   static const double _thumb = 10;
+  static const double _movingMoon = 25;
   static const double _track = 4;
 
   static const _marks = <({double fraction, double elongation})>[
@@ -317,11 +329,13 @@ class _CycleProgress extends StatelessWidget {
   final double ageInDays;
   final bool northern;
   final String phaseLabel;
+  final double elongation;
 
   const _CycleProgress({
     required this.ageInDays,
     required this.northern,
     required this.phaseLabel,
+    required this.elongation,
   });
 
   @override
@@ -341,34 +355,57 @@ class _CycleProgress extends StatelessWidget {
           // each side so an icon's centre sits exactly on its point of the bar.
           final inner = math.max(0.0, constraints.maxWidth - _icon);
           final thumbX = _icon / 2 + fraction * inner;
+          final moonLeft = (thumbX - _movingMoon / 2)
+              .clamp(0.0, math.max(0.0, constraints.maxWidth - _movingMoon));
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                phaseLabel.toUpperCase(),
-                style: AppTextStyles.label(size: 10)
-                    .copyWith(color: AppColors.accent, letterSpacing: .6),
+                phaseLabel,
+                key: const Key('lunarProgressPhase'),
+                style: AppTextStyles.label(size: 11)
+                    .copyWith(color: AppColors.accent, letterSpacing: .4),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               SizedBox(
-                height: _icon,
+                height: _movingMoon + 2,
                 width: double.infinity,
                 child: Stack(
+                  clipBehavior: Clip.none,
                   children: [
                     for (final m in _marks)
                       Positioned(
                         left: m.fraction * inner,
-                        top: 0,
+                        top: _movingMoon - _icon,
                         child: MoonPhaseIcon(
                           elongation: m.elongation,
                           isNorthernHemisphere: northern,
                           size: _icon,
                         ),
                       ),
+                    AnimatedPositioned(
+                      key: const Key('movingProgressMoon'),
+                      duration: const Duration(milliseconds: 450),
+                      curve: Curves.easeInOut,
+                      left: moonLeft,
+                      top: 0,
+                      width: _movingMoon,
+                      height: _movingMoon,
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(end: elongation),
+                        duration: const Duration(milliseconds: 450),
+                        curve: Curves.easeInOut,
+                        builder: (context, angle, child) => MoonPhaseIcon(
+                          elongation: angle,
+                          isNorthernHemisphere: northern,
+                          size: _movingMoon,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: 3),
               SizedBox(
                 height: _thumb,
                 width: double.infinity,
