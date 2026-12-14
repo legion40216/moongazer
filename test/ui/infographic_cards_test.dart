@@ -112,7 +112,9 @@ void main() {
 
       expect(
         find.bySemanticsLabel(
-            RegExp(r'^Moon is \d+\.\d days into the 29\.5-day cycle, .+
+            RegExp(r'^Moon is \d+\.\d days into the 29\.5-day cycle, .+$')),
+        findsOneWidget,
+      );
       handle.dispose();
     });
   });
