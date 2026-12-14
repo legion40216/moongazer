@@ -25,6 +25,7 @@ Built mobile-first for iOS and Android, with cross-platform desktop support.
 - **Next lunar event** — a card under the time slider counts down from the viewed time to the next quarter, full or new moon, perigee or apogee, and is headed **APPROACHING** within 24 hours. With a location set it also shows the next moonrise or moonset
 - **Skip Time mode** — accelerated simulation at 1 min/s, 1 hour/s (the original speed), 1 day/s or 1 week/s (chosen with the speed buttons that appear while skipping), with Pause/Play; it can also run from a picked date, and **Stop** returns to that date
 - **Header** — above the moon: the date on screen with its local and UTC times, the **N / S** hemisphere toggle (mirrors moon orientation) and **Settings**. The **VIEWING** card is hidden on plain live time and appears once you offset, pick a date, pause or skip
+- **Notifications (in the app only)** — the bell drops a panel from the top with what is due in the next 5 minutes above what has passed (moonrise and moonset for 6 hours, phases, perigee and apogee for a day, eclipses for 3 days). A red dot marks something due that you haven't looked at. It follows the device clock and sends nothing to the phone; it is separate from Reminders
 - **Optional launch audio** — the bundled Neil Armstrong "one small step" recording plays on launch when Sound is enabled; playback can be toggled from the bottom controls
 - **Fully offline** — all calculations run on-device
 

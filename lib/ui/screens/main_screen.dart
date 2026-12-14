@@ -21,6 +21,7 @@ import '../widgets/hemisphere_toggle.dart';
 import '../widgets/moment_header.dart';
 import '../widgets/explore_sheet.dart';
 import '../widgets/nav_bar.dart';
+import '../widgets/notification_panel.dart';
 import '../widgets/settings_sheet.dart';
 import '../widgets/orbit_sheet.dart';
 import '../widgets/phase_sheet.dart';
@@ -54,7 +55,7 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
 
-  // The cards an event in the Upcoming card can lead to.
+  // The cards an event in the Upcoming card or notifications can lead to.
   final _skyAnchor = GlobalKey<AttentionBlinkState>();
   final _phasesAnchor = GlobalKey<AttentionBlinkState>();
   final _orbitAnchor = GlobalKey<AttentionBlinkState>();
@@ -207,6 +208,10 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                                         : HemisphereMode.south),
                               ),
                               const SizedBox(width: 4),
+                              NotificationBell(
+                                key: const Key('notificationBell'),
+                                onEventTap: _showEvent,
+                              ),
                               HeaderIconButton(
                                 key: const Key('openSettings'),
                                 icon: Icons.settings_outlined,

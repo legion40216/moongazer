@@ -37,3 +37,30 @@ final eventFeedProvider = Provider<EventFeed>((ref) {
   return EventFeed.at(
       now, ref.watch(_eventScheduleProvider).at(now, location));
 });
+
+/// Due events the person has already had the panel open on.
+class SeenEventsNotifier extends StateNotifier<List<UpcomingLunarEvent>> {
+  SeenEventsNotifier() : super(const []);
+
+  void markSeen(List<UpcomingLunarEvent> events) {
+    final fresh = [
+      for (final e in events)
+        if (!state.any((s) => isSameEvent(s, e))) e,
+    ];
+    if (fresh.isNotEmpty) state = [...state, ...fresh];
+  }
+}
+
+final seenEventsProvider =
+    StateNotifierProvider<SeenEventsNotifier, List<UpcomingLunarEvent>>(
+  (ref) => SeenEventsNotifier(),
+);
+
+/// Whether something is due that hasn't been looked at: the bell's red dot.
+final hasUnseenEventProvider = Provider<bool>((ref) {
+  final seen = ref.watch(seenEventsProvider);
+  return ref
+      .watch(eventFeedProvider)
+      .dueSoon
+      .any((e) => !seen.any((s) => isSameEvent(s, e)));
+});
