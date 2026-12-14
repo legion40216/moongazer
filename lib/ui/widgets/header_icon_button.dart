@@ -15,12 +15,12 @@ class HeaderIconButton extends StatelessWidget {
     child: Tooltip(message: tooltip, excludeFromSemantics: true,
       child: Material(color: Colors.transparent, child: InkWell(
         borderRadius: BorderRadius.circular(3), onTap: onPressed,
-        child: SizedBox.square(dimension: 40, child: Center(child: Stack(clipBehavior: Clip.none, children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(
+        child: SizedBox.square(dimension: 44, child: Center(child: Stack(clipBehavior: Clip.none, children: [
+          Container(width: 44, height: 44, decoration: BoxDecoration(
             color: AppColors.surface,
             border: Border.all(color: AppColors.separator),
             borderRadius: BorderRadius.circular(3),
-          ), child: Icon(icon, size: 19, color: AppColors.textDim)),
+          ), child: Icon(icon, size: 20, color: AppColors.textDim)),
           if (showDot) const Positioned(key: Key('notificationDot'), top: -3, right: -3,
             child: SizedBox.square(dimension: 9, child: DecoratedBox(decoration: BoxDecoration(color: AppColors.alert, shape: BoxShape.circle)))),
         ]))),

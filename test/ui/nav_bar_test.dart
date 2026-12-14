@@ -81,7 +81,7 @@ void main() {
   testWidgets('Settings holds location, reminders and sound',
       (tester) async {
     await pumpScreen(tester);
-    await tapAndWait(tester, 'openSettings');
+    await tapAndWait(tester, 'navSettings');
 
     for (final key in [
       'settingsLocation',

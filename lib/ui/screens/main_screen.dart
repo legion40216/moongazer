@@ -16,7 +16,6 @@ import '../widgets/date_time_picker.dart';
 import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
-import '../widgets/header_icon_button.dart';
 import '../widgets/hemisphere_toggle.dart';
 import '../widgets/moment_header.dart';
 import '../widgets/explore_sheet.dart';
@@ -195,7 +194,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         ),
                         Padding(
                           key: const ValueKey('header-controls'),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.end,
                             children: [
@@ -212,13 +211,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                                 key: const Key('notificationBell'),
                                 onEventTap: _showEvent,
                                 onTonightTap: () => showTonightSheet(context),
-                              ),
-                              const SizedBox(width: 6),
-                              HeaderIconButton(
-                                key: const Key('openSettings'),
-                                icon: Icons.settings_outlined,
-                                tooltip: 'Settings',
-                                onPressed: () => showSettingsSheet(context),
                               ),
                             ],
                           ),
@@ -304,6 +296,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                   onHome: _scrollHome,
                   onCalendar: () => _openCalendar(context),
                   onExplore: () => showExploreSheet(context),
+                  onSettings: () => showSettingsSheet(context),
                 ),
 
                 // ── Sticky bottom controls ───────────────────────────────

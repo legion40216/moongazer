@@ -8,12 +8,14 @@ class MainNavBar extends StatelessWidget {
   final VoidCallback onHome;
   final VoidCallback onCalendar;
   final VoidCallback onExplore;
+  final VoidCallback onSettings;
 
   const MainNavBar({
     super.key,
     required this.onHome,
     required this.onCalendar,
     required this.onExplore,
+    required this.onSettings,
   });
 
   @override
@@ -47,6 +49,12 @@ class MainNavBar extends StatelessWidget {
               label: 'Explore',
               icon: Icons.explore_outlined,
               onTap: onExplore,
+            ),
+            _NavItem(
+              key: const Key('navSettings'),
+              label: 'Settings',
+              icon: Icons.settings_outlined,
+              onTap: onSettings,
             ),
           ],
         ),

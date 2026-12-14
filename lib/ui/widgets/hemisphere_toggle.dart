@@ -20,10 +20,9 @@ class HemisphereToggle extends StatelessWidget {
       container: true,
       label: 'Hemisphere',
       child: Container(
-        // 44 for each segment inside the 1 dp border.
-        height: 46,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
+        height: 44,
+        // Drawn over the segments, so each keeps the full 44 to tap.
+        foregroundDecoration: BoxDecoration(
           border: Border.all(color: AppColors.separator),
           borderRadius: BorderRadius.circular(3),
         ),
