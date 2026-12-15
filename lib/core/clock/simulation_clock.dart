@@ -537,6 +537,22 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     _startTimer(); // restart with the right interval
   }
 
+  /// Run time at [rate]: Skip Time begins from the moment on screen when it
+  /// is not running; when it is running (or paused) the speed changes, and a
+  /// paused run resumes. The displayed time never jumps. Normal speed is not
+  /// a Skip speed, so it is ignored.
+  void startSkipAt(AccelerationRate rate) {
+    if (rate == AccelerationRate.real) return;
+    if (state.hasAcceleration) {
+      if (state.isAccelerationPaused) resumeSkip();
+      setAccelerationRate(rate);
+      return;
+    }
+    final now = _now();
+    state = state.tick(now).startSkip(now, rate: rate);
+    _startTimer(); // restart with the right interval
+  }
+
   /// The Resume button: continue from the moment on screen at the selected
   /// speed (normal speed for a freshly selected date).
   void play() {

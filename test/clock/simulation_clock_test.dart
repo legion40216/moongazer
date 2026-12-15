@@ -523,6 +523,69 @@ void main() {
     });
   });
 
+  group('startSkipAt', () {
+    test('starts Skip Time at the chosen rate from live', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.day);
+      expect(c.state.isFast, isTrue);
+      expect(c.state.isSkipping, isTrue);
+      expect(c.state.rate, AccelerationRate.day);
+
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      expect(c.state.displayTime,
+          DateTime(2026, 12, 3, 10, 30).add(const Duration(days: 2)));
+    });
+
+    test('starts from the selected date and keeps it as the restore point', () {
+      final c = makeClock();
+      final selected = DateTime(2024, 4, 8, 12);
+      c.jumpTo(selected);
+      c.startSkipAt(AccelerationRate.minute);
+      expect(c.state.isFast, isTrue);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.rate, AccelerationRate.minute);
+
+      c.stopSkip();
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.isPinned, isTrue);
+    });
+
+    test('changes the rate while running without moving the time', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      final before = c.state.displayTime;
+
+      c.startSkipAt(AccelerationRate.week);
+      expect(c.state.rate, AccelerationRate.week);
+      expect(c.state.isSkipping, isTrue);
+      expect(c.state.displayTime, before);
+    });
+
+    test('resumes a paused run at the chosen rate', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      c.pauseSkip();
+      expect(c.state.isAccelerationPaused, isTrue);
+
+      c.startSkipAt(AccelerationRate.day);
+      expect(c.state.isAccelerationPaused, isFalse);
+      expect(c.state.isSkipping, isTrue);
+      expect(c.state.rate, AccelerationRate.day);
+    });
+
+    test('normal speed is not a Skip speed', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.real);
+      expect(c.state.isFast, isFalse);
+      expect(c.state.hasAcceleration, isFalse);
+    });
+  });
+
   group('Resume on a selected date', () {
     final sputnik = DateTime.utc(1957, 10, 4, 19, 28).toLocal();
 
