@@ -204,6 +204,20 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('tapping NOW brings the slider back to zero', (tester) async {
+    await setUpScreen(tester);
+    await nudge(tester, forward, 3);
+    expect(value(tester), '+3h');
+
+    await tester.tap(find.byKey(const Key('timeOffsetNow')));
+    await tester.pump();
+    expect(value(tester), '0h');
+    expect(slider(tester).value, 0);
+    expectIdleAt(tester, '10:30:00');
+
+    await unmount(tester);
+  });
+
   testWidgets('returning the offset slider to zero hides the panel',
       (tester) async {
     await setUpScreen(tester);

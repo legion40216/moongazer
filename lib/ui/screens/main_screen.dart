@@ -238,6 +238,11 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                               : clock.hasAcceleration
                                   ? 'Shifts the running time'
                                   : null,
+                          baseLabel: clock.isPinned
+                              ? 'PICKED DATE'
+                              : clock.hasAcceleration
+                                  ? 'RUN START'
+                                  : 'NOW',
                           onChanged: notifier.setOffset,
                           onNudge: notifier.nudgeOffset,
                         ),

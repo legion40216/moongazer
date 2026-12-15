@@ -32,6 +32,9 @@ class TimeOffsetCard extends StatelessWidget {
 
   /// What the shift is measured from, in words; null for live time.
   final String? caption;
+
+  /// The centre mark of the slider: what a tap on it returns to.
+  final String baseLabel;
   final ValueChanged<Duration> onChanged;
   final ValueChanged<Duration> onNudge;
 
@@ -40,6 +43,7 @@ class TimeOffsetCard extends StatelessWidget {
     required this.offset,
     required this.enabled,
     this.caption,
+    this.baseLabel = 'NOW',
     required this.onChanged,
     required this.onNudge,
   });
@@ -136,12 +140,22 @@ class TimeOffsetCard extends StatelessWidget {
               children: [
                 Expanded(
                     child: _endLabel('-6h', 'PAST', CrossAxisAlignment.start)),
-                Text('NOW',
-                    key: const Key('timeOffsetNow'),
-                    style: AppTextStyles.label(size: 9).copyWith(
-                      color: active ? AppColors.textSecondary : accent,
-                      fontWeight: FontWeight.w700,
-                    )),
+                // Tapping the centre mark brings the slider back to it.
+                InkWell(
+                  key: const Key('timeOffsetNow'),
+                  onTap: enabled && active
+                      ? () => onChanged(Duration.zero)
+                      : null,
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    child: Text(baseLabel,
+                        style: AppTextStyles.label(size: 9).copyWith(
+                          color: active ? AppColors.accent : accent,
+                          fontWeight: FontWeight.w700,
+                        )),
+                  ),
+                ),
                 Expanded(
                     child: _endLabel('+6h', 'FUTURE', CrossAxisAlignment.end)),
               ],
