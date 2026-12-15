@@ -6,8 +6,8 @@ import '../theme/app_theme.dart';
 final _realTimeDateFmt = DateFormat('d MMM yyyy');
 final _realTimeClockFmt = DateFormat('HH:mm:ss');
 
-/// A reference to device time while the astronomy clock is away from live
-/// time. Tapping it resets the simulation to the current real-world time.
+/// A compact return-to-live action shown beside the time-source controls.
+/// It displays the actual device time while the Moon is showing another moment.
 class RealWorldTimePanel extends StatelessWidget {
   final DateTime now;
   final VoidCallback onReturnToLive;
@@ -22,73 +22,57 @@ class RealWorldTimePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final localNow = now.toLocal();
 
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: const Key('return-to-live-time'),
-        onTap: onReturnToLive,
-        borderRadius: BorderRadius.circular(9),
-        child: Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: AppColors.card.withValues(alpha: 0.72),
-        border: Border.all(color: AppColors.cardBorder),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'REAL-WORLD TIME',
-                style: AppTextStyles.label(size: 9).copyWith(
-                  color: AppColors.textSecondary.withValues(alpha: 0.85),
-                  letterSpacing: 0.5,
-                ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      child: Material(
+        color: AppColors.accentFaint,
+        borderRadius: BorderRadius.circular(8),
+        child: InkWell(
+          key: const Key('return-to-live-time'),
+          onTap: onReturnToLive,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            decoration: BoxDecoration(
+              border: Border.all(
+                color: AppColors.accent.withValues(alpha: .5),
               ),
-              Text(
-                'LIVE',
-                style: AppTextStyles.label(size: 9).copyWith(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.schedule_rounded,
+                  size: 20,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Return to live time',
+                        style: AppTextStyles.heading(size: 14),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${_realTimeClockFmt.format(localNow)} · '
+                        '${_realTimeDateFmt.format(localNow)}',
+                        style: AppTextStyles.label(size: 10),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.arrow_forward,
+                  size: 16,
                   color: AppColors.accentDim,
-                  fontWeight: FontWeight.w700,
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                _realTimeClockFmt.format(localNow),
-                style: AppTextStyles.hero(size: 16),
-              ),
-              Text(
-                _realTimeDateFmt.format(localNow),
-                style: AppTextStyles.label(size: 11).copyWith(
-                  color: AppColors.textSecondary.withValues(alpha: 0.9),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Text(
-              'TAP TO RETURN TO LIVE  →',
-              style: AppTextStyles.label(size: 9).copyWith(
-                color: AppColors.accentDim,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.35,
-              ),
+              ],
             ),
           ),
-        ],
-      ),
         ),
       ),
     );

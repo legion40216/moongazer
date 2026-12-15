@@ -176,28 +176,16 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         : const ClampingScrollPhysics(),
                     child: Column(
                       children: [
-                        // The real-world reference appears only while the
-                        // user is away from live time. The Moon remains first
-                        // in the main content, followed by its lunar conditions
-                        // and then the VIEWING panel and simulation controls.
-                        if (!isIdle) ...[
-                          RealWorldTimePanel(
-                            now: realTime,
-                            onReturnToLive: notifier.returnToLive,
-                          ),
-                          const SizedBox(height: 8),
-                        ],
+                        // Tonight summary and observation date stay at the top.
                         TonightButton(
                           isLive: clock.isLive && !clock.hasOffset,
                         ),
-                        // Hide the observation-date strip while viewing
-                        // a future live-time offset; restore it at zero.
-                        if (!clock.isLive || clock.offset <= Duration.zero)
-                          MomentHeader(
-                            key: const ValueKey('moment'),
-                            viewing: state.displayTime,
-                            isLive: isIdle,
-                          ),
+                        // The observation date remains visible for every clock mode.
+                        MomentHeader(
+                          key: const ValueKey('moment'),
+                          viewing: state.displayTime,
+                          isLive: isIdle,
+                        ),
                         Padding(
                           key: const ValueKey('header-controls'),
                           padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
@@ -228,6 +216,15 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         ),
                         MoonStatusCard(key: _lunarConditionsAnchor, state: state),
                         if (!clock.isLive) viewingCard,
+                        // Keep a clear path back to the actual clock beside
+                        // the time controls, not at the top of the screen.
+                        if (!isIdle) ...[
+                          RealWorldTimePanel(
+                            now: realTime,
+                            onReturnToLive: notifier.returnToLive,
+                          ),
+                          const SizedBox(height: 2),
+                        ],
                         // A manually selected date is its own time source;
                         // don't leave the live-offset controls visible but disabled.
                         if (!clock.isPinned)
@@ -436,8 +433,8 @@ class _HeroSection extends StatelessWidget {
 // ── Primary viewing card ────────────────────────────────────────────────────
 
 /// Displays the offset/selected/simulated moment and owns the simulation
-/// controls. Not shown on plain live time. The real-world reset control lives
-/// in the panel above the Moon.
+/// controls. Not shown on plain live time. The return-to-live control sits
+/// beside the time-source controls.
 class _ViewingCard extends StatelessWidget {
   final DateTime viewing;
   final ClockState clock;
