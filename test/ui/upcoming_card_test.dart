@@ -335,7 +335,7 @@ void main() {
           expectedCountdown(tester, (m) => m.fullMoon));
       expect(text(tester, 'nextPhaseCountdown'), startsWith('3h'));
 
-      await tester.tap(find.byKey(const Key('timeOffsetForward')));
+      clockOf(tester).setOffset(const Duration(hours: 1));
       await tester.pump();
       expect(text(tester, 'nextPhaseCountdown'),
           expectedCountdown(tester, (m) => m.fullMoon));

@@ -49,17 +49,18 @@ void main() {
   Future<void> unmount(WidgetTester tester) =>
       tester.pumpWidget(const SizedBox());
 
-  final forward = find.byKey(const Key('timeOffsetForward'));
-  final back = find.byKey(const Key('timeOffsetBack'));
-  final forward5m = find.byKey(const Key('timeOffsetForward5m'));
-  final back5m = find.byKey(const Key('timeOffsetBack5m'));
+  // The slider's steps, in place of the old nudge buttons.
+  const forward = Duration(hours: 1);
+  const back = Duration(hours: -1);
+  const forward5m = Duration(minutes: 5);
+  const back5m = Duration(minutes: -5);
   final sliderFinder = find.byKey(const Key('timeOffsetSlider'));
   // The Return to Live control is the one way back to the present.
   final panel = find.byKey(const Key('return-to-live-time'));
 
-  // Plain live time: no readout in the card, the header carries the moment.
+  // Plain live time: the card's readout and the header show the same moment.
   void expectIdleAt(WidgetTester tester, String time) {
-    expect(find.text('Local time:'), findsNothing);
+    expect(readout(tester), time);
     expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data, time);
   }
 
@@ -70,59 +71,43 @@ void main() {
       .widget<Text>(find.byKey(const Key('timeOffsetCaption')))
       .data!;
   Slider slider(WidgetTester tester) => tester.widget<Slider>(sliderFinder);
-  bool buttonEnabled(WidgetTester tester, Finder button) => tester
-          .widget<TextButton>(find.descendant(
-              of: button, matching: find.byType(TextButton)))
-          .onPressed !=
-      null;
+  String readout(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('timeReadout'))).data!;
+  String readoutDate(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('timeReadoutDate'))).data!;
+  // The card's readout shows "HH:mm:ss" and, beside the date, the UTC time.
+  void expectReadout(WidgetTester tester, String time, String date) {
+    expect(readout(tester), time);
+    expect(readoutDate(tester), contains(date));
+  }
 
-  Future<void> nudge(WidgetTester tester, Finder button, [int times = 1]) async {
+  // Moves the slider by [step], [times] times, as dragging it would. It stops
+  // at the ends, like the slider does.
+  Future<void> nudge(WidgetTester tester, Duration step, [int times = 1]) async {
     for (var i = 0; i < times; i++) {
-      await tester.tap(button);
+      final next = (slider(tester).value + step.inMinutes)
+          .clamp(slider(tester).min, slider(tester).max)
+          .toDouble();
+      slider(tester).onChanged!(next);
       await tester.pump();
     }
   }
-
-  testWidgets('the 1h and 5m nudges share one row, 5m in the middle',
-      (tester) async {
-    await setUpScreen(tester);
-
-    final y = tester.getCenter(back).dy;
-    for (final f in [back5m, forward5m, forward]) {
-      expect(tester.getCenter(f).dy, closeTo(y, 0.5));
-    }
-    expect(tester.getCenter(back).dx,
-        lessThan(tester.getCenter(back5m).dx));
-    expect(tester.getCenter(back5m).dx,
-        lessThan(tester.getCenter(forward5m).dx));
-    expect(tester.getCenter(forward5m).dx,
-        lessThan(tester.getCenter(forward).dx));
-
-    // The two 5m buttons sit around the middle of the card.
-    final card = tester.getCenter(find.byKey(const Key('timeOffsetCard'))).dx;
-    final mid = (tester.getCenter(back5m).dx + tester.getCenter(forward5m).dx) / 2;
-    expect(mid, closeTo(card, 1));
-
-    await unmount(tester);
-  });
 
   testWidgets('the strip starts at zero with the slider centred and no '
       'readout', (tester) async {
     await setUpScreen(tester);
 
     expect(find.text('TIME SIMULATION'), findsOneWidget);
-    expect(find.text('TIME OFFSET'), findsOneWidget);
+    expect(find.text('Time adjustment'), findsOneWidget);
     expect(value(tester), '0h');
     expect(caption(tester), 'Moves the Moon, not your device clock');
     expect(slider(tester).value, 0);
     expect(slider(tester).min, -360);
     expect(slider(tester).max, 360);
     expect(slider(tester).onChanged, isNotNull);
-    expect(find.text('-6h'), findsOneWidget);
-    expect(find.text('+6h'), findsOneWidget);
-    expect(find.text('PAST'), findsOneWidget);
-    expect(find.text('NOW'), findsOneWidget);
-    expect(find.text('FUTURE'), findsOneWidget);
+    expect(find.text('\u22126 hours'), findsOneWidget);
+    expect(find.text('+6 hours'), findsOneWidget);
+    expect(find.text('Now'), findsOneWidget);
     // The strip has no reset of its own; going back is the panel's job.
     expect(find.byKey(const Key('timeOffsetReturn')), findsNothing);
     expect(find.text('RETURN TO LIVE'), findsNothing);
@@ -139,19 +124,22 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the readout appears under the slider for an offset', (
-      tester) async {
+  testWidgets('the readout is always there and an offset never moves the '
+      'slider', (tester) async {
     await setUpScreen(tester);
     final card = find.byKey(const Key('timeOffsetCard'));
     final gap = tester.getTopLeft(sliderFinder).dy - tester.getTopLeft(card).dy;
+    expect(find.byKey(const Key('timeReadout')), findsOneWidget);
+    expectReadout(tester, '10:30:00', '3 Dec 2026');
+
     await nudge(tester, forward);
 
-    expect(find.text('Local time:'), findsOneWidget);
-    // Inside its card the slider did not move when the readout appeared.
+    expectReadout(tester, '11:30:00', '3 Dec 2026');
+    // Inside its card the slider did not move when the tags appeared.
     expect(tester.getTopLeft(sliderFinder).dy - tester.getTopLeft(card).dy,
         gap);
-    expect(tester.getTopLeft(find.text('Local time:')).dy,
-        greaterThan(tester.getBottomLeft(sliderFinder).dy));
+    expect(tester.getTopLeft(find.byKey(const Key('timeReadout'))).dy,
+        lessThan(tester.getTopLeft(sliderFinder).dy));
 
     await unmount(tester);
   });
@@ -164,7 +152,7 @@ void main() {
     await tester.pump();
     final first = slider(tester).value;
     expect(first, greaterThan(0));
-    expect(find.text('Local time:'), findsOneWidget);
+    expect(find.byKey(const Key('timeReadout')), findsOneWidget);
 
     await gesture.moveBy(const Offset(200, 0));
     await tester.pump();
@@ -182,7 +170,7 @@ void main() {
     expect(value(tester), '+2h');
     expect(caption(tester), 'Moves the Moon, not your device clock');
     expect(find.text('OFFSET'), findsOneWidget);
-    expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '12:30:00', '3 Dec 2026');
     expect(slider(tester).value, 120);
 
     // The top strip shows device time; the card carries the shifted moment.
@@ -202,7 +190,7 @@ void main() {
 
     await nudge(tester, back, 3);
     expect(value(tester), '-1h');
-    expect(find.text('09:30:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '09:30:00', '3 Dec 2026');
 
     await unmount(tester);
   });
@@ -286,7 +274,7 @@ void main() {
     await nudge(tester, forward5m);
     expect(value(tester), '+5m');
     expect(slider(tester).value, 5);
-    expect(find.text('10:35:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '10:35:00', '3 Dec 2026');
     expect(panel, findsOneWidget);
 
     await nudge(tester, back5m);
@@ -298,7 +286,7 @@ void main() {
     await nudge(tester, back5m);
     expect(value(tester), '-5m');
     expect(slider(tester).value, -5);
-    expect(find.text('10:25:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '10:25:00', '3 Dec 2026');
     expect(panel, findsOneWidget);
 
     await nudge(tester, forward5m);
@@ -407,12 +395,12 @@ void main() {
     slider(tester).onChanged!(150);
     await tester.pump();
     expect(value(tester), '+2h 30m');
-    expect(find.text('13:00:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '13:00:00', '3 Dec 2026');
 
     slider(tester).onChanged!(-45);
     await tester.pump();
     expect(value(tester), '-45m');
-    expect(find.text('09:45:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '09:45:00', '3 Dec 2026');
 
     await unmount(tester);
   });
@@ -422,13 +410,11 @@ void main() {
 
     await nudge(tester, forward, 6);
     expect(value(tester), '+6h');
-    expect(buttonEnabled(tester, forward), isFalse);
-    expect(buttonEnabled(tester, back), isTrue);
+    expect(slider(tester).value, slider(tester).max);
 
     await nudge(tester, back, 12);
     expect(value(tester), '-6h');
-    expect(buttonEnabled(tester, back), isFalse);
-    expect(buttonEnabled(tester, forward), isTrue);
+    expect(slider(tester).value, slider(tester).min);
 
     await unmount(tester);
   });
@@ -442,10 +428,10 @@ void main() {
     expect(find.text('Play'), findsOneWidget);
     expect(find.text('PAUSED'), findsOneWidget);
     expect(value(tester), '+2h');
-    expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '12:30:00', '3 Dec 2026');
     // Still adjustable while paused: the frozen moment moves.
     await nudge(tester, forward);
-    expect(find.text('13:30:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '13:30:00', '3 Dec 2026');
     expect(find.text('PAUSED'), findsOneWidget);
 
     clockNow = clockNow.add(const Duration(minutes: 20));
@@ -454,8 +440,7 @@ void main() {
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('OFFSET'), findsOneWidget);
     expect(value(tester), '+3h');
-    expect(find.text('13:30:00  3 Dec 2026'), findsOneWidget,
-        reason: 'Play resumes from the frozen shifted moment, not real now');
+    expectReadout(tester, '13:30:00', '3 Dec 2026');
 
     await unmount(tester);
   });
@@ -468,10 +453,8 @@ void main() {
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
     expect(find.text('ACCELERATING'), findsOneWidget);
-    expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '12:30:00', '3 Dec 2026');
     expect(slider(tester).onChanged, isNotNull);
-    expect(buttonEnabled(tester, forward), isTrue);
-    expect(buttonEnabled(tester, back), isTrue);
     expect(caption(tester), 'Shifts the running time');
     expect(value(tester), '+2h');
 
@@ -540,7 +523,7 @@ void main() {
 
     // Today at the time the person was looking at (12:30), not 10:30.
     expect(find.text('SELECTED'), findsOneWidget);
-    expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
+    expectReadout(tester, '12:30:00', '3 Dec 2026');
 
     await unmount(tester);
   });
