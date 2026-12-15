@@ -12,7 +12,7 @@ class MomentHeader extends StatelessWidget {
   final bool isLive;
 
   /// Away from live time the strip shows the device clock, not the moment
-  /// being viewed (the VIEWING card carries that one).
+  /// being viewed (the Time simulation card carries that one).
   final bool realWorld;
   const MomentHeader({
     super.key,

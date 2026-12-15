@@ -98,7 +98,7 @@ void main() {
     expect(find.text('PHASE CALENDAR'), findsNothing);
     expect(find.byKey(const Key('return-to-live-time')), findsOneWidget);
     expect(find.textContaining('12 Jan 2027'), findsWidgets);
-    expect(find.text('VIEWING'), findsOneWidget);
+    expect(find.text('Local time:'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
   });

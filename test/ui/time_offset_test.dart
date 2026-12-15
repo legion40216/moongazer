@@ -57,9 +57,9 @@ void main() {
   // The Return to Live control is the one way back to the present.
   final panel = find.byKey(const Key('return-to-live-time'));
 
-  // Plain live time: no VIEWING card, the header carries the moment.
+  // Plain live time: no readout in the card, the header carries the moment.
   void expectIdleAt(WidgetTester tester, String time) {
-    expect(find.text('VIEWING'), findsNothing);
+    expect(find.text('Local time:'), findsNothing);
     expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data, time);
   }
 
@@ -107,10 +107,10 @@ void main() {
   });
 
   testWidgets('the strip starts at zero with the slider centred and no '
-      'VIEWING card', (tester) async {
+      'readout', (tester) async {
     await setUpScreen(tester);
 
-    expect(find.text('TIME SOURCE'), findsOneWidget);
+    expect(find.text('TIME SIMULATION'), findsOneWidget);
     expect(find.text('TIME OFFSET'), findsOneWidget);
     expect(value(tester), '0h');
     expect(caption(tester), 'Moves the Moon, not your device clock');
@@ -139,16 +139,17 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the VIEWING card appears under the strip for an offset', (
+  testWidgets('the readout appears under the slider for an offset', (
       tester) async {
     await setUpScreen(tester);
+    final sliderTop = tester.getTopLeft(sliderFinder).dy;
     await nudge(tester, forward);
 
-    expect(find.text('VIEWING'), findsOneWidget);
-    expect(
-        tester.getTopLeft(find.text('VIEWING')).dy,
-        greaterThan(
-            tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy));
+    expect(find.text('Local time:'), findsOneWidget);
+    // The slider itself did not move when the readout appeared.
+    expect(tester.getTopLeft(sliderFinder).dy, sliderTop);
+    expect(tester.getTopLeft(find.text('Local time:')).dy,
+        greaterThan(tester.getBottomLeft(sliderFinder).dy));
 
     await unmount(tester);
   });
@@ -161,7 +162,7 @@ void main() {
     await tester.pump();
     final first = slider(tester).value;
     expect(first, greaterThan(0));
-    expect(find.text('VIEWING'), findsOneWidget);
+    expect(find.text('Local time:'), findsOneWidget);
 
     await gesture.moveBy(const Offset(200, 0));
     await tester.pump();
@@ -182,7 +183,7 @@ void main() {
     expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
     expect(slider(tester).value, 120);
 
-    // The top strip shows device time; VIEWING carries the shifted moment.
+    // The top strip shows device time; the card carries the shifted moment.
     expect(find.byKey(const Key('observationDatePanel')), findsOneWidget);
     expect(find.text('REAL-WORLD TIME'), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
@@ -378,12 +379,12 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('crossing midnight updates Observation Date and VIEWING',
+  testWidgets('crossing midnight updates Observation Date and the card',
       (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 23, 0));
 
     await nudge(tester, forward, 3);
-    // Device time stays put; VIEWING moves to the next day.
+    // Device time stays put; the card moves to the next day.
     expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
         '23:00:00');
     expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,

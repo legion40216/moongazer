@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
-import '../../core/clock/simulation_clock.dart';
 import '../../core/models/hemisphere.dart';
 import '../../core/models/moon_state.dart';
 import '../../core/models/next_lunar_event.dart';
@@ -12,7 +10,6 @@ import '../theme/app_theme.dart';
 import '../widgets/star_field_widget.dart';
 import 'calendar_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
-import '../widgets/date_time_picker.dart';
 import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
@@ -27,15 +24,11 @@ import '../widgets/phase_sheet.dart';
 import '../widgets/upcoming_card.dart';
 import '../widgets/infographic_cards.dart';
 import '../widgets/real_world_time_panel.dart';
-import '../widgets/time_modifier_cards.dart';
-import '../widgets/time_offset_card.dart';
+import '../widgets/time_simulation_card.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/reminders_sheet.dart';
 import '../widgets/tonight_sheet.dart';
 import '../../providers/reminder_providers.dart';
-
-final _localFmt = DateFormat('HH:mm:ss  d MMM yyyy');
-final _utcFmt = DateFormat('HH:mm  d MMM yyyy');
 
 final _lunarConditionsAnchor = GlobalKey();
 
@@ -134,13 +127,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     final notifier = ref.read(simulationClockProvider.notifier);
     final screenSize = MediaQuery.of(context).size;
 
-    // Following the real clock: the header says all the VIEWING card would.
+    // Following the real clock: the header says all the readout would.
     final isIdle = clock.isLive && !clock.hasOffset;
-    final viewingCard = _ViewingCard(
-      key: const ValueKey('viewing'),
-      viewing: state.displayTime,
-      clock: clock,
-    );
 
     // The real-world time strip sits at the top; reveal it when a modifier
     // is switched on or another moment is chosen.
@@ -225,42 +213,22 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           ),
                           const SizedBox(height: 2),
                         ],
-                        // Shifts the time from wherever it is: now, the picked
-                        // date, or the running Skip Time clock.
-                        TimeOffsetCard(
-                          // Keeps a drag alive as cards appear around it.
-                          key: const ValueKey('time-source'),
-                          offset: clock.offset,
-                          enabled: true,
-                          caption: clock.isPinned
-                              ? 'Shifts from your picked date'
-                              : clock.hasAcceleration
-                                  ? 'Shifts the running time'
-                                  : null,
-                          baseLabel: clock.isPinned
-                              ? 'FROM PICKED'
-                              : clock.hasAcceleration
-                                  ? 'FROM RUN START'
-                                  : 'NOW',
-                          onChanged: notifier.setOffset,
+                        // Everything about the time on screen in one card: which
+                        // moment (shift slider), how fast (speed slider) and
+                        // the readout. Sections are added below, so nothing
+                        // above it moves.
+                        TimeSimulationCard(
+                          // Keeps a drag alive as sections appear around it.
+                          key: const ValueKey('time-simulation'),
+                          clock: clock,
+                          viewing: state.displayTime,
+                          onOffsetChanged: notifier.setOffset,
                           onNudge: notifier.nudgeOffset,
+                          onChangeRate: notifier.setAccelerationRate,
+                          onStopSkip: notifier.stopSkip,
+                          onClearPickedDate: notifier.returnToLive,
+                          onBackToSelected: notifier.returnToSelectedDate,
                         ),
-                        // Each active modifier describes only its own setting.
-                        if (clock.isPinned)
-                          PickedDateCard(
-                            clock: clock,
-                            onClear: notifier.returnToLive,
-                            onBackToSelected: notifier.returnToSelectedDate,
-                          ),
-                        if (clock.hasAcceleration)
-                          SkipTimeCard(
-                            clock: clock,
-                            onChangeRate: notifier.setAccelerationRate,
-                            onStop: notifier.stopSkip,
-                          ),
-                        // The one readout of the moment the Moon is shown for,
-                        // under the controls so it never pushes them down.
-                        if (!isIdle) viewingCard,
                         UpcomingCard(
                           key: const ValueKey('upcoming'),
                           state: state,
@@ -446,92 +414,6 @@ class _HeroSection extends StatelessWidget {
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Primary viewing card ────────────────────────────────────────────────────
-
-/// The one readout of the moment on screen (offset, picked or simulated),
-/// under the time controls. Not shown on plain live time. The picked date and
-/// Skip Time have their own cards above it.
-class _ViewingCard extends StatelessWidget {
-  final DateTime viewing;
-  final ClockState clock;
-
-  const _ViewingCard({
-    super.key,
-    required this.viewing,
-    required this.clock,
-  });
-
-  // Amber marks a manually selected/frozen moment; blue marks accelerated
-  // time; green is used for live time, including when live time is paused.
-  static const _selectedColor = AppColors.playbackSelected;
-  static const _accelColor = AppColors.playbackAccelerated;
-
-  Widget _badge(String text, Color color) => Container(
-        margin: const EdgeInsets.only(left: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.14),
-          border: Border.all(color: color.withValues(alpha: 0.55)),
-          borderRadius: BorderRadius.circular(7),
-        ),
-        child: Text(text,
-            style: AppTextStyles.label(size: 9)
-                .copyWith(color: color, fontWeight: FontWeight.w700)),
-      );
-
-  @override
-  Widget build(BuildContext context) {
-    final isLive = clock.isLive;
-    // Keep accelerated time blue while it is running or paused.
-    final clockColor = (isLive || clock.isLivePaused || clock.isLivePlayback)
-        ? AppColors.accent
-        : (clock.hasAcceleration ? _accelColor : _selectedColor);
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: clockColor.withValues(alpha: 0.55)),
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('VIEWING',
-                    style: AppTextStyles.heading(size: 11).copyWith(
-                      color: AppColors.textPrimary,
-                      letterSpacing: 0.6,
-                    )),
-              ),
-              // The picked date and Skip Time tag themselves on their own cards.
-              if ((isLive || clock.isLivePlayback || clock.isLivePaused) &&
-                  clock.hasOffset)
-                _badge('OFFSET', AppColors.accent),
-              if (clock.isLivePlayback) _badge('PLAYING', AppColors.accent),
-              if (clock.isLivePaused && !clock.hasAcceleration)
-                _badge('PAUSED', AppColors.accent),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text('Local time:', style: AppTextStyles.label()),
-          const SizedBox(height: 3),
-          Text(_localFmt.format(viewing.toLocal()),
-              style: AppTextStyles.hero(size: 17).copyWith(color: clockColor)),
-          const SizedBox(height: 8),
-          Text('Universal time (GMT):', style: AppTextStyles.label()),
-          const SizedBox(height: 2),
-          Text('${_utcFmt.format(viewing.toUtc())} UTC',
-              style: AppTextStyles.value()),
         ],
       ),
     );
