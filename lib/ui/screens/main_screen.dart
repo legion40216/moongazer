@@ -175,10 +175,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         : const ClampingScrollPhysics(),
                     child: Column(
                       children: [
-                        // Tonight summary and observation date stay at the top.
-                        TonightButton(
-                          isLive: clock.isLive && !clock.hasOffset,
-                        ),
                         // The observation date remains visible for every clock mode.
                         MomentHeader(
                           key: const ValueKey('moment'),
@@ -212,6 +208,10 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           key: const ValueKey('hero'),
                           state: state,
                           onLunarFactTap: _showLunarConditions,
+                        ),
+                        // Keep Tonight's Summary directly beneath the Moon.
+                        TonightButton(
+                          isLive: clock.isLive && !clock.hasOffset,
                         ),
                         MoonStatusCard(key: _lunarConditionsAnchor, state: state),
                         if (!clock.isLive) viewingCard,
