@@ -28,3 +28,5 @@ flutter:
   assets:
     - assets/audio/MNGAZER.WAV
     - assets/images/moon.jpg
+    - assets/moon/moon_color.jpg
+    - assets/moon/moon_normal.png
