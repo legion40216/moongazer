@@ -96,7 +96,7 @@ void main() {
 
     // Back on the main screen, viewing 12 Jan 2027 at the usual time of day.
     expect(find.text('PHASE CALENDAR'), findsNothing);
-    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
+    expect(find.byKey(const Key('return-to-live-time')), findsOneWidget);
     expect(find.textContaining('12 Jan 2027'), findsWidgets);
     expect(find.text('VIEWING'), findsOneWidget);
 
@@ -115,7 +115,7 @@ void main() {
     await pumpFor(tester);
 
     expect(find.text('PHASE CALENDAR'), findsNothing);
-    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
+    expect(find.byKey(const Key('return-to-live-time')), findsOneWidget);
     // 24 Dec 2026 01:28 UTC is the full moon; the exact local clock depends on
     // the zone, the month and year do not.
     expect(find.textContaining('Dec 2026'), findsWidgets);
@@ -129,14 +129,14 @@ void main() {
     // First pick another day, then come back and tap today.
     await tester.tap(find.byKey(const Key('cal-day-20')));
     await pumpFor(tester);
-    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
+    expect(find.byKey(const Key('return-to-live-time')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('navCalendar')));
     await pumpFor(tester);
     await tester.tap(find.byKey(const Key('cal-day-3')));
     await pumpFor(tester);
 
-    expect(find.text('REAL-WORLD TIME'), findsNothing);
+    expect(find.byKey(const Key('return-to-live-time')), findsNothing);
     expect(find.text('LIVE'), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
         '10:30:00');

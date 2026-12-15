@@ -17,7 +17,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  // The REAL-WORLD TIME panel: the one way back to the present.
+  // The Return to Live control: the one way back to the present.
   final panel = find.byKey(const Key('return-to-live-time'));
 
   // The clock's idea of "now". Frozen unless a test moves it on.
@@ -83,7 +83,7 @@ void main() {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('REAL-WORLD TIME'), findsNothing);
+    expect(find.byKey(const Key('return-to-live-time')), findsNothing);
     expect(find.text('Resume'), findsNothing);
     expectIdleAt(tester, '10:30:00');
     expect(find.textContaining('Now:'), findsNothing);
@@ -93,7 +93,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('pick a date and time: stopped on it, Now shows reality',
+  testWidgets('pick a date and time: Observation Date shows selection, Now returns live',
       (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 
@@ -109,24 +109,26 @@ void main() {
     await tester.tap(find.text('OK'));
     await pumpDialog(tester);
 
-    // The real-world reference is separate; the VIEWING card remains present.
-    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
+    // Observation Date shows the selected moment; the reset control is separate.
+    expect(find.byKey(const Key('observationDatePanel')), findsOneWidget);
+    expect(find.text('Return to live time'), findsOneWidget);
     expect(find.text('VIEWING'), findsOneWidget);
     expect(find.text('TIME SOURCE'), findsNothing,
         reason: 'a selected date replaces the live time-offset source');
     expect(find.text('Play'), findsOneWidget);
     // The headline date is the selected one...
     expect(find.textContaining('15 Dec 2026'), findsWidgets);
-    // ...and the real time is shown in the separate compact strip.
-    expect(find.descendant(of: panel, matching: find.text('10:30:00')),
-        findsOneWidget);
-    expect(find.text('3 Dec 2026'), findsOneWidget);
+    // The selected date/time is in Observation Date, not duplicated in the control.
+    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
+        '15 Dec 2026');
+    expect(find.descendant(
+        of: panel, matching: find.text('Return to live time')), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
 
     await tester.tap(panel);
     await tester.pump();
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('REAL-WORLD TIME'), findsNothing);
+    expect(find.byKey(const Key('return-to-live-time')), findsNothing);
     expect(find.text('TIME SOURCE'), findsOneWidget,
         reason: 'returning to live restores the time-offset source');
     expect(find.textContaining('Now:'), findsNothing);
@@ -147,7 +149,7 @@ void main() {
     await pumpDialog(tester);
 
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('REAL-WORLD TIME'), findsNothing);
+    expect(find.byKey(const Key('return-to-live-time')), findsNothing);
     expectIdleAt(tester, '10:30:00');
 
     await unmount(tester);
@@ -162,7 +164,7 @@ void main() {
     await pumpDialog(tester);
 
     // No further dialog: the date is applied at once.
-    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
+    expect(find.byKey(const Key('return-to-live-time')), findsOneWidget);
     expect(find.text('Total solar eclipse'), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('TIME SOURCE'), findsNothing);
@@ -179,11 +181,12 @@ void main() {
 
     await pickCustom(tester); // today, current time
 
-    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
+    expect(find.byKey(const Key('return-to-live-time')), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
-    expect(find.descendant(of: panel, matching: find.text('10:30:00')),
-        findsOneWidget);
-    expect(find.text('3 Dec 2026'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
+        '10:30:00');
+    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
+        '03 Dec 2026');
 
     await tester.tap(panel);
     await tester.pump();
@@ -277,7 +280,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('REAL-WORLD TIME'), findsNothing);
+    expect(find.byKey(const Key('return-to-live-time')), findsNothing);
     expect(find.text('Skip Time'), findsOneWidget);
 
     await unmount(tester);

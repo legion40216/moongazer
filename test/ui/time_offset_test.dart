@@ -54,7 +54,7 @@ void main() {
   final forward5m = find.byKey(const Key('timeOffsetForward5m'));
   final back5m = find.byKey(const Key('timeOffsetBack5m'));
   final sliderFinder = find.byKey(const Key('timeOffsetSlider'));
-  // The REAL-WORLD TIME panel is the one way back to the present.
+  // The Return to Live control is the one way back to the present.
   final panel = find.byKey(const Key('return-to-live-time'));
 
   // Plain live time: no VIEWING card, the header carries the moment.
@@ -171,8 +171,8 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the hour buttons shift live time; the real-world panel shows '
-      'the device time and date', (tester) async {
+  testWidgets('the hour buttons shift live time; Return to Live does not duplicate '
+      'the observation date', (tester) async {
     await setUpScreen(tester);
 
     await nudge(tester, forward, 2);
@@ -182,11 +182,13 @@ void main() {
     expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
     expect(slider(tester).value, 120);
 
-    // The existing panel carries the real time; the strip does not repeat it.
-    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
-    expect(find.text('10:30:00'), findsOneWidget);
-    expect(find.text('3 Dec 2026'), findsOneWidget);
-    expect(find.text('TAP TO RETURN TO LIVE  →'), findsOneWidget);
+    // Observation Date already shows the viewing moment; the control only resets it.
+    expect(find.byKey(const Key('observationDatePanel')), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
+        '12:30:00');
+    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
+        '03 Dec 2026');
+    expect(find.text('Return to live time'), findsOneWidget);
     // Its own small LIVE tag is the only one: VIEWING says OFFSET.
     expect(find.text('LIVE'), findsOneWidget);
     // A steady shift is not a picked date.
@@ -361,17 +363,22 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('crossing midnight shows the real day in the panel and the new '
-      'day in VIEWING', (tester) async {
+  testWidgets('crossing midnight updates Observation Date and VIEWING',
+      (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 23, 0));
 
     await nudge(tester, forward, 3);
-    expect(find.text('23:00:00'), findsOneWidget);
-    expect(find.text('3 Dec 2026'), findsOneWidget);
-    expect(find.text('02:00:00  4 Dec 2026'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
+        '02:00:00');
+    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
+        '04 Dec 2026');
+    expect(find.text('Return to live time'), findsOneWidget);
 
     await nudge(tester, back, 6);
-    expect(find.text('20:00:00  3 Dec 2026'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
+        '20:00:00');
+    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
+        '03 Dec 2026');
 
     await unmount(tester);
   });
