@@ -219,6 +219,42 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('each modifier has its own card with a working close button',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    final dateCard = find.byKey(const ValueKey('picked-date-card'));
+    final skipCard = find.byKey(const ValueKey('skip-time-card'));
+
+    await pickCustom(tester);
+    expect(dateCard, findsOneWidget);
+    expect(skipCard, findsNothing);
+
+    // Skip Time runs on top of the picked date: both cards, then VIEWING.
+    await tester.tap(find.text('Skip Time'));
+    await tester.pump();
+    expect(dateCard, findsOneWidget);
+    expect(skipCard, findsOneWidget);
+    expect(top(dateCard), lessThan(top(skipCard)));
+    expect(top(skipCard), lessThan(top(find.text('VIEWING'))));
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('ACCELERATING'), findsOneWidget);
+
+    // ✕ on Skip Time stops it and keeps the picked date.
+    await tester.tap(find.byKey(const Key('stopSkipTime')));
+    await tester.pump();
+    expect(skipCard, findsNothing);
+    expect(dateCard, findsOneWidget);
+
+    // ✕ on the date goes back to live time.
+    await tester.tap(find.byKey(const Key('clearPickedDate')));
+    await tester.pump();
+    expect(dateCard, findsNothing);
+    expect(find.text('LIVE'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
   testWidgets('Skip Time can be paused, resumed, and stopped', (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 

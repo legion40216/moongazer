@@ -27,6 +27,7 @@ import '../widgets/phase_sheet.dart';
 import '../widgets/upcoming_card.dart';
 import '../widgets/infographic_cards.dart';
 import '../widgets/real_world_time_panel.dart';
+import '../widgets/time_modifier_cards.dart';
 import '../widgets/time_offset_card.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/reminders_sheet.dart';
@@ -139,8 +140,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
       key: const ValueKey('viewing'),
       viewing: state.displayTime,
       clock: clock,
-      onChangeRate: notifier.setAccelerationRate,
-      onBackToSelected: notifier.returnToSelectedDate,
     );
 
     // The real-world time strip sits at the top; reveal it when a modifier
@@ -239,15 +238,28 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                                   ? 'Shifts the running time'
                                   : null,
                           baseLabel: clock.isPinned
-                              ? 'PICKED DATE'
+                              ? 'FROM PICKED'
                               : clock.hasAcceleration
-                                  ? 'RUN START'
+                                  ? 'FROM RUN START'
                                   : 'NOW',
                           onChanged: notifier.setOffset,
                           onNudge: notifier.nudgeOffset,
                         ),
-                        // The card goes under the controls in every mode, so it
-                        // never pushes them down.
+                        // Each active modifier describes only its own setting.
+                        if (clock.isPinned)
+                          PickedDateCard(
+                            clock: clock,
+                            onClear: notifier.returnToLive,
+                            onBackToSelected: notifier.returnToSelectedDate,
+                          ),
+                        if (clock.hasAcceleration)
+                          SkipTimeCard(
+                            clock: clock,
+                            onChangeRate: notifier.setAccelerationRate,
+                            onStop: notifier.stopSkip,
+                          ),
+                        // The one readout of the moment the Moon is shown for,
+                        // under the controls so it never pushes them down.
                         if (!isIdle) viewingCard,
                         UpcomingCard(
                           key: const ValueKey('upcoming'),
@@ -442,22 +454,17 @@ class _HeroSection extends StatelessWidget {
 
 // ── Primary viewing card ────────────────────────────────────────────────────
 
-/// Displays the offset/selected/simulated moment and owns the simulation
-/// controls. Not shown on plain live time. The return-to-live control sits
-/// beside the time-source controls.
+/// The one readout of the moment on screen (offset, picked or simulated),
+/// under the time controls. Not shown on plain live time. The picked date and
+/// Skip Time have their own cards above it.
 class _ViewingCard extends StatelessWidget {
   final DateTime viewing;
   final ClockState clock;
-
-  final ValueChanged<AccelerationRate> onChangeRate;
-  final VoidCallback onBackToSelected;
 
   const _ViewingCard({
     super.key,
     required this.viewing,
     required this.clock,
-    required this.onChangeRate,
-    required this.onBackToSelected,
   });
 
   // Amber marks a manually selected/frozen moment; blue marks accelerated
@@ -478,41 +485,6 @@ class _ViewingCard extends StatelessWidget {
                 .copyWith(color: color, fontWeight: FontWeight.w700)),
       );
 
-  // The Skip Time speeds. "1x" is the normal pace, not a Skip speed.
-  static final _skipRates =
-      AccelerationRate.values.where((r) => r != AccelerationRate.real).toList();
-
-  Widget _rateChip(AccelerationRate r) {
-    final selected = r == clock.rate;
-    return Expanded(
-      child: Padding(
-        padding: EdgeInsets.only(right: r == _skipRates.last ? 0 : 6),
-        child: ChoiceChip(
-          label: SizedBox(
-            width: double.infinity,
-            child: FittedBox(fit: BoxFit.scaleDown, child: Text(r.label)),
-          ),
-          selected: selected,
-          onSelected: (_) => onChangeRate(r),
-          showCheckmark: false,
-          labelPadding: EdgeInsets.zero,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          labelStyle: AppTextStyles.label(size: 10).copyWith(
-            color: selected ? AppColors.inkOnAccent : _accelColor,
-            fontWeight: FontWeight.w700,
-          ),
-          selectedColor: _accelColor,
-          backgroundColor: _accelColor.withValues(alpha: 0.08),
-          side: BorderSide(
-              color: _accelColor.withValues(alpha: selected ? 1 : 0.35)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.compact,
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isLive = clock.isLive;
@@ -520,16 +492,6 @@ class _ViewingCard extends StatelessWidget {
     final clockColor = (isLive || clock.isLivePaused || clock.isLivePlayback)
         ? AppColors.accent
         : (clock.hasAcceleration ? _accelColor : _selectedColor);
-    // Keep the selected preset's name visible while stopped on that exact
-    // historical moment; it naturally disappears once simulated time moves.
-    final eventTitle = clock.isPinned &&
-            !clock.isSkipping &&
-            !clock.isLivePlayback &&
-            clock.selectedMoment != null &&
-            clock.displayTime.isAtSameMomentAs(clock.selectedMoment!)
-        ? presetAt(viewing.toUtc())?.label
-        : null;
-
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
@@ -542,13 +504,6 @@ class _ViewingCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (eventTitle != null) ...[
-            Text(eventTitle,
-                style: AppTextStyles.heading(size: 13).copyWith(
-                  color: AppColors.accent,
-                )),
-            const SizedBox(height: 7),
-          ],
           Row(
             children: [
               Expanded(
@@ -558,16 +513,10 @@ class _ViewingCard extends StatelessWidget {
                       letterSpacing: 0.6,
                     )),
               ),
-              // Each fact gets its own tag, so a chosen date stays marked
-              // as SELECTED while time runs or is paused. Only going back to
-              // live time clears it.
+              // The picked date and Skip Time tag themselves on their own cards.
               if ((isLive || clock.isLivePlayback || clock.isLivePaused) &&
                   clock.hasOffset)
                 _badge('OFFSET', AppColors.accent),
-              if (clock.isPinned) _badge('SELECTED', _selectedColor),
-              if (clock.hasAcceleration)
-                _badge(clock.isAccelerationPaused ? 'PAUSED' : 'ACCELERATING',
-                    _accelColor),
               if (clock.isLivePlayback) _badge('PLAYING', AppColors.accent),
               if (clock.isLivePaused && !clock.hasAcceleration)
                 _badge('PAUSED', AppColors.accent),
@@ -583,38 +532,6 @@ class _ViewingCard extends StatelessWidget {
           const SizedBox(height: 2),
           Text('${_utcFmt.format(viewing.toUtc())} UTC',
               style: AppTextStyles.value()),
-          // Speed choices while time is skipping (running or paused).
-          if (clock.isFast) ...[
-            const SizedBox(height: 10),
-            Text('SPEED',
-                style: AppTextStyles.label(size: 9).copyWith(
-                  color: _accelColor,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
-                )),
-            const SizedBox(height: 6),
-            Row(children: [for (final r in _skipRates) _rateChip(r)]),
-          ],
-          // Only once the clock has moved away from the picked moment. Going
-          // back to the present is the real-world panel's job, not a button
-          // here.
-          if (clock.isPinned &&
-              clock.selectedMoment != null &&
-              !clock.displayTime.isAtSameMomentAs(clock.selectedMoment!)) ...[
-            const SizedBox(height: 10),
-            const Divider(height: 1),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: onBackToSelected,
-                style: TextButton.styleFrom(
-                  foregroundColor: _selectedColor,
-                  visualDensity: VisualDensity.compact,
-                ),
-                child: const Text('Back to selected date'),
-              ),
-            ),
-          ],
         ],
       ),
     );
