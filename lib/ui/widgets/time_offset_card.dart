@@ -17,7 +17,7 @@ String formatTimeOffset(Duration offset) {
 /// Shifts live time a few hours either way ("what will the Moon look like
 /// later tonight?"). The shift is a property of live time, not a clock mode,
 /// so it is only available while the clock is following the real clock (or
-/// is paused on it); it is dimmed while a date is picked or time is skipping.
+/// is paused on it); it shifts a picked date or a running Skip Time too.
 ///
 /// The card only explores past and future times. The real time, and the way
 /// back to it, belong to the REAL-WORLD TIME panel above the Moon: there is no
@@ -29,6 +29,9 @@ class TimeOffsetCard extends StatelessWidget {
   final Duration offset;
 
   final bool enabled;
+
+  /// What the shift is measured from, in words; null for live time.
+  final String? caption;
   final ValueChanged<Duration> onChanged;
   final ValueChanged<Duration> onNudge;
 
@@ -36,6 +39,7 @@ class TimeOffsetCard extends StatelessWidget {
     super.key,
     required this.offset,
     required this.enabled,
+    this.caption,
     required this.onChanged,
     required this.onNudge,
   });
@@ -50,9 +54,10 @@ class TimeOffsetCard extends StatelessWidget {
     final canBack = enabled && offset > -kMaxTimeOffset;
     final canForward = enabled && offset < kMaxTimeOffset;
 
-    final caption = enabled
-        ? 'Moves the Moon, not your device clock'
-        : 'Available on live time only';
+    final captionText = caption ??
+        (enabled
+            ? 'Moves the Moon, not your device clock'
+            : 'Available on live time only');
 
     return Opacity(
       opacity: enabled ? 1 : 0.55,
@@ -100,7 +105,7 @@ class TimeOffsetCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 2),
-            Text(caption,
+            Text(captionText,
                 key: const Key('timeOffsetCaption'),
                 style: AppTextStyles.label(size: 9)
                     .copyWith(color: AppColors.textDim)),

@@ -443,7 +443,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Skip Time starts from the shifted moment, dims the strip, '
+  testWidgets('Skip Time starts from the shifted moment, keeps the strip live, '
       'and Stop returns to it', (tester) async {
     await setUpScreen(tester);
     await nudge(tester, forward, 2);
@@ -452,10 +452,10 @@ void main() {
     await tester.pump();
     expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
-    expect(slider(tester).onChanged, isNull);
-    expect(buttonEnabled(tester, forward), isFalse);
-    expect(buttonEnabled(tester, back), isFalse);
-    expect(caption(tester), 'Available on live time only');
+    expect(slider(tester).onChanged, isNotNull);
+    expect(buttonEnabled(tester, forward), isTrue);
+    expect(buttonEnabled(tester, back), isTrue);
+    expect(caption(tester), 'Shifts the running time');
     expect(value(tester), '+2h');
 
     await tester.tap(find.text('Stop'));
@@ -469,7 +469,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('picking a date clears the offset and hides the strip',
+  testWidgets('picking a date clears the offset; the strip then shifts that date',
       (tester) async {
     await setUpScreen(tester);
     await nudge(tester, forward, 2);
@@ -487,10 +487,15 @@ void main() {
 
     expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('OFFSET'), findsNothing);
-    // A selected date is its own time source, so the offset strip is hidden
-    // rather than left on screen disabled.
-    expect(find.byKey(const Key('timeOffsetValue')), findsNothing);
-    expect(sliderFinder, findsNothing);
+    // The strip stays, back at zero, and now shifts the picked date.
+    expect(value(tester), '0h');
+    expect(caption(tester), 'Shifts from your picked date');
+    expect(slider(tester).onChanged, isNotNull);
+    await nudge(tester, forward);
+    expect(value(tester), '+1h');
+    expect(find.text('SELECTED'), findsOneWidget);
+    await nudge(tester, back);
+    expect(value(tester), '0h');
 
     // Clearing the date goes back to plain live time, not the old offset.
     await tester.tap(panel);

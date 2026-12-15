@@ -113,8 +113,8 @@ void main() {
     expect(find.byKey(const Key('observationDatePanel')), findsOneWidget);
     expect(find.text('Return to live time'), findsOneWidget);
     expect(find.text('VIEWING'), findsOneWidget);
-    expect(find.text('TIME SOURCE'), findsNothing,
-        reason: 'a selected date replaces the live time-offset source');
+    expect(find.text('TIME SOURCE'), findsOneWidget,
+        reason: 'the offset now shifts a picked date too');
     expect(find.text('Play'), findsOneWidget);
     // The headline date is the selected one...
     expect(find.textContaining('15 Dec 2026'), findsWidgets);
@@ -168,7 +168,7 @@ void main() {
     expect(find.byKey(const Key('return-to-live-time')), findsOneWidget);
     expect(find.text('Total solar eclipse'), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
-    expect(find.text('TIME SOURCE'), findsNothing);
+    expect(find.text('TIME SOURCE'), findsOneWidget);
     // 8 Apr 2024 18:17 UTC shown in local time (the day can differ by zone,
     // the month and year cannot).
     expect(find.textContaining('Apr 2024'), findsWidgets);
@@ -211,10 +211,10 @@ void main() {
     await tester.tap(panel);
     await tester.pump();
 
-    // A picked date has no Time Source: Return to Live, then VIEWING.
+    // A picked date keeps the same order.
     await pickCustom(tester);
-    expect(source, findsNothing);
-    expect(top(panel), lessThan(top(find.text('VIEWING'))));
+    expect(top(panel), lessThan(top(source)));
+    expect(top(source), lessThan(top(find.text('VIEWING'))));
 
     await unmount(tester);
   });

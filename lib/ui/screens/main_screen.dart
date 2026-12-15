@@ -226,17 +226,21 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           ),
                           const SizedBox(height: 2),
                         ],
-                        // A manually selected date is its own time source;
-                        // don't leave the live-offset controls visible but disabled.
-                        if (!clock.isPinned)
-                          TimeOffsetCard(
-                            // Keeps a drag alive as cards appear around it.
-                            key: const ValueKey('time-source'),
-                            offset: clock.offset,
-                            enabled: true,
-                            onChanged: notifier.setOffset,
-                            onNudge: notifier.nudgeOffset,
-                          ),
+                        // Shifts the time from wherever it is: now, the picked
+                        // date, or the running Skip Time clock.
+                        TimeOffsetCard(
+                          // Keeps a drag alive as cards appear around it.
+                          key: const ValueKey('time-source'),
+                          offset: clock.offset,
+                          enabled: true,
+                          caption: clock.isPinned
+                              ? 'Shifts from your picked date'
+                              : clock.hasAcceleration
+                                  ? 'Shifts the running time'
+                                  : null,
+                          onChanged: notifier.setOffset,
+                          onNudge: notifier.nudgeOffset,
+                        ),
                         // The card goes under the controls in every mode, so it
                         // never pushes them down.
                         if (!isIdle) viewingCard,
