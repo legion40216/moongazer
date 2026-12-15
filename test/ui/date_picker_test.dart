@@ -195,6 +195,29 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the VIEWING card sits under Return to Live and Time Source',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    final source = find.byKey(const Key('timeOffsetCard'));
+
+    // Accelerated time: Return to Live, then Time Source, then VIEWING.
+    await tester.tap(find.text('Skip Time'));
+    await tester.pump();
+    expect(top(panel), lessThan(top(source)));
+    expect(top(source), lessThan(top(find.text('VIEWING'))));
+
+    await tester.tap(panel);
+    await tester.pump();
+
+    // A picked date has no Time Source: Return to Live, then VIEWING.
+    await pickCustom(tester);
+    expect(source, findsNothing);
+    expect(top(panel), lessThan(top(find.text('VIEWING'))));
+
+    await unmount(tester);
+  });
+
   testWidgets('Skip Time can be paused, resumed, and stopped', (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
 

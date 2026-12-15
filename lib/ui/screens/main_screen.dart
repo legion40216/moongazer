@@ -214,7 +214,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           isLive: clock.isLive && !clock.hasOffset,
                         ),
                         MoonStatusCard(key: _lunarConditionsAnchor, state: state),
-                        if (!clock.isLive) viewingCard,
                         // Keep a clear path back to the actual clock beside
                         // the time controls, not at the top of the screen.
                         if (!isIdle) ...[
@@ -234,9 +233,9 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             onChanged: notifier.setOffset,
                             onNudge: notifier.nudgeOffset,
                           ),
-                        // With only an offset the card goes under the slider,
-                        // so the slider isn't pushed away while it is used.
-                        if (clock.isLive && clock.hasOffset) viewingCard,
+                        // The card goes under the controls in every mode, so it
+                        // never pushes them down.
+                        if (!isIdle) viewingCard,
                         UpcomingCard(
                           key: const ValueKey('upcoming'),
                           state: state,
