@@ -1,27 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../theme/app_theme.dart';
 
-final _realTimeDateFmt = DateFormat('d MMM yyyy');
-final _realTimeClockFmt = DateFormat('HH:mm:ss');
-
-/// A compact return-to-live action shown beside the time-source controls.
-/// It displays the actual device time while the Moon is showing another moment.
+/// A simple return-to-live action shown above the time-source controls.
 class RealWorldTimePanel extends StatelessWidget {
-  final DateTime now;
   final VoidCallback onReturnToLive;
 
   const RealWorldTimePanel({
     super.key,
-    required this.now,
     required this.onReturnToLive,
   });
 
   @override
   Widget build(BuildContext context) {
-    final localNow = now.toLocal();
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       child: Material(
@@ -33,7 +24,7 @@ class RealWorldTimePanel extends StatelessWidget {
           borderRadius: BorderRadius.circular(8),
           child: Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
               border: Border.all(
                 color: AppColors.accent.withValues(alpha: .5),
@@ -49,20 +40,9 @@ class RealWorldTimePanel extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Return to live time',
-                        style: AppTextStyles.heading(size: 14),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${_realTimeClockFmt.format(localNow)} · '
-                        '${_realTimeDateFmt.format(localNow)}',
-                        style: AppTextStyles.label(size: 10),
-                      ),
-                    ],
+                  child: Text(
+                    'Return to live time',
+                    style: AppTextStyles.heading(size: 14),
                   ),
                 ),
                 const Icon(

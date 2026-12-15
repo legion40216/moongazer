@@ -127,7 +127,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(moonStateProvider);
-    final realTime = ref.watch(realTimeProvider).value ?? DateTime.now();
     final settings = ref.watch(settingsProvider);
     final clock = ref.watch(simulationClockProvider);
     final notifier = ref.read(simulationClockProvider.notifier);
@@ -220,7 +219,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         // the time controls, not at the top of the screen.
                         if (!isIdle) ...[
                           RealWorldTimePanel(
-                            now: realTime,
                             onReturnToLive: notifier.returnToLive,
                           ),
                           const SizedBox(height: 2),
