@@ -30,3 +30,5 @@ flutter:
     - assets/images/moon.jpg
     - assets/moon/moon_color.jpg
     - assets/moon/moon_normal.png
+  shaders:
+    - shaders/moon_sphere.frag
