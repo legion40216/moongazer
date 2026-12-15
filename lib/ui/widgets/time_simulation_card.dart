@@ -33,8 +33,7 @@ class TimeSimulationCard extends StatefulWidget {
   final ClockState clock;
   final DateTime viewing;
   final ValueChanged<Duration> onOffsetChanged;
-  final ValueChanged<AccelerationRate> onChangeRate;
-  final VoidCallback onStopSkip;
+  final ValueChanged<AccelerationRate> onSkipAt;
   final VoidCallback onClearPickedDate;
   final VoidCallback onBackToSelected;
 
@@ -43,8 +42,7 @@ class TimeSimulationCard extends StatefulWidget {
     required this.clock,
     required this.viewing,
     required this.onOffsetChanged,
-    required this.onChangeRate,
-    required this.onStopSkip,
+    required this.onSkipAt,
     required this.onClearPickedDate,
     required this.onBackToSelected,
   });
@@ -166,6 +164,116 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
     );
   }
 
+  Widget _rateButton(AccelerationRate rate) {
+    final selected = widget.clock.isFast && widget.clock.rate == rate;
+    const radius = BorderRadius.all(Radius.circular(10));
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: 'Skip time at ${rate.label}',
+      excludeSemantics: true,
+      child: Material(
+        color: selected
+            ? _accelColor.withValues(alpha: 0.18)
+            : AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: selected ? _accelColor : AppColors.cardBorder,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: InkWell(
+          key: Key('rate-${rate.name}'),
+          borderRadius: radius,
+          // One tap picks the speed and starts skipping; the bottom bar's
+          // Skip button turns into Stop because it follows the clock.
+          onTap: () => widget.onSkipAt(rate),
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: Text(
+                rate.label,
+                style: AppTextStyles.label(size: 13).copyWith(
+                  color: selected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _skipPanel() {
+    final clock = widget.clock;
+    final rates = TimeSimulationCard.skipRates;
+    final status = !clock.isFast
+        ? 'Off'
+        : clock.isAccelerationPaused
+            ? 'Paused'
+            : 'Running';
+    final statusColor =
+        clock.isFast ? _accelColor : AppColors.textSecondary;
+
+    return Container(
+      key: const Key('skipTimePanel'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border.all(color: AppColors.cardBorder),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('Skip time', style: AppTextStyles.heading(size: 16)),
+              Container(
+                key: const Key('skipStatus'),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: clock.isFast
+                      ? _accelColor.withValues(alpha: 0.14)
+                      : AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(status,
+                    style: AppTextStyles.label(size: 11).copyWith(
+                        color: statusColor, fontWeight: FontWeight.w700)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text('Speed', style: AppTextStyles.label(size: 12)),
+          const SizedBox(height: 8),
+          // Two to a row: four across would crush the labels on a phone.
+          for (var i = 0; i < rates.length; i += 2) ...[
+            if (i > 0) const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: _rateButton(rates[i])),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: i + 1 < rates.length
+                      ? _rateButton(rates[i + 1])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final clock = widget.clock;
@@ -279,6 +387,17 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
                   const Divider(height: 1),
                   const SizedBox(height: 14),
                   _adjustment(context),
+                  const SizedBox(height: 14),
+                  const Divider(height: 1),
+                  const SizedBox(height: 14),
+                  _skipPanel(),
+                  const SizedBox(height: 12),
+                  Text(
+                    'The slider changes the selected time. The speed control '
+                    'decides how fast it advances.',
+                    style: AppTextStyles.label(size: 12)
+                        .copyWith(color: AppColors.textDim, height: 1.4),
+                  ),
                 ],
               ),
             ),

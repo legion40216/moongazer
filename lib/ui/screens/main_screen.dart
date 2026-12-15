@@ -215,17 +215,16 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           const SizedBox(height: 2),
                         ],
                         // Everything about the time on screen in one card: which
-                        // moment (shift slider), how fast (speed slider) and
-                        // the readout. Sections are added below, so nothing
-                        // above it moves.
+                        // moment (shift slider), how fast (Skip time speeds,
+                        // one tap starts skipping) and the readout. Sections
+                        // are added below, so nothing above it moves.
                         TimeSimulationCard(
                           // Keeps a drag alive as sections appear around it.
                           key: const ValueKey('time-simulation'),
                           clock: clock,
                           viewing: state.displayTime,
                           onOffsetChanged: notifier.setOffset,
-                          onChangeRate: notifier.setAccelerationRate,
-                          onStopSkip: notifier.stopSkip,
+                          onSkipAt: notifier.startSkipAt,
                           onClearPickedDate: notifier.returnToLive,
                           onBackToSelected: notifier.returnToSelectedDate,
                         ),
