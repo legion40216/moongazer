@@ -127,7 +127,10 @@ class TimeSimulationCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // ── Header and tags ─────────────────────────────────────────────
-          Row(
+          // A fixed height, so a tag appearing never moves the slider below.
+          SizedBox(
+            height: 26,
+            child: Row(
             children: [
               Expanded(
                 child: Text('TIME SIMULATION',
@@ -149,6 +152,7 @@ class TimeSimulationCard extends StatelessWidget {
               if (clock.isLivePaused && !clock.hasAcceleration)
                 _badge('PAUSED', AppColors.accent),
             ],
+          ),
           ),
 
           // ── Explore time: which moment ──────────────────────────────────
