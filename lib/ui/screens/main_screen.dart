@@ -187,6 +187,9 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           ),
                           const SizedBox(height: 8),
                         ],
+                        TonightButton(
+                          isLive: clock.isLive && !clock.hasOffset,
+                        ),
                         MomentHeader(
                           key: const ValueKey('moment'),
                           viewing: state.displayTime,
@@ -236,9 +239,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         // With only an offset the card goes under the slider,
                         // so the slider isn't pushed away while it is used.
                         if (clock.isLive && clock.hasOffset) viewingCard,
-                        TonightButton(
-                          isLive: clock.isLive && !clock.hasOffset,
-                        ),
                         UpcomingCard(
                           key: const ValueKey('upcoming'),
                           state: state,

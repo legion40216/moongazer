@@ -44,48 +44,79 @@ class TonightButton extends ConsumerWidget {
 
     return Dismissible(
       key: const ValueKey('tonight-summary-home'),
-      direction: DismissDirection.horizontal,
-      onDismissed: (_) => ref.read(tonightNotificationProvider.notifier).dismiss(),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) =>
+          ref.read(tonightNotificationProvider.notifier).dismiss(),
+      background: const SizedBox.shrink(),
       child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: Material(
-        color: AppColors.accentFaint,
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          key: const Key('open-tonight'),
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => showTonightSheet(context),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              border:
-                  Border.all(color: AppColors.accent.withValues(alpha: .5)),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Material(
+              color: AppColors.accentFaint,
               borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.nights_stay_outlined,
-                    size: 20, color: AppColors.accent),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: InkWell(
+                key: const Key('open-tonight'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  final notifier =
+                      ref.read(tonightNotificationProvider.notifier);
+                  notifier.dismiss();
+                  notifier.markRead();
+                  showTonightSheet(context);
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                        color: AppColors.accent.withValues(alpha: .5)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
                     children: [
-                      Text(isLive ? "Tonight's summary" : 'Night summary',
-                          style: AppTextStyles.heading(size: 14)),
-                      const SizedBox(height: 2),
-                      Text('What the night sky will give you, in plain words',
-                          style: AppTextStyles.label(size: 10)),
+                      const Icon(Icons.nights_stay_outlined,
+                          size: 20, color: AppColors.accent),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                isLive ? "Tonight's summary" : 'Night summary',
+                                style: AppTextStyles.heading(size: 14)),
+                            const SizedBox(height: 2),
+                            Text(
+                                'What the night sky will give you, in plain words',
+                                style: AppTextStyles.label(size: 10)),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward,
+                          size: 16, color: AppColors.accentDim),
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward,
-                    size: 16, color: AppColors.accentDim),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text(
+                  'SWIPE LEFT TO DISMISS',
+                  key: const Key('tonightSwipeHint'),
+                  style: AppTextStyles.label(size: 8).copyWith(
+                    color: AppColors.textDim,
+                    letterSpacing: .8,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
       ),
     );
   }
