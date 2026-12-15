@@ -142,12 +142,14 @@ void main() {
   testWidgets('the readout appears under the slider for an offset', (
       tester) async {
     await setUpScreen(tester);
-    final sliderTop = tester.getTopLeft(sliderFinder).dy;
+    final card = find.byKey(const Key('timeOffsetCard'));
+    final gap = tester.getTopLeft(sliderFinder).dy - tester.getTopLeft(card).dy;
     await nudge(tester, forward);
 
     expect(find.text('Local time:'), findsOneWidget);
-    // The slider itself did not move when the readout appeared.
-    expect(tester.getTopLeft(sliderFinder).dy, sliderTop);
+    // Inside its card the slider did not move when the readout appeared.
+    expect(tester.getTopLeft(sliderFinder).dy - tester.getTopLeft(card).dy,
+        gap);
     expect(tester.getTopLeft(find.text('Local time:')).dy,
         greaterThan(tester.getBottomLeft(sliderFinder).dy));
 
