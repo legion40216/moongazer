@@ -189,8 +189,8 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
         '03 Dec 2026');
     expect(find.text('Return to live time'), findsOneWidget);
-    // Its own small LIVE tag is the only one: VIEWING says OFFSET.
-    expect(find.text('LIVE'), findsOneWidget);
+    // Return to Live is an action label, not a separate LIVE status tag.
+    expect(find.text('LIVE'), findsNothing);
     // A steady shift is not a picked date.
     expect(find.text('SELECTED'), findsNothing);
     expect(find.text('Clear Date'), findsNothing);
