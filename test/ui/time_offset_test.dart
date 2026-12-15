@@ -182,10 +182,11 @@ void main() {
     expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
     expect(slider(tester).value, 120);
 
-    // Observation Date already shows the viewing moment; the control only resets it.
+    // The top strip shows device time; VIEWING carries the shifted moment.
     expect(find.byKey(const Key('observationDatePanel')), findsOneWidget);
+    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
-        '12:30:00');
+        '10:30:00');
     expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
         '03 Dec 2026');
     expect(find.text('Return to live time'), findsOneWidget);
@@ -368,17 +369,16 @@ void main() {
     await setUpScreen(tester, DateTime(2026, 12, 3, 23, 0));
 
     await nudge(tester, forward, 3);
+    // Device time stays put; VIEWING moves to the next day.
     expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
-        '02:00:00');
+        '23:00:00');
     expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
-        '04 Dec 2026');
+        '03 Dec 2026');
+    expect(find.textContaining('4 Dec 2026'), findsWidgets);
     expect(find.text('Return to live time'), findsOneWidget);
 
     await nudge(tester, back, 6);
-    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
-        '20:00:00');
-    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
-        '03 Dec 2026');
+    expect(find.textContaining('3 Dec 2026'), findsWidgets);
 
     await unmount(tester);
   });

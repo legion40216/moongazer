@@ -127,6 +127,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(moonStateProvider);
+    final realTime = ref.watch(realTimeProvider).value ?? DateTime.now();
     final settings = ref.watch(settingsProvider);
     final clock = ref.watch(simulationClockProvider);
     final notifier = ref.read(simulationClockProvider.notifier);
@@ -175,11 +176,13 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         : const ClampingScrollPhysics(),
                     child: Column(
                       children: [
-                        // The observation date remains visible for every clock mode.
+                        // Live: the observation date. Away from live: the
+                        // device's real-world time, ticking on its own.
                         MomentHeader(
                           key: const ValueKey('moment'),
-                          viewing: state.displayTime,
+                          viewing: isIdle ? state.displayTime : realTime,
                           isLive: isIdle,
+                          realWorld: !isIdle,
                         ),
                         Padding(
                           key: const ValueKey('header-controls'),

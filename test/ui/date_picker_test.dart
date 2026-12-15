@@ -118,9 +118,10 @@ void main() {
     expect(find.text('Play'), findsOneWidget);
     // The headline date is the selected one...
     expect(find.textContaining('15 Dec 2026'), findsWidgets);
-    // The selected date/time is in Observation Date, not duplicated in the control.
+    // The top strip is the device clock; the picked moment is in VIEWING.
+    expect(find.text('REAL-WORLD TIME'), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
-        '15 Dec 2026');
+        '03 Dec 2026');
     expect(find.descendant(
         of: panel, matching: find.text('Return to live time')), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);

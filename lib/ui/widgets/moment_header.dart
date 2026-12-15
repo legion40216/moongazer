@@ -10,7 +10,16 @@ final _utcDateFmt = DateFormat('d MMM');
 class MomentHeader extends StatelessWidget {
   final DateTime viewing;
   final bool isLive;
-  const MomentHeader({super.key, required this.viewing, this.isLive = false});
+
+  /// Away from live time the strip shows the device clock, not the moment
+  /// being viewed (the VIEWING card carries that one).
+  final bool realWorld;
+  const MomentHeader({
+    super.key,
+    required this.viewing,
+    this.isLive = false,
+    this.realWorld = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +49,8 @@ class MomentHeader extends StatelessWidget {
           children: [
             _SpreadRow(
               left: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text('OBSERVATION DATE', style: caption),
+                Text(realWorld ? 'REAL-WORLD TIME' : 'OBSERVATION DATE',
+                    style: caption),
                 if (isLive) ...[
                   const SizedBox(width: 8),
                   const SizedBox.square(
