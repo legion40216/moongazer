@@ -1,5 +1,3 @@
-import '../astronomy/eclipse_calculator.dart';
-import '../astronomy/periapsis_calculator.dart';
 import 'moon_state.dart';
 
 /// Which upcoming moment an [UpcomingLunarEvent] is.
@@ -172,7 +170,7 @@ double eventProgress(UpcomingLunarEvent event, DateTime from) {
   return fraction.clamp(0.0, 1.0).toDouble();
 }
 
-// ─── What just happened ─────────────────────────────────────────────────────
+// ─── How long something that happened stays listed ──────────────────────────
 
 /// How long a moonrise or moonset stays listed after it happens.
 const Duration kRecentRiseSetWindow = Duration(hours: 6);
@@ -182,98 +180,6 @@ const Duration kRecentPhaseWindow = Duration(hours: 24);
 
 /// How long an eclipse stays listed after it happens.
 const Duration kRecentEclipseWindow = Duration(days: 3);
-
-/// Most rows the "Just passed" card shows.
-const int kMaxRecentRows = 2;
-
-/// The latest of [candidates] at or before [now], if it was no longer ago
-/// than [window].
-UpcomingLunarEvent? _latestWithin(
-  DateTime now,
-  Duration window,
-  Map<LunarEventKind, DateTime?> candidates,
-) {
-  UpcomingLunarEvent? best;
-  for (final entry in candidates.entries) {
-    final time = entry.value;
-    if (time == null || time.isAfter(now)) continue;
-    if (now.difference(time) > window) continue;
-    if (best == null || time.isAfter(best.time)) {
-      best = UpcomingLunarEvent(entry.key, time);
-    }
-  }
-  return best;
-}
-
-/// The moonrise or moonset that just happened.
-UpcomingLunarEvent? previousRiseOrSet(MoonState state) => _latestWithin(
-      state.displayTime,
-      kRecentRiseSetWindow,
-      {
-        LunarEventKind.moonrise: state.lastMoonrise,
-        LunarEventKind.moonset: state.lastMoonset,
-      },
-    );
-
-/// The perigee or apogee that just happened.
-UpcomingLunarEvent? previousApsis(MoonState state) => _latestWithin(
-      state.displayTime,
-      kRecentPhaseWindow,
-      {
-        LunarEventKind.perigee:
-            PeriapsisCalculator.previousPerigee(state.displayTime),
-        LunarEventKind.apogee:
-            PeriapsisCalculator.previousApogee(state.displayTime),
-      },
-    );
-
-/// The eclipse that just happened.
-UpcomingLunarEvent? previousEclipse(MoonState state) {
-  final eclipse = EclipseCalculator.recent(state.displayTime,
-      within: kRecentEclipseWindow);
-  if (eclipse == null) return null;
-  return UpcomingLunarEvent(
-    eclipse.isSolar
-        ? LunarEventKind.solarEclipse
-        : LunarEventKind.lunarEclipse,
-    eclipse.date,
-  );
-}
-
-/// The phase that just happened. The state holds this lunation's phases, so
-/// the latest of them that is not in the future is the one just passed.
-UpcomingLunarEvent? previousPhase(MoonState state) => _latestWithin(
-      state.displayTime,
-      kRecentPhaseWindow,
-      {
-        LunarEventKind.newMoon: state.lastNewMoon,
-        LunarEventKind.firstQuarter: state.firstQuarter,
-        LunarEventKind.fullMoon: state.fullMoon,
-        LunarEventKind.lastQuarter: state.lastQuarter,
-      },
-    );
-
-/// Like [UpcomingEventSource], for events that already happened.
-typedef RecentEventSource = UpcomingLunarEvent? Function(MoonState state);
-
-const List<RecentEventSource> kRecentEventSources = [
-  previousRiseOrSet,
-  previousApsis,
-  previousEclipse,
-  previousPhase,
-];
-
-/// What the "Just passed" card lists: the latest event from each source that
-/// is still inside its window, newest first, at most [kMaxRecentRows].
-List<UpcomingLunarEvent> recentEvents(MoonState state) {
-  final events = <UpcomingLunarEvent>[];
-  for (final source in kRecentEventSources) {
-    final event = source(state);
-    if (event != null) events.add(event);
-  }
-  events.sort((a, b) => b.time.compareTo(a.time));
-  return events.take(kMaxRecentRows).toList(growable: false);
-}
 
 /// How strongly a row is called out.
 enum EventEmphasis { normal, soon, imminent }

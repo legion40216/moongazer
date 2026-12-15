@@ -42,7 +42,7 @@ void main() {
 
     await tester.pumpWidget(app());
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.tap(find.byKey(const Key('open-calendar')));
+    await tester.tap(find.byKey(const Key('navCalendar')));
     await pumpFor(tester);
   }
 
@@ -131,14 +131,17 @@ void main() {
     await pumpFor(tester);
     expect(find.text('REAL-WORLD TIME'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('open-calendar')));
+    await tester.tap(find.byKey(const Key('navCalendar')));
     await pumpFor(tester);
     await tester.tap(find.byKey(const Key('cal-day-3')));
     await pumpFor(tester);
 
     expect(find.text('REAL-WORLD TIME'), findsNothing);
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
+        '10:30:00');
+    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
+        '03 Dec 2026');
 
     await tester.pumpWidget(const SizedBox());
   });

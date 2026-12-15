@@ -35,6 +35,7 @@ class AppColors {
   static const totalEclipseMoon = Color(0xFFB4553A); // coppery Moon in totality
   static const moonShadow = Color(0xFF050A15);
   static const moonGlow = Color(0xFFFFFFAA);
+  static const alert = Color(0xFFFF5A5F); // the unread dot on the bell
 }
 
 class AppTextStyles {

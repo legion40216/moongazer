@@ -1,29 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-
 import '../theme/app_theme.dart';
 
-/// Two-segment hemisphere switch: `N ↑ | S ↓`.
-///
-/// The selected segment is a filled accent pill that slides to the other side
-/// when switched. The control looks about 28 dp tall but every segment has a
-/// 48 dp tall tap area. Tapping the segment that is already selected does
-/// nothing.
+/// Joined two-state control for choosing the viewing hemisphere.
 class HemisphereToggle extends StatelessWidget {
   final bool isNorthern;
   final ValueChanged<bool> onChanged;
-
-  const HemisphereToggle({
-    super.key,
-    required this.isNorthern,
-    required this.onChanged,
-  });
-
-  static const double _segmentWidth = 52;
-  static const double _visualHeight = 28;
-  static const double _hitHeight = 48;
-  static const double _inset = 2;
-  static const double _border = 1;
+  const HemisphereToggle({super.key, required this.isNorthern, required this.onChanged});
 
   void _select(bool north) {
     if (north == isNorthern) return;
@@ -33,137 +16,72 @@ class HemisphereToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 200);
-    const edge = _inset + _border;
-
-    return SizedBox(
-      width: _segmentWidth * 2 + edge * 2,
-      height: _hitHeight,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // Track + sliding selection pill.
-          Container(
-            width: double.infinity,
-            height: _visualHeight,
-            padding: const EdgeInsets.all(_inset),
-            decoration: BoxDecoration(
-              color: AppColors.accentFaint,
-              border: Border.all(
-                color: AppColors.accent.withValues(alpha: 0.5),
-                width: _border,
-              ),
-              borderRadius: BorderRadius.circular(7),
+    return Semantics(
+      container: true,
+      label: 'Hemisphere',
+      child: Container(
+        height: 44,
+        // Drawn over the segments, so each keeps the full 44 to tap.
+        foregroundDecoration: BoxDecoration(
+          border: Border.all(color: AppColors.separator),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(2),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            _HemisphereSegment(
+              key: const Key('hemisphere-toggle-north'),
+              label: 'N',
+              tooltip: 'Northern Hemisphere',
+              selected: isNorthern,
+              icon: Icons.arrow_upward,
+              onTap: () => _select(true),
             ),
-            child: AnimatedAlign(
-              duration: duration,
-              curve: Curves.easeOutCubic,
-              alignment:
-                  isNorthern ? Alignment.centerLeft : Alignment.centerRight,
-              child: FractionallySizedBox(
-                widthFactor: 0.5,
-                heightFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                ),
-              ),
+            Container(width: 1, height: 44, color: AppColors.separator),
+            _HemisphereSegment(
+              key: const Key('hemisphere-toggle-south'),
+              label: 'S',
+              tooltip: 'Southern Hemisphere',
+              selected: !isNorthern,
+              icon: Icons.arrow_downward,
+              onTap: () => _select(false),
             ),
-          ),
-          // Labels and tap areas sit on top of the track.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: edge),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _Segment(
-                    key: const Key('hemisphere-toggle-north'),
-                    north: true,
-                    selected: isNorthern,
-                    duration: duration,
-                    onTap: () => _select(true),
-                  ),
-                ),
-                Expanded(
-                  child: _Segment(
-                    key: const Key('hemisphere-toggle-south'),
-                    north: false,
-                    selected: !isNorthern,
-                    duration: duration,
-                    onTap: () => _select(false),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+          ]),
+        ),
       ),
     );
   }
 }
 
-class _Segment extends StatelessWidget {
-  final bool north;
+class _HemisphereSegment extends StatelessWidget {
+  final String label, tooltip;
   final bool selected;
-  final Duration duration;
+  final IconData icon;
   final VoidCallback onTap;
-
-  const _Segment({
-    super.key,
-    required this.north,
-    required this.selected,
-    required this.duration,
-    required this.onTap,
-  });
+  const _HemisphereSegment({super.key, required this.label, required this.tooltip, required this.selected, required this.icon, required this.onTap});
 
   @override
-  Widget build(BuildContext context) {
-    final name = north ? 'Northern Hemisphere' : 'Southern Hemisphere';
-    final color = selected ? AppColors.inkOnAccent : AppColors.accentDim;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '$name view',
-      onTap: onTap,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: name,
-        excludeFromSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+  Widget build(BuildContext context) => Semantics(
+    button: true, selected: selected, label: '$tooltip view', onTap: onTap, excludeSemantics: true,
+    child: Tooltip(message: tooltip, excludeFromSemantics: true,
+      child: Material(
+        color: selected ? AppColors.cardBorder : AppColors.surface,
+        child: InkWell(
           onTap: onTap,
           child: SizedBox(
-            height: HemisphereToggle._hitHeight,
-            child: Center(
-              child: TweenAnimationBuilder<Color?>(
-                tween: ColorTween(end: color),
-                duration: duration,
-                builder: (context, c, _) => Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      north ? 'N' : 'S',
-                      style: AppTextStyles.label(size: 11)
-                          .copyWith(color: c, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(width: 2),
-                    Icon(
-                      north ? Icons.arrow_upward : Icons.arrow_downward,
-                      size: 12,
-                      color: c,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            width: 44,
+            height: 44,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(label, style: AppTextStyles.label(size: 12).copyWith(
+                color: AppColors.textDim,
+                fontWeight: FontWeight.w800,
+              )),
+              const SizedBox(width: 1),
+              Icon(icon, size: 12, color: AppColors.textDim),
+            ]),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }

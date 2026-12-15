@@ -17,8 +17,10 @@ import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
 import '../widgets/hemisphere_toggle.dart';
+import '../widgets/moment_header.dart';
 import '../widgets/explore_sheet.dart';
 import '../widgets/nav_bar.dart';
+import '../widgets/notification_panel.dart';
 import '../widgets/settings_sheet.dart';
 import '../widgets/orbit_sheet.dart';
 import '../widgets/phase_sheet.dart';
@@ -52,7 +54,7 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObserver {
   final _scroll = ScrollController();
 
-  // The cards an event in the Upcoming card can lead to.
+  // The cards an event in the Upcoming card or notifications can lead to.
   final _skyAnchor = GlobalKey<AttentionBlinkState>();
   final _phasesAnchor = GlobalKey<AttentionBlinkState>();
   final _orbitAnchor = GlobalKey<AttentionBlinkState>();
@@ -131,6 +133,16 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
     final notifier = ref.read(simulationClockProvider.notifier);
     final screenSize = MediaQuery.of(context).size;
 
+    // Following the real clock: the header says all the VIEWING card would.
+    final isIdle = clock.isLive && !clock.hasOffset;
+    final viewingCard = _ViewingCard(
+      key: const ValueKey('viewing'),
+      viewing: state.displayTime,
+      clock: clock,
+      onChangeRate: notifier.setAccelerationRate,
+      onBackToSelected: notifier.returnToSelectedDate,
+    );
+
     // The real-world time strip sits at the top; reveal it when a modifier
     // is switched on or another moment is chosen.
     ref.listen(simulationClockProvider, (previous, next) {
@@ -168,43 +180,67 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         // user is away from live time. The Moon remains first
                         // in the main content, followed by its lunar conditions
                         // and then the VIEWING panel and simulation controls.
-                        if (!clock.isLive || clock.hasOffset) ...[
+                        if (!isIdle) ...[
                           RealWorldTimePanel(
                             now: realTime,
                             onReturnToLive: notifier.returnToLive,
                           ),
                           const SizedBox(height: 8),
                         ],
+                        MomentHeader(
+                          key: const ValueKey('moment'),
+                          viewing: state.displayTime,
+                          isLive: isIdle,
+                        ),
+                        Padding(
+                          key: const ValueKey('header-controls'),
+                          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              HemisphereToggle(
+                                isNorthern: state.isNorthernHemisphere,
+                                onChanged: (north) => ref
+                                    .read(settingsProvider.notifier)
+                                    .setHemisphereMode(north
+                                        ? HemisphereMode.north
+                                        : HemisphereMode.south),
+                              ),
+                              const SizedBox(width: 6),
+                              NotificationBell(
+                                key: const Key('notificationBell'),
+                                onEventTap: _showEvent,
+                                onTonightTap: () => showTonightSheet(context),
+                              ),
+                            ],
+                          ),
+                        ),
                         _HeroSection(
                           key: const ValueKey('hero'),
                           state: state,
                           onLunarFactTap: _showLunarConditions,
-                          onHemisphereChanged: (north) => ref
-                              .read(settingsProvider.notifier)
-                              .setHemisphereMode(north
-                                  ? HemisphereMode.north
-                                  : HemisphereMode.south),
                         ),
                         MoonStatusCard(key: _lunarConditionsAnchor, state: state),
-                        _ViewingCard(
-                          viewing: state.displayTime,
-                          clock: clock,
-                          onChangeRate: notifier.setAccelerationRate,
-                          onBackToSelected: notifier.returnToSelectedDate,
-                        ),
+                        if (!clock.isLive) viewingCard,
                         // A manually selected date is its own time source;
                         // don't leave the live-offset controls visible but disabled.
                         if (!clock.isPinned)
                           TimeOffsetCard(
+                            // Keeps a drag alive as cards appear around it.
+                            key: const ValueKey('time-source'),
                             offset: clock.offset,
                             enabled: clock.canChangeOffset,
                             onChanged: notifier.setOffset,
                             onNudge: notifier.nudgeOffset,
                           ),
+                        // With only an offset the card goes under the slider,
+                        // so the slider isn't pushed away while it is used.
+                        if (clock.isLive && clock.hasOffset) viewingCard,
                         TonightButton(
                           isLive: clock.isLive && !clock.hasOffset,
                         ),
                         UpcomingCard(
+                          key: const ValueKey('upcoming'),
                           state: state,
                           onEventTap: _showEvent,
                           onPhaseTap: (phase) =>
@@ -289,18 +325,16 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
   }
 }
 
-// ── Hero: moon canvas, hemisphere toggle, phase + hemisphere footer ─────────
+// ── Hero: moon canvas with the phase + hemisphere footer ─────────────────────
 
 class _HeroSection extends StatelessWidget {
   final MoonState state;
   final VoidCallback onLunarFactTap;
-  final ValueChanged<bool> onHemisphereChanged;
 
   const _HeroSection({
     super.key,
     required this.state,
     required this.onLunarFactTap,
-    required this.onHemisphereChanged,
   });
 
   @override
@@ -308,79 +342,39 @@ class _HeroSection extends StatelessWidget {
     final north = state.isNorthernHemisphere;
 
     return SizedBox(
-      height: 280,
       width: double.infinity,
-      child: Stack(
-        alignment: Alignment.center,
-        // The moon's glow is deliberately larger than the moon; don't let the
-        // stack's edge cut it off into a visible box.
-        clipBehavior: Clip.none,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          // Moon. Crossfades when the hemisphere changes so the flip is
-          // visible. The custom layout keeps the glow from being clipped.
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            layoutBuilder: (current, previous) => Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [...previous, if (current != null) current],
-            ),
-            child: KeyedSubtree(
-              key: ValueKey(north),
-              child: MoonCanvasWidget(
-                illumination: state.illumination,
-                elongation: state.elongation,
-                isNorthernHemisphere: north,
-                size: 220,
-                semanticLabel: 'Moon ${state.phase.label}, '
-                    '${(state.illumination * 100).toStringAsFixed(1)} percent '
-                    'illuminated',
-              ),
-            ),
-          ),
-
-          // Phase calendar – top left
-          Positioned(
-            top: 12,
-            left: 16,
-            child: Tooltip(
-              message: 'Phase calendar',
-              child: InkWell(
-                key: const Key('open-calendar'),
-                borderRadius: BorderRadius.circular(7),
-                onTap: () => _openCalendar(context),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.accentFaint,
-                    border: Border.all(
-                        color: AppColors.accent.withValues(alpha: 0.5)),
-                    borderRadius: BorderRadius.circular(7),
+          SizedBox(
+            height: 252,
+            width: double.infinity,
+            child: Center(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 300),
+                layoutBuilder: (current, previous) => Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [...previous, if (current != null) current],
+                ),
+                child: KeyedSubtree(
+                  key: ValueKey(north),
+                  child: MoonCanvasWidget(
+                    illumination: state.illumination,
+                    elongation: state.elongation,
+                    isNorthernHemisphere: north,
+                    size: 220,
+                    semanticLabel: 'Moon ${state.phase.label}, '
+                        '${(state.illumination * 100).toStringAsFixed(1)} percent '
+                        'illuminated',
                   ),
-                  child: const Icon(Icons.calendar_month_outlined,
-                      size: 16, color: AppColors.accentDim),
                 ),
               ),
             ),
           ),
-
-          // Hemisphere toggle – top right. The control is 48 tall (tap area)
-          // but looks 28 tall; top: 1 centres it on the calendar button.
-          Positioned(
-            top: 1,
-            right: 16,
-            child: HemisphereToggle(
-              isNorthern: north,
-              onChanged: onHemisphereChanged,
-            ),
-          ),
-
-          // Footer: phase on the left, full hemisphere name on the right.
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 12,
+          // Footer sits below the Moon instead of overlaying its image.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Row(
               children: [
                 Flexible(
@@ -389,14 +383,13 @@ class _HeroSection extends StatelessWidget {
                     child: InkWell(
                       key: const Key('lunar-phase-summary'),
                       onTap: onLunarFactTap,
-                      borderRadius: BorderRadius.circular(7),
+                      borderRadius: BorderRadius.circular(3),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: AppColors.surface.withValues(alpha: 0.75),
                           border: Border.all(color: AppColors.cardBorder),
-                          borderRadius: BorderRadius.circular(7),
+                          borderRadius: BorderRadius.circular(3),
                         ),
                         child: Text(
                           state.phase.label,
@@ -439,8 +432,9 @@ class _HeroSection extends StatelessWidget {
 
 // ── Primary viewing card ────────────────────────────────────────────────────
 
-/// Displays the selected/simulated moment and owns all simulation controls.
-/// The real-world reset control lives in the panel above the Moon.
+/// Displays the offset/selected/simulated moment and owns the simulation
+/// controls. Not shown on plain live time. The real-world reset control lives
+/// in the panel above the Moon.
 class _ViewingCard extends StatelessWidget {
   final DateTime viewing;
   final ClockState clock;
@@ -449,6 +443,7 @@ class _ViewingCard extends StatelessWidget {
   final VoidCallback onBackToSelected;
 
   const _ViewingCard({
+    super.key,
     required this.viewing,
     required this.clock,
     required this.onChangeRate,
@@ -531,11 +526,7 @@ class _ViewingCard extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        border: Border.all(
-          color: isLive && !clock.hasOffset
-              ? AppColors.cardBorder
-              : clockColor.withValues(alpha: 0.55),
-        ),
+        border: Border.all(color: clockColor.withValues(alpha: 0.55)),
         borderRadius: BorderRadius.circular(9),
       ),
       child: Column(
@@ -560,7 +551,6 @@ class _ViewingCard extends StatelessWidget {
               // Each fact gets its own tag, so a chosen date stays marked
               // as SELECTED while time runs or is paused. Only going back to
               // live time clears it.
-              if (isLive && !clock.hasOffset) _badge('LIVE', AppColors.accent),
               if ((isLive || clock.isLivePlayback || clock.isLivePaused) &&
                   clock.hasOffset)
                 _badge('OFFSET', AppColors.accent),

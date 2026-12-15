@@ -22,7 +22,7 @@ Future<void> toggleSound(WidgetRef ref) async {
   }
 }
 
-/// The Settings tab: location, reminders and sound.
+/// The settings sheet: location, reminders and sound.
 Future<void> showSettingsSheet(BuildContext context) {
   return showCompactSheet(context, const _Settings());
 }

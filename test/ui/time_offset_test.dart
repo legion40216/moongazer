@@ -57,6 +57,12 @@ void main() {
   // The REAL-WORLD TIME panel is the one way back to the present.
   final panel = find.byKey(const Key('return-to-live-time'));
 
+  // Plain live time: no VIEWING card, the header carries the moment.
+  void expectIdleAt(WidgetTester tester, String time) {
+    expect(find.text('VIEWING'), findsNothing);
+    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data, time);
+  }
+
   String value(WidgetTester tester) => tester
       .widget<Text>(find.byKey(const Key('timeOffsetValue')))
       .data!;
@@ -100,8 +106,8 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the strip sits below the VIEWING card, at zero, with the '
-      'slider centred', (tester) async {
+  testWidgets('the strip starts at zero with the slider centred and no '
+      'VIEWING card', (tester) async {
     await setUpScreen(tester);
 
     expect(find.text('TIME SOURCE'), findsOneWidget);
@@ -121,16 +127,46 @@ void main() {
     expect(find.byKey(const Key('timeOffsetReturn')), findsNothing);
     expect(find.text('RETURN TO LIVE'), findsNothing);
 
-    // Below VIEWING, after its time and playback controls; no Skip control of its own.
-    expect(tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy,
-        greaterThan(tester.getTopLeft(find.text('VIEWING')).dy));
+    // No Skip control of its own.
     expect(find.text('Skip Time'), findsOneWidget);
 
     // Untouched live time looks exactly as before.
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('OFFSET'), findsNothing);
     expect(find.text('REAL-WORLD TIME'), findsNothing);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expectIdleAt(tester, '10:30:00');
+
+    await unmount(tester);
+  });
+
+  testWidgets('the VIEWING card appears under the strip for an offset', (
+      tester) async {
+    await setUpScreen(tester);
+    await nudge(tester, forward);
+
+    expect(find.text('VIEWING'), findsOneWidget);
+    expect(
+        tester.getTopLeft(find.text('VIEWING')).dy,
+        greaterThan(
+            tester.getTopLeft(find.byKey(const Key('timeOffsetCard'))).dy));
+
+    await unmount(tester);
+  });
+
+  testWidgets('a drag from zero carries on as the cards appear', (tester) async {
+    await setUpScreen(tester);
+
+    final gesture = await tester.startGesture(tester.getCenter(sliderFinder));
+    await gesture.moveBy(const Offset(100, 0));
+    await tester.pump();
+    final first = slider(tester).value;
+    expect(first, greaterThan(0));
+    expect(find.text('VIEWING'), findsOneWidget);
+
+    await gesture.moveBy(const Offset(200, 0));
+    await tester.pump();
+    expect(slider(tester).value, greaterThan(first));
+    await gesture.up();
 
     await unmount(tester);
   });
@@ -209,7 +245,7 @@ void main() {
     expect(slider(tester).value, 0);
     expect(find.text('LIVE'), findsOneWidget);
     expect(find.text('OFFSET'), findsNothing);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expectIdleAt(tester, '10:30:00');
     expect(find.text('Pause'), findsOneWidget);
 
     // A second visit works the same way.
@@ -236,7 +272,7 @@ void main() {
     await nudge(tester, back5m);
     expect(value(tester), '0h');
     expect(slider(tester).value, 0);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expectIdleAt(tester, '10:30:00');
     expect(panel, findsNothing);
 
     await nudge(tester, back5m);
@@ -267,7 +303,7 @@ void main() {
     expect(find.text('PAUSED'), findsNothing);
     expect(find.text('Pause'), findsOneWidget);
     expect(value(tester), '0h');
-    expect(find.text('10:37:00  3 Dec 2026'), findsOneWidget);
+    expectIdleAt(tester, '10:37:00');
 
     await unmount(tester);
   });
@@ -319,7 +355,7 @@ void main() {
     expect(find.text('Clear Date'), findsNothing);
     expect(panel, findsNothing);
     expect(find.text('LIVE'), findsOneWidget);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expectIdleAt(tester, '10:30:00');
     expect(value(tester), '0h');
 
     await unmount(tester);
@@ -455,7 +491,7 @@ void main() {
     expect(find.text('LIVE'), findsOneWidget);
     expect(value(tester), '0h');
     expect(slider(tester).onChanged, isNotNull);
-    expect(find.text('10:30:00  3 Dec 2026'), findsOneWidget);
+    expectIdleAt(tester, '10:30:00');
 
     await unmount(tester);
   });

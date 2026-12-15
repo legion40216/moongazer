@@ -1,11 +1,11 @@
-
 name: Flutter CI
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "feature/notification-panel" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -31,3 +31,11 @@ jobs:
 
       - name: Build Android APK
         run: flutter build apk --debug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: moongazer-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
