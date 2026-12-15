@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../core/clock/simulation_clock.dart';
 import '../theme/app_theme.dart';
+import 'date_time_picker.dart';
 
 // Amber marks a picked moment; blue marks accelerated time; green is live time.
 const _selectedColor = AppColors.playbackSelected;
@@ -11,6 +12,7 @@ const _accelColor = AppColors.playbackAccelerated;
 final _clockFmt = DateFormat('HH:mm:ss');
 final _dateFmt = DateFormat('EEE, d MMM yyyy');
 final _utcFmt = DateFormat('HH:mm');
+final _pickedFmt = DateFormat('EEE, d MMM yyyy · HH:mm');
 
 /// "-6h" … "+6h" as shown beside the slider; zero reads "0h".
 String formatTimeOffset(Duration offset) {
@@ -286,6 +288,14 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
         : (clock.hasAcceleration ? _accelColor : _selectedColor);
     final local = widget.viewing.toLocal();
     final utc = widget.viewing.toUtc();
+    final picked = clock.selectedMoment;
+    final atPick = picked != null && clock.displayTime.isAtSameMomentAs(picked);
+    // A preset's name stays while stopped on that exact moment, and goes once
+    // simulated time moves.
+    final eventTitle =
+        picked != null && atPick && !clock.isSkipping && !clock.isLivePlayback
+            ? presetAt(picked.toUtc())?.label
+            : null;
 
     return Container(
       key: const Key('timeOffsetCard'),
@@ -398,6 +408,55 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
                     style: AppTextStyles.label(size: 12)
                         .copyWith(color: AppColors.textDim, height: 1.4),
                   ),
+
+                  // ── The picked date ──────────────────────────────────
+                  // Below the controls, so it appearing or going never moves
+                  // a slider that is being dragged.
+                  if (picked != null) ...[
+                    const SizedBox(height: 12),
+                    const Divider(height: 1),
+                    if (eventTitle != null) ...[
+                      const SizedBox(height: 10),
+                      Text(eventTitle,
+                          key: const Key('pickedEventTitle'),
+                          style: AppTextStyles.heading(size: 14)
+                              .copyWith(color: AppColors.accent)),
+                    ],
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                              'Picked: ${_pickedFmt.format(picked.toLocal())}',
+                              key: const Key('pickedDateText'),
+                              style: AppTextStyles.label(size: 12)
+                                  .copyWith(color: _selectedColor)),
+                        ),
+                        IconButton(
+                          key: const Key('clearPickedDate'),
+                          tooltip: 'Back to live time',
+                          onPressed: widget.onClearPickedDate,
+                          icon: const Icon(Icons.close, size: 18),
+                          color: AppColors.textSecondary,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
+                    ),
+                    // Only once the clock has moved away from the picked
+                    // moment.
+                    if (!atPick)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: widget.onBackToSelected,
+                          style: TextButton.styleFrom(
+                            foregroundColor: _selectedColor,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          child: const Text('Back to selected date'),
+                        ),
+                      ),
+                  ],
                 ],
               ),
             ),
