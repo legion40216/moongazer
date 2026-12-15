@@ -33,7 +33,6 @@ class TimeSimulationCard extends StatefulWidget {
   final ClockState clock;
   final DateTime viewing;
   final ValueChanged<Duration> onOffsetChanged;
-  final ValueChanged<Duration> onNudge;
   final ValueChanged<AccelerationRate> onChangeRate;
   final VoidCallback onStopSkip;
   final VoidCallback onClearPickedDate;
@@ -44,7 +43,6 @@ class TimeSimulationCard extends StatefulWidget {
     required this.clock,
     required this.viewing,
     required this.onOffsetChanged,
-    required this.onNudge,
     required this.onChangeRate,
     required this.onStopSkip,
     required this.onClearPickedDate,
@@ -75,6 +73,98 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
             style: AppTextStyles.label(size: 10)
                 .copyWith(color: color, fontWeight: FontWeight.w700)),
       );
+
+  Widget _adjustment(BuildContext context) {
+    final clock = widget.clock;
+    final offset = clock.offset;
+    final shifted = offset != Duration.zero;
+    final baseLabel = clock.isPinned
+        ? 'From picked'
+        : clock.hasAcceleration
+            ? 'From run start'
+            : 'Now';
+    final caption = clock.isPinned
+        ? 'Shifts from your picked date'
+        : clock.hasAcceleration
+            ? 'Shifts the running time'
+            : 'Moves the Moon, not your device clock';
+    final limit = kMaxTimeOffset.inHours;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text('Time adjustment', style: AppTextStyles.heading(size: 16)),
+            Text(
+              formatTimeOffset(offset),
+              key: const Key('timeOffsetValue'),
+              style: AppTextStyles.value(size: 14).copyWith(
+                color: shifted ? AppColors.accent : AppColors.textDim,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        Text(caption,
+            key: const Key('timeOffsetCaption'),
+            style: AppTextStyles.label(size: 12)
+                .copyWith(color: AppColors.textDim)),
+        SliderTheme(
+          data: SliderTheme.of(context).copyWith(
+            activeTrackColor: AppColors.accent,
+            inactiveTrackColor: AppColors.cardBorder,
+            thumbColor: AppColors.accent,
+            overlayColor: AppColors.accent.withValues(alpha: 0.12),
+            trackHeight: 4,
+            // Zero sits in the middle; the "Now" label below marks it.
+            activeTickMarkColor: Colors.transparent,
+            inactiveTickMarkColor: Colors.transparent,
+          ),
+          child: Slider(
+            key: const Key('timeOffsetSlider'),
+            min: -kMaxTimeOffset.inMinutes.toDouble(),
+            max: kMaxTimeOffset.inMinutes.toDouble(),
+            divisions: kMaxTimeOffset.inMinutes * 2 ~/ 5,
+            value: offset.inMinutes.toDouble(),
+            onChanged: (v) =>
+                widget.onOffsetChanged(Duration(minutes: v.round())),
+          ),
+        ),
+        Row(
+          children: [
+            Text('\u2212$limit hours', style: AppTextStyles.label(size: 12)),
+            // Tapping the centre label brings the slider back to it.
+            Expanded(
+              child: Center(
+                child: InkWell(
+                  key: const Key('timeOffsetNow'),
+                  onTap: shifted
+                      ? () => widget.onOffsetChanged(Duration.zero)
+                      : null,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    child: Text(baseLabel,
+                        style: AppTextStyles.label(size: 12).copyWith(
+                          color: shifted
+                              ? AppColors.accent
+                              : AppColors.textDim,
+                          fontWeight: FontWeight.w700,
+                        )),
+                  ),
+                ),
+              ),
+            ),
+            Text('+$limit hours', style: AppTextStyles.label(size: 12)),
+          ],
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -178,6 +268,20 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
           const SizedBox(height: 2),
           Text('Current observation date and time',
               style: AppTextStyles.label(size: 12)),
+
+          if (_expanded)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 14),
+                  const Divider(height: 1),
+                  const SizedBox(height: 14),
+                  _adjustment(context),
+                ],
+              ),
+            ),
         ],
       ),
     );

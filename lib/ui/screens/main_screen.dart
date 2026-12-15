@@ -224,7 +224,6 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           clock: clock,
                           viewing: state.displayTime,
                           onOffsetChanged: notifier.setOffset,
-                          onNudge: notifier.nudgeOffset,
                           onChangeRate: notifier.setAccelerationRate,
                           onStopSkip: notifier.stopSkip,
                           onClearPickedDate: notifier.returnToLive,
