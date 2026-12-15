@@ -177,6 +177,38 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('on another date the bell still opens the real night',
+      (tester) async {
+    final container =
+        await setUpScreen(tester, fromFullMoon: const Duration(hours: 1));
+    container
+        .read(simulationClockProvider.notifier)
+        .jumpTo(DateTime.utc(1957, 10, 4, 19, 28));
+    await wait(tester);
+
+    final homeSummary = find.byKey(const ValueKey('tonight-summary-home'));
+    await tester.ensureVisible(homeSummary);
+    await tester.pump();
+    expect(find.text('The night sky on your chosen date'), findsOneWidget);
+    await tester.drag(homeSummary, const Offset(-400, 0));
+    await wait(tester);
+    await wait(tester);
+
+    await tester.ensureVisible(bell);
+    await tester.pump();
+    await open(tester);
+    await tester.tap(find.byKey(const Key('tonightSummaryNotification')));
+    await wait(tester);
+
+    final sheet = find.byKey(const Key('tonightSheet'));
+    expect(find.descendant(of: sheet, matching: find.text('TONIGHT')),
+        findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.text('NIGHT SUMMARY')),
+        findsNothing);
+
+    await unmount(tester);
+  });
+
   testWidgets('swiping up closes the panel', (tester) async {
     await setUpScreen(tester, fromFullMoon: const Duration(minutes: -4));
     await open(tester);

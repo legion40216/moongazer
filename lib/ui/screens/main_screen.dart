@@ -199,7 +199,8 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                               NotificationBell(
                                 key: const Key('notificationBell'),
                                 onEventTap: _showEvent,
-                                onTonightTap: () => showTonightSheet(context),
+                                onTonightTap: () =>
+                                    showTonightSheet(context, realNight: true),
                               ),
                             ],
                           ),
