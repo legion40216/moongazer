@@ -190,11 +190,14 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                         TonightButton(
                           isLive: clock.isLive && !clock.hasOffset,
                         ),
-                        MomentHeader(
-                          key: const ValueKey('moment'),
-                          viewing: state.displayTime,
-                          isLive: isIdle,
-                        ),
+                        // Hide the observation-date strip while viewing
+                        // a future live-time offset; restore it at zero.
+                        if (!clock.isLive || clock.offset <= Duration.zero)
+                          MomentHeader(
+                            key: const ValueKey('moment'),
+                            viewing: state.displayTime,
+                            isLive: isIdle,
+                          ),
                         Padding(
                           key: const ValueKey('header-controls'),
                           padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
