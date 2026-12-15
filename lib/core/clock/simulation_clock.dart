@@ -95,10 +95,11 @@ class ClockState {
   /// or the clock goes back to live.
   final DateTime? _selectedMoment;
 
-  /// A shift applied to live time: while following the real clock the screen
-  /// shows real now plus this. It is a property of live time, not a mode, so
-  /// pausing, resuming, skipping and stopping treat the clock as live. It is
-  /// zero for a picked date and is never saved.
+  /// A shift from wherever the time is now. On live time the screen shows
+  /// real now plus this; it is a property of live time, not a mode, so
+  /// pausing, resuming, skipping and stopping treat the clock as live. On a
+  /// picked date or a Skip session it is the shift already applied to that
+  /// moment. It is zero for a freshly picked date and is never saved.
   final Duration offset;
 
   ClockState._({
@@ -122,9 +123,6 @@ class ClockState {
   bool get isLive => modifiers.isEmpty;
   bool get hasOffset => offset != Duration.zero;
 
-  /// The offset only applies to live time, so it is fixed while a date is
-  /// picked or time is skipping (running or paused).
-  bool get canChangeOffset => !isPinned && !hasAcceleration;
   bool get isLivePaused => modifiers.contains(ClockModifier.livePaused);
   /// Playing forward from a frozen live-clock moment, not following real now.
   bool get isLivePlayback => modifiers.contains(ClockModifier.livePlayback);
@@ -291,14 +289,16 @@ class ClockState {
     );
   }
 
-  /// Shift live time by [wanted] (limited to ±[kMaxTimeOffset]). Only while
-  /// following live time: ignored for a picked date or while skipping. A paused
-  /// live clock moves its frozen moment but stays paused. This is not a jump
-  /// that invalidates time caches: the shift is small and the data layer
-  /// already refreshes anything the new moment makes stale.
+  /// Shift the time by [wanted] (limited to ±[kMaxTimeOffset]) from the base
+  /// it was last reset to: real now on live time, the picked moment on a
+  /// picked date, the start of the run in a Skip session. A paused live clock
+  /// moves its frozen moment but stays paused. This is not a jump that
+  /// invalidates time caches: the shift is small and the data layer already
+  /// refreshes anything the new moment makes stale.
   ClockState withOffset(Duration wanted, DateTime now) {
     final next = clampTimeOffset(wanted);
-    if (next == offset || !canChangeOffset) return this;
+    if (next == offset) return this;
+    if (isPinned || hasAcceleration) return _shifted(next, now);
     return ClockState._(
       modifiers: modifiers,
       displayTime: now.add(next),
@@ -307,6 +307,27 @@ class ClockState {
       refReal: now,
       // Playback counts forward from here, so it must include the shift.
       refSim: now.add(next),
+      offset: next,
+    );
+  }
+
+  /// Move a picked date or a Skip session by the change in offset, keeping
+  /// everything else about it (speed, pause, restore point, picked moment).
+  ClockState _shifted(Duration next, DateTime now) {
+    final current = tick(now);
+    final moved = ClockRange.clamp(current.displayTime.add(next - offset));
+    final running = isSkipping || isLivePlayback;
+    return ClockState._(
+      selectedMoment: _selectedMoment,
+      modifiers: modifiers,
+      displayTime: moved,
+      jumpCount: jumpCount,
+      rate: rate,
+      isAccelerationPaused: isAccelerationPaused,
+      // A running clock counts on from the new moment; a held one stays on it.
+      refReal: running ? now : moved,
+      refSim: moved,
+      accelerationOrigin: _accelerationOrigin,
       offset: next,
     );
   }
@@ -591,8 +612,8 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     jumpTo(moment);
   }
 
-  /// Shift live time by [offset] (limited to ±[kMaxTimeOffset]); zero is plain
-  /// live time. Does nothing while a date is picked or time is skipping.
+  /// Shift the time by [offset] (limited to ±[kMaxTimeOffset]) from its base:
+  /// real now, the picked date, or where Skip Time began. Zero is the base.
   void setOffset(Duration offset) {
     final next = state.withOffset(offset, _now());
     if (identical(next, state)) return;

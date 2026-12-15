@@ -905,36 +905,61 @@ void main() {
       expect(c.state.displayTime, frozen.add(const Duration(seconds: 2)));
     });
 
-    test('cannot be changed while skipping, running or paused', () {
+    test('shifts a running Skip session and keeps it running', () {
       final c = makeClock();
-      c.setOffset(h);
       c.startSkip();
-      c.setOffset(h * 3);
-      expect(c.state.offset, h);
-
-      c.pauseSkip();
-      c.setOffset(h * 3);
-      expect(c.state.offset, h);
-      expect(c.state.canChangeOffset, isFalse);
-
-      c.stopSkip();
-      expect(c.state.canChangeOffset, isTrue);
+      final before = c.state.displayTime;
       c.setOffset(h * 3);
       expect(c.state.offset, h * 3);
+      expect(c.state.displayTime, before.add(h * 3));
+      expect(c.state.isSkipping, isTrue);
+
+      // Time carries on from the shifted moment.
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      expect(c.state.displayTime.isAfter(before.add(h * 3)), isTrue);
     });
 
-    test('picking a date clears it, and it stays fixed while the date is set', () {
+    test('shifts a paused Skip session and leaves it paused', () {
+      final c = makeClock();
+      c.startSkip();
+      c.pauseSkip();
+      final frozen = c.state.displayTime;
+      c.setOffset(-h);
+      expect(c.state.displayTime, frozen.subtract(h));
+      expect(c.state.isAccelerationPaused, isTrue);
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime, frozen.subtract(h));
+    });
+
+    test('picking a date clears it, then shifts from that date', () {
       final c = makeClock();
       c.setOffset(h * 2);
       c.jumpTo(sputnik);
       expect(c.state.offset, Duration.zero);
       expect(c.state.hasOffset, isFalse);
       expect(c.state.selectedMoment, sputnik);
-      expect(c.state.canChangeOffset, isFalse);
+      expect(c.state.displayTime, sputnik);
 
       c.setOffset(h * 3);
-      expect(c.state.offset, Duration.zero);
+      expect(c.state.offset, h * 3);
+      expect(c.state.displayTime, sputnik.add(h * 3));
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.selectedMoment, sputnik,
+          reason: 'the picked moment itself is not rewritten');
+
+      c.setOffset(Duration.zero);
       expect(c.state.displayTime, sputnik);
+    });
+
+    test('picking another date resets a shift on the first one', () {
+      final c = makeClock();
+      c.jumpTo(sputnik);
+      c.nudgeOffset(h * 2);
+      c.jumpTo(sputnik.add(const Duration(days: 1)));
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.displayTime, sputnik.add(const Duration(days: 1)));
     });
 
     test('playing, skipping and going back to a picked date ignore the old offset', () {

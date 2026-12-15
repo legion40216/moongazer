@@ -233,7 +233,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             // Keeps a drag alive as cards appear around it.
                             key: const ValueKey('time-source'),
                             offset: clock.offset,
-                            enabled: clock.canChangeOffset,
+                            enabled: true,
                             onChanged: notifier.setOffset,
                             onNudge: notifier.nudgeOffset,
                           ),
