@@ -44,7 +44,7 @@ class TonightButton extends ConsumerWidget {
 
     return Dismissible(
       key: const ValueKey('tonight-summary-home'),
-      direction: DismissDirection.endToStart,
+      direction: DismissDirection.horizontal,
       onDismissed: (_) =>
           ref.read(tonightNotificationProvider.notifier).dismiss(),
       background: const SizedBox.shrink(),
@@ -106,7 +106,7 @@ class TonightButton extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.only(right: 4),
                 child: Text(
-                  'SWIPE LEFT TO DISMISS',
+                  'SWIPE TO DISMISS',
                   key: const Key('tonightSwipeHint'),
                   style: AppTextStyles.label(size: 8).copyWith(
                     color: AppColors.textDim,
