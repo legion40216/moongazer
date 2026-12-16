@@ -592,6 +592,15 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     _startTimer(); // restart with the right interval
   }
 
+  /// The Time simulation card's Reset: offset back to zero and speed back to
+  /// Standard. A running Skip session drops to normal speed where it is (it is
+  /// not rolled back: that is Stop), a picked date stays picked, and a held
+  /// moment is not started. This is not a return to live time.
+  void resetTimeControls() {
+    if (state.isFast) playAtStandard();
+    if (state.hasOffset) setOffset(Duration.zero);
+  }
+
   /// One entry point for the speed buttons: Standard plays at normal speed,
   /// every other speed starts or changes Skip Time.
   void setSpeed(AccelerationRate rate) {

@@ -146,6 +146,48 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('Reset shows only when the controls differ and puts them back',
+      (tester) async {
+    await setUpScreen(tester);
+    final reset = find.byKey(const Key('timeSimulationReset'));
+    expect(reset, findsNothing);
+
+    await nudge(tester, forward, 2);
+    expect(reset, findsOneWidget);
+    await tester.tap(reset);
+    await tester.pump();
+    expect(value(tester), '0h');
+    expect(slider(tester).value, 0);
+    expect(reset, findsNothing);
+    expectIdleAt(tester, '10:30:00');
+
+    await unmount(tester);
+  });
+
+  testWidgets('Reset drops Skip time to Standard and keeps the moment on '
+      'screen', (tester) async {
+    await setUpScreen(tester);
+    final reset = find.byKey(const Key('timeSimulationReset'));
+
+    await tester.tap(find.byKey(const Key('rate-hour')));
+    await tester.pump();
+    clockNow = clockNow.add(const Duration(minutes: 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('ACCELERATING'), findsOneWidget);
+    expect(reset, findsOneWidget);
+    final moment = readout(tester);
+
+    await tester.tap(reset);
+    await tester.pump();
+    expect(find.text('ACCELERATING'), findsNothing);
+    expect(find.text('PLAYING'), findsOneWidget);
+    expect(readout(tester), moment, reason: 'Reset is not a rollback');
+    expect(find.text('Skip Time'), findsOneWidget);
+    expect(reset, findsNothing);
+
+    await unmount(tester);
+  });
+
   testWidgets('a drag from zero carries on as the cards appear', (tester) async {
     await setUpScreen(tester);
 

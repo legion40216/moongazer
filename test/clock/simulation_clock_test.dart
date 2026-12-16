@@ -730,6 +730,64 @@ void main() {
     });
   });
 
+  group('resetTimeControls', () {
+    const h = Duration(hours: 1);
+
+    test('clears an offset on live time', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      c.resetTimeControls();
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.isLive, isTrue);
+    });
+
+    test('drops a Skip session to Standard and clears the offset, keeping '
+        'a picked date', () {
+      final c = makeClock();
+      final picked = DateTime(2024, 4, 8, 12);
+      c.jumpTo(picked);
+      c.setOffset(h * 2);
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+
+      c.resetTimeControls();
+      expect(c.state.isFast, isFalse);
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.isStandardSpeed, isTrue);
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.selectedMoment, picked);
+    });
+
+    test('does not start a held picked date and does not go live', () {
+      final c = makeClock();
+      c.jumpTo(DateTime(2024, 4, 8, 12));
+      c.resetTimeControls();
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.isStandardSpeed, isFalse);
+      expect(c.state.isLivePlayback, isFalse);
+    });
+
+    test('does not roll a Skip session back (that is Stop)', () {
+      final c = makeClock();
+      final picked = DateTime(2024, 4, 8, 12);
+      c.jumpTo(picked);
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.resetTimeControls();
+      expect(c.state.displayTime, picked.add(const Duration(hours: 3)));
+    });
+
+    test('is a no-op on plain live time', () {
+      final c = makeClock();
+      c.resetTimeControls();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.hasOffset, isFalse);
+    });
+  });
+
   group('Resume on a selected date', () {
     final sputnik = DateTime.utc(1957, 10, 4, 19, 28).toLocal();
 

@@ -235,6 +235,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           clock: clock,
                           onOffsetChanged: notifier.setOffset,
                           onSpeed: notifier.setSpeed,
+                          onReset: notifier.resetTimeControls,
                         ),
                         UpcomingCard(
                           key: const ValueKey('upcoming'),

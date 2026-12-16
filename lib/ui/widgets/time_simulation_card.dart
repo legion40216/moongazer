@@ -21,17 +21,20 @@ String formatTimeOffset(Duration offset) {
 /// a picked date can show it without Skip time being involved. Standard is a
 /// playback speed: it keeps the moment on screen and runs it at 1x, and it is
 /// not a way back to live time. Stop, which rolls a Skip session back, stays
-/// on the bottom bar.
+/// on the bottom bar. Reset puts the controls back (offset zero, Standard
+/// speed) without leaving a picked date or going back to live time.
 class TimeSimulationCard extends StatelessWidget {
   final ClockState clock;
   final ValueChanged<Duration> onOffsetChanged;
   final ValueChanged<AccelerationRate> onSpeed;
+  final VoidCallback onReset;
 
   const TimeSimulationCard({
     super.key,
     required this.clock,
     required this.onOffsetChanged,
     required this.onSpeed,
+    required this.onReset,
   });
 
   /// The Skip Time speeds, slowest first. Standard is the normal pace and is
@@ -249,7 +252,7 @@ class TimeSimulationCard extends StatelessWidget {
       key: const Key('timeOffsetCard'),
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 8, 10, 16),
       decoration: BoxDecoration(
         color: AppColors.card,
         border: Border.all(color: AppColors.cardBorder),
@@ -258,10 +261,33 @@ class TimeSimulationCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('TIME SIMULATION',
-              style: AppTextStyles.heading(size: 13)
-                  .copyWith(letterSpacing: 0.6)),
-          const SizedBox(height: 14),
+          // A fixed height, so Reset appearing never moves what is below.
+          SizedBox(
+            height: 32,
+            child: Row(
+              children: [
+                Text('TIME SIMULATION',
+                    style: AppTextStyles.heading(size: 13)
+                        .copyWith(letterSpacing: 0.6)),
+                const Spacer(),
+                // Only when something differs from the defaults.
+                if (clock.hasOffset || clock.isFast)
+                  TextButton.icon(
+                    key: const Key('timeSimulationReset'),
+                    onPressed: onReset,
+                    icon: const Icon(Icons.restart_alt, size: 18),
+                    label: const Text('Reset'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.accent,
+                      visualDensity: VisualDensity.compact,
+                      textStyle: AppTextStyles.label(size: 13)
+                          .copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
           _adjustment(context),
           const SizedBox(height: 14),
           const Divider(height: 1),
