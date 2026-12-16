@@ -136,6 +136,12 @@ class ClockState {
   /// A Skip Time session faster than normal speed (running or paused).
   bool get isFast => hasAcceleration && rate != AccelerationRate.real;
 
+  /// Running at normal speed: the live clock, or playback from a picked or
+  /// frozen moment. A paused or stopped moment is not running, and neither is
+  /// a Skip session.
+  bool get isStandardSpeed =>
+      !hasAcceleration && !isLivePaused && (isLive || isLivePlayback);
+
   /// Compatibility view for consumers that need a single display mode.
   /// The actual state is the independent [modifiers] set above.
   ClockMode get mode {
@@ -270,6 +276,29 @@ class ClockState {
         refReal: now,
         refSim: displayTime,
       );
+
+  /// Run at normal speed from the moment on screen. A Skip session ends here
+  /// without going back to where it began (that is [stopSkip]), a selected
+  /// date and any offset are kept, and a paused moment starts running.
+  /// Live time already runs at normal speed, so it is left alone.
+  ClockState playAtStandard(DateTime now) {
+    if (isStandardSpeed) return this;
+    final current = tick(now);
+    return ClockState._(
+      selectedMoment: _selectedMoment,
+      modifiers: {
+        ...modifiers.difference(
+            {ClockModifier.timeAcceleration, ClockModifier.livePaused}),
+        ClockModifier.livePlayback,
+      },
+      displayTime: current.displayTime,
+      jumpCount: jumpCount,
+      rate: AccelerationRate.real,
+      refReal: now,
+      refSim: current.displayTime,
+      offset: offset,
+    );
+  }
 
   /// Pause normal-speed playback without changing the displayed moment.
   ClockState pausePlayback(DateTime now) {
@@ -551,6 +580,26 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     final now = _now();
     state = state.tick(now).startSkip(now, rate: rate);
     _startTimer(); // restart with the right interval
+  }
+
+  /// Standard speed: keep the moment on screen and run it at normal speed.
+  /// This is a playback speed, not a way back to live time: a Skip session
+  /// ends where it is (Stop is the one that rolls back), and a picked date
+  /// stays picked.
+  void playAtStandard() {
+    if (state.isStandardSpeed) return;
+    state = state.playAtStandard(_now());
+    _startTimer(); // restart with the right interval
+  }
+
+  /// One entry point for the speed buttons: Standard plays at normal speed,
+  /// every other speed starts or changes Skip Time.
+  void setSpeed(AccelerationRate rate) {
+    if (rate == AccelerationRate.real) {
+      playAtStandard();
+    } else {
+      startSkipAt(rate);
+    }
   }
 
   /// The Resume button: continue from the moment on screen at the selected
