@@ -58,9 +58,9 @@ void main() {
   // The Return to Live control is the one way back to the present.
   final panel = find.byKey(const Key('return-to-live-time'));
 
-  // Plain live time: the card's readout and the header show the same moment.
+  // Plain live time: no Viewing card, the header carries the moment.
   void expectIdleAt(WidgetTester tester, String time) {
-    expect(readout(tester), time);
+    expect(find.byKey(const Key('viewingCard')), findsNothing);
     expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data, time);
   }
 
@@ -124,22 +124,24 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the readout is always there and an offset never moves the '
-      'slider', (tester) async {
+  testWidgets('the Viewing card appears for an offset and goes when it is '
+      'zero again', (tester) async {
     await setUpScreen(tester);
-    final card = find.byKey(const Key('timeOffsetCard'));
-    final gap = tester.getTopLeft(sliderFinder).dy - tester.getTopLeft(card).dy;
-    expect(find.byKey(const Key('timeReadout')), findsOneWidget);
-    expectReadout(tester, '10:30:00', '3 Dec 2026');
+    expect(find.byKey(const Key('viewingCard')), findsNothing);
+    expect(find.text('VIEWING'), findsNothing);
 
     await nudge(tester, forward);
-
+    expect(find.byKey(const Key('viewingCard')), findsOneWidget);
+    expect(find.text('VIEWING'), findsOneWidget);
     expectReadout(tester, '11:30:00', '3 Dec 2026');
-    // Inside its card the slider did not move when the tags appeared.
-    expect(tester.getTopLeft(sliderFinder).dy - tester.getTopLeft(card).dy,
-        gap);
-    expect(tester.getTopLeft(find.byKey(const Key('timeReadout'))).dy,
-        lessThan(tester.getTopLeft(sliderFinder).dy));
+    // The readout is the Viewing card's; the slider is the other card's.
+    expect(
+        find.descendant(
+            of: find.byKey(const Key('viewingCard')), matching: sliderFinder),
+        findsNothing);
+
+    await nudge(tester, back);
+    expectIdleAt(tester, '10:30:00');
 
     await unmount(tester);
   });

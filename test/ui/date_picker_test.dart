@@ -82,9 +82,12 @@ void main() {
           .read(simulationClockProvider)
           .rate;
 
-  // Plain live time: the card's readout and the header show the same moment.
+  String readout(WidgetTester tester) =>
+      tester.widget<Text>(find.byKey(const Key('timeReadout'))).data!;
+
+  // Plain live time: no Viewing card, the header carries the moment.
   void expectIdleAt(WidgetTester tester, String time) {
-    expect(tester.widget<Text>(find.byKey(const Key('timeReadout'))).data, time);
+    expect(find.byKey(const Key('viewingCard')), findsNothing);
     expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data, time);
     expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
         '03 Dec 2026');
@@ -212,7 +215,7 @@ void main() {
     double top(Finder finder) => tester.getTopLeft(finder).dy;
     final card = find.byKey(const Key('timeOffsetCard'));
 
-    // Accelerated time: Return to Live, then the card with its readout.
+    // Accelerated time: Return to Live, then Viewing, then the controls.
     await tester.tap(find.text('Skip Time'));
     await tester.pump();
     expect(top(panel), lessThan(top(card)));
@@ -286,6 +289,65 @@ void main() {
     await tester.pump();
     expect(skipStatus(tester), 'Off');
     expect(find.text('LIVE'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('a picked date runs at Standard speed without Skip time',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+    await pickCustom(tester);
+
+    // The Viewing card shows a picked date on its own, held still.
+    expect(find.byKey(const Key('viewingCard')), findsOneWidget);
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(find.text('PLAYING'), findsNothing);
+    expect(skipStatus(tester), 'Off');
+
+    await tester.tap(find.byKey(const Key('rate-real')));
+    await tester.pump();
+    expect(find.text('PLAYING'), findsOneWidget);
+    expect(find.text('ACCELERATING'), findsNothing);
+    expect(find.text('SELECTED'), findsOneWidget,
+        reason: 'Standard is a speed; the date stays picked');
+    expect(skipStatus(tester), 'Off', reason: 'this is not Skip time');
+    expect(find.text('Pause'), findsOneWidget);
+
+    await tester.tap(find.text('Pause'));
+    await tester.pump();
+    expect(find.text('PAUSED'), findsOneWidget);
+    expect(find.text('PLAYING'), findsNothing);
+
+    // Not a way back to live time: the panel to return is still there.
+    expect(find.byKey(const Key('return-to-live-time')), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('Standard keeps the moment and drops Skip time to 1x',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+    await pickCustom(tester);
+
+    await tester.tap(find.byKey(const Key('rate-hour')));
+    await tester.pump();
+    clockNow = clockNow.add(const Duration(minutes: 5));
+    await tester.pump(const Duration(seconds: 1));
+    expect(skipStatus(tester), 'Running');
+    expect(find.text('Stop'), findsOneWidget);
+    final moment = readout(tester);
+
+    await tester.tap(find.byKey(const Key('rate-real')));
+    await tester.pump();
+    expect(readout(tester), moment, reason: 'the time does not jump');
+    expect(find.text('ACCELERATING'), findsNothing);
+    expect(find.text('PLAYING'), findsOneWidget);
+    expect(find.text('SELECTED'), findsOneWidget);
+    expect(skipStatus(tester), 'Off');
+    // No Skip session left to stop: the bottom bar offers Skip Time again.
+    expect(find.text('Stop'), findsNothing);
+    expect(find.text('Skip Time'), findsOneWidget);
+    expect(find.text('Back to selected date'), findsOneWidget);
 
     await unmount(tester);
   });
