@@ -26,6 +26,7 @@ import '../widgets/infographic_cards.dart';
 import '../widgets/date_time_picker.dart';
 import '../widgets/real_world_time_panel.dart';
 import '../widgets/time_simulation_card.dart';
+import '../widgets/viewing_card.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/reminders_sheet.dart';
 import '../widgets/tonight_sheet.dart';
@@ -214,19 +215,26 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           ),
                           const SizedBox(height: 2),
                         ],
-                        // Everything about the time on screen in one card: which
-                        // moment (shift slider), how fast (Skip time speeds,
-                        // one tap starts skipping) and the readout. Sections
-                        // are added below, so nothing above it moves.
+                        // The moment on screen, for any picked date, offset,
+                        // pause or skip. It is its own card so a picked date
+                        // shows it without Skip time being involved.
+                        if (!isIdle)
+                          ViewingCard(
+                            key: const ValueKey('viewing'),
+                            clock: clock,
+                            viewing: state.displayTime,
+                            onClearPickedDate: notifier.returnToLive,
+                            onBackToSelected: notifier.returnToSelectedDate,
+                          ),
+                        // The controls for time: which moment (shift slider) and
+                        // how fast (Standard, or a Skip time speed; one tap
+                        // starts it).
                         TimeSimulationCard(
-                          // Keeps a drag alive as sections appear around it.
+                          // Keeps a drag alive as cards appear around it.
                           key: const ValueKey('time-simulation'),
                           clock: clock,
-                          viewing: state.displayTime,
                           onOffsetChanged: notifier.setOffset,
-                          onSkipAt: notifier.startSkipAt,
-                          onClearPickedDate: notifier.returnToLive,
-                          onBackToSelected: notifier.returnToSelectedDate,
+                          onSpeed: notifier.setSpeed,
                         ),
                         UpcomingCard(
                           key: const ValueKey('upcoming'),
