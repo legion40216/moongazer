@@ -49,6 +49,9 @@ class TimeSimulationCard extends StatefulWidget {
 class _TimeSimulationCardState extends State<TimeSimulationCard> {
   static const _accelColor = AppColors.playbackAccelerated;
 
+  /// Space between the card's edge and each end of the slider track.
+  static const _trackInset = 16.0;
+
   /// Whether the speed buttons are showing. They start folded away.
   bool _speedsOpen = false;
 
@@ -57,13 +60,6 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
   Widget _adjustment(BuildContext context) {
     final offset = clock.offset;
     final shifted = offset != Duration.zero;
-    final caption = clock.isPinned
-        ? 'Shifts from your picked date'
-        : clock.hasAcceleration
-            ? 'Shifts the running time'
-            : clock.isLive
-                ? 'Moves the Moon, not your device clock'
-                : 'Shifts the moment on screen';
     final limit = kMaxTimeOffset.inHours;
 
     return Column(
@@ -83,17 +79,29 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
             ),
           ],
         ),
-        const SizedBox(height: 2),
-        Text(caption,
-            key: const Key('timeOffsetCaption'),
-            style: AppTextStyles.label(size: 12)
-                .copyWith(color: AppColors.textDim)),
+        const SizedBox(height: 8),
+        // Which way to drag.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _trackInset),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final end in ['PAST', 'FUTURE'])
+                Text(end,
+                    style: AppTextStyles.label(size: 11).copyWith(
+                        color: AppColors.textDim, letterSpacing: 0.8)),
+            ],
+          ),
+        ),
         SliderTheme(
           data: SliderTheme.of(context).copyWith(
             activeTrackColor: AppColors.accent,
             inactiveTrackColor: AppColors.cardBorder,
             thumbColor: AppColors.accent,
             overlayColor: AppColors.accent.withValues(alpha: 0.12),
+            // Fixes where the track starts, so the marks below line up.
+            overlayShape:
+                const RoundSliderOverlayShape(overlayRadius: _trackInset),
             trackHeight: 4,
             // Zero sits in the middle; the "NOW" label below marks it.
             activeTickMarkColor: Colors.transparent,
@@ -109,34 +117,59 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
                 widget.onOffsetChanged(Duration(minutes: v.round())),
           ),
         ),
-        Row(
-          children: [
-            Text('−$limit hours', style: AppTextStyles.label(size: 12)),
-            // Tapping the centre label brings the slider back to it.
-            Expanded(
-              child: Center(
-                child: InkWell(
-                  key: const Key('timeOffsetNow'),
-                  onTap:
-                      shifted ? () => widget.onOffsetChanged(Duration.zero) : null,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Padding(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    child: Text('NOW',
-                        style: AppTextStyles.label(size: 12).copyWith(
-                          color:
-                              shifted ? AppColors.accent : AppColors.textDim,
-                          fontWeight: FontWeight.w700,
-                        )),
-                  ),
-                ),
-              ),
-            ),
-            Text('+$limit hours', style: AppTextStyles.label(size: 12)),
-          ],
-        ),
+        _marks(context, shifted),
       ],
+    );
+  }
+
+  /// The hour marks, each centred under its place on the track.
+  Widget _marks(BuildContext context, bool shifted) {
+    final limit = kMaxTimeOffset.inHours;
+    final half = limit ~/ 2;
+    const width = 56.0;
+    Widget mark(String text) =>
+        Text(text, style: AppTextStyles.label(size: 12));
+    final marks = [
+      mark('−${limit}h'),
+      mark('−${half}h'),
+      // Tapping the centre mark brings the slider back to it.
+      InkWell(
+        key: const Key('timeOffsetNow'),
+        onTap: shifted ? () => widget.onOffsetChanged(Duration.zero) : null,
+        borderRadius: BorderRadius.circular(6),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Text('NOW',
+              style: AppTextStyles.label(size: 12).copyWith(
+                color: shifted ? AppColors.accent : AppColors.textDim,
+                fontWeight: FontWeight.w700,
+              )),
+        ),
+      ),
+      mark('+${half}h'),
+      mark('+${limit}h'),
+    ];
+    return SizedBox(
+      // Grows with the system font size.
+      height: MediaQuery.textScalerOf(context).scale(32),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final track = box.maxWidth - 2 * _trackInset;
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (var i = 0; i < marks.length; i++)
+                Positioned(
+                  left: _trackInset + track * i / 4 - width / 2,
+                  width: width,
+                  top: 0,
+                  bottom: 0,
+                  child: Center(child: marks[i]),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 

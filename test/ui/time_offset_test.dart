@@ -77,9 +77,6 @@ void main() {
   String value(WidgetTester tester) => tester
       .widget<Text>(find.byKey(const Key('timeOffsetValue')))
       .data!;
-  String caption(WidgetTester tester) => tester
-      .widget<Text>(find.byKey(const Key('timeOffsetCaption')))
-      .data!;
   Slider slider(WidgetTester tester) => tester.widget<Slider>(sliderFinder);
   String readout(WidgetTester tester) =>
       tester.widget<Text>(find.byKey(const Key('timeReadout'))).data!;
@@ -110,13 +107,18 @@ void main() {
     expect(find.text('TIME SIMULATION'), findsOneWidget);
     expect(find.text('Time adjustment'), findsOneWidget);
     expect(value(tester), '0h');
-    expect(caption(tester), 'Moves the Moon, not your device clock');
     expect(slider(tester).value, 0);
     expect(slider(tester).min, -360);
     expect(slider(tester).max, 360);
     expect(slider(tester).onChanged, isNotNull);
-    expect(find.text('\u22126 hours'), findsOneWidget);
-    expect(find.text('+6 hours'), findsOneWidget);
+    for (final mark in [
+      'PAST', 'FUTURE', '\u22126h', '\u22123h', '+3h', '+6h', //
+    ]) {
+      expect(find.text(mark), findsOneWidget);
+    }
+    // NOW sits under the middle of the slider.
+    expect(tester.getCenter(find.text('NOW')).dx,
+        moreOrLessEquals(tester.getCenter(sliderFinder).dx, epsilon: 1));
     expect(find.text('NOW'), findsOneWidget);
     // The strip has no reset of its own; going back is the panel's job.
     expect(find.byKey(const Key('timeOffsetReturn')), findsNothing);
@@ -222,7 +224,6 @@ void main() {
 
     await nudge(tester, forward, 2);
     expect(value(tester), '+2h');
-    expect(caption(tester), 'Moves the Moon, not your device clock');
     expect(find.text('OFFSET'), findsOneWidget);
     expectReadout(tester, '12:30:00', '3 Dec 2026');
     expect(slider(tester).value, 120);
@@ -256,7 +257,6 @@ void main() {
     await tester.tap(find.text('Pause'));
     await tester.pump();
     expect(find.text('NOW'), findsOneWidget);
-    expect(caption(tester), 'Shifts the moment on screen');
 
     await unmount(tester);
   });
@@ -521,7 +521,6 @@ void main() {
     expect(find.text('ACCELERATING'), findsOneWidget);
     expectReadout(tester, '12:30:00', '3 Dec 2026');
     expect(slider(tester).onChanged, isNotNull);
-    expect(caption(tester), 'Shifts the running time');
     expect(value(tester), '+2h');
 
     await tester.tap(find.text('Stop'));
@@ -555,7 +554,6 @@ void main() {
     expect(find.text('OFFSET'), findsNothing);
     // The strip stays, back at zero, and now shifts the picked date.
     expect(value(tester), '0h');
-    expect(caption(tester), 'Shifts from your picked date');
     expect(slider(tester).onChanged, isNotNull);
     await nudge(tester, forward);
     expect(value(tester), '+1h');
