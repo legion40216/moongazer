@@ -224,13 +224,13 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             clock: clock,
                             viewing: state.displayTime,
                           ),
-                        // The picked date and the way back to it.
+                        // The picked date, and Reset to go back to it.
                         if (clock.selectedMoment != null)
                           SelectedDateCard(
                             key: const ValueKey('selected-date'),
                             clock: clock,
                             onClear: notifier.returnToLive,
-                            onBackToSelected: notifier.returnToSelectedDate,
+                            onReset: notifier.returnToSelectedDate,
                           ),
                         // The controls for time: which moment (shift slider) and
                         // how fast (Standard, or a Skip time speed; one tap
