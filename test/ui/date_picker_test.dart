@@ -68,6 +68,16 @@ void main() {
     await pumpDialog(tester);
   }
 
+  // Opens the speed buttons if they are folded away, then taps one.
+  Future<void> tapSpeed(WidgetTester tester, String rate) async {
+    final button = find.byKey(Key('rate-$rate'));
+    if (button.evaluate().isEmpty) {
+      await tester.tap(find.byKey(const Key('speedToggle')));
+      await tester.pump();
+    }
+    await tester.tap(button);
+  }
+
   Future<void> unmount(WidgetTester tester) =>
       tester.pumpWidget(const SizedBox());
 
@@ -300,7 +310,7 @@ void main() {
     expect(find.text('Skip Time'), findsOneWidget);
     expect(find.text('Stop'), findsNothing);
 
-    await tester.tap(find.byKey(const Key('rate-day')));
+    await tapSpeed(tester, 'day');
     await tester.pump();
     expect(skipStatus(tester), 'Running');
     expect(clockRate(tester), AccelerationRate.day);
@@ -309,7 +319,7 @@ void main() {
     expect(find.text('Skip Time'), findsNothing);
 
     // Another speed while running only changes the speed.
-    await tester.tap(find.byKey(const Key('rate-minute')));
+    await tapSpeed(tester, 'minute');
     await tester.pump();
     expect(skipStatus(tester), 'Running');
     expect(clockRate(tester), AccelerationRate.minute);
@@ -318,6 +328,33 @@ void main() {
     await tester.pump();
     expect(skipStatus(tester), 'Off');
     expect(find.text('LIVE'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('the chevron opens and closes the speed buttons',
+      (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+    final toggle = find.byKey(const Key('speedToggle'));
+    final button = find.byKey(const Key('rate-day'));
+    String current() =>
+        tester.widget<Text>(find.byKey(const Key('speedValue'))).data!;
+
+    expect(button, findsNothing);
+    expect(find.byIcon(Icons.keyboard_arrow_down), findsOneWidget);
+    expect(current(), 'Standard');
+
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(button, findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_arrow_up), findsOneWidget);
+
+    await tester.tap(button);
+    await tester.pump();
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(button, findsNothing);
+    expect(current(), '1 day/s', reason: 'still readable when closed');
 
     await unmount(tester);
   });
@@ -333,7 +370,7 @@ void main() {
     expect(find.text('PLAYING'), findsNothing);
     expect(skipStatus(tester), 'Off');
 
-    await tester.tap(find.byKey(const Key('rate-real')));
+    await tapSpeed(tester, 'real');
     await tester.pump();
     expect(find.text('PLAYING'), findsOneWidget);
     expect(find.text('ACCELERATING'), findsNothing);
@@ -358,7 +395,7 @@ void main() {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
     await pickCustom(tester);
 
-    await tester.tap(find.byKey(const Key('rate-hour')));
+    await tapSpeed(tester, 'hour');
     await tester.pump();
     clockNow = clockNow.add(const Duration(minutes: 5));
     await tester.pump(const Duration(seconds: 1));
@@ -366,7 +403,7 @@ void main() {
     expect(find.text('Stop'), findsOneWidget);
     final moment = readout(tester);
 
-    await tester.tap(find.byKey(const Key('rate-real')));
+    await tapSpeed(tester, 'real');
     await tester.pump();
     expect(readout(tester), moment, reason: 'the time does not jump');
     expect(find.text('ACCELERATING'), findsNothing);
@@ -389,12 +426,12 @@ void main() {
     expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Stop'), findsOneWidget);
-    // Skip Time starts at 1 hour/s; the speed buttons are always there.
+    // Skip Time starts at 1 hour/s.
     expect(find.text('1x'), findsNothing);
     expect(skipStatus(tester), 'Running');
     expect(clockRate(tester), AccelerationRate.hour);
 
-    await tester.tap(find.byKey(const Key('rate-day')));
+    await tapSpeed(tester, 'day');
     await tester.pump();
     expect(clockRate(tester), AccelerationRate.day);
 

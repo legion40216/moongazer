@@ -46,6 +46,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
   }
 
+  // Opens the speed buttons if they are folded away, then taps one.
+  Future<void> tapSpeed(WidgetTester tester, String rate) async {
+    final button = find.byKey(Key('rate-$rate'));
+    if (button.evaluate().isEmpty) {
+      await tester.tap(find.byKey(const Key('speedToggle')));
+      await tester.pump();
+    }
+    await tester.tap(button);
+  }
+
   Future<void> unmount(WidgetTester tester) =>
       tester.pumpWidget(const SizedBox());
 
@@ -169,7 +179,7 @@ void main() {
     await setUpScreen(tester);
     final reset = find.byKey(const Key('timeSimulationReset'));
 
-    await tester.tap(find.byKey(const Key('rate-hour')));
+    await tapSpeed(tester, 'hour');
     await tester.pump();
     clockNow = clockNow.add(const Duration(minutes: 5));
     await tester.pump(const Duration(seconds: 1));

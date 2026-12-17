@@ -23,7 +23,7 @@ String formatTimeOffset(Duration offset) {
 /// not a way back to live time. Stop, which rolls a Skip session back, stays
 /// on the bottom bar. Reset puts the controls back (offset zero, Standard
 /// speed) without leaving a picked date or going back to live time.
-class TimeSimulationCard extends StatelessWidget {
+class TimeSimulationCard extends StatefulWidget {
   final ClockState clock;
   final ValueChanged<Duration> onOffsetChanged;
   final ValueChanged<AccelerationRate> onSpeed;
@@ -37,12 +37,22 @@ class TimeSimulationCard extends StatelessWidget {
     required this.onReset,
   });
 
+  @override
+  State<TimeSimulationCard> createState() => _TimeSimulationCardState();
+
   /// The Skip Time speeds, slowest first. Standard is the normal pace and is
   /// offered on its own, above these.
   static final skipRates =
       AccelerationRate.values.where((r) => r != AccelerationRate.real).toList();
+}
 
+class _TimeSimulationCardState extends State<TimeSimulationCard> {
   static const _accelColor = AppColors.playbackAccelerated;
+
+  /// Whether the speed buttons are showing. They start folded away.
+  bool _speedsOpen = false;
+
+  ClockState get clock => widget.clock;
 
   Widget _adjustment(BuildContext context) {
     final offset = clock.offset;
@@ -104,7 +114,8 @@ class TimeSimulationCard extends StatelessWidget {
             max: kMaxTimeOffset.inMinutes.toDouble(),
             divisions: kMaxTimeOffset.inMinutes * 2 ~/ 5,
             value: offset.inMinutes.toDouble(),
-            onChanged: (v) => onOffsetChanged(Duration(minutes: v.round())),
+            onChanged: (v) =>
+                widget.onOffsetChanged(Duration(minutes: v.round())),
           ),
         ),
         Row(
@@ -115,7 +126,8 @@ class TimeSimulationCard extends StatelessWidget {
               child: Center(
                 child: InkWell(
                   key: const Key('timeOffsetNow'),
-                  onTap: shifted ? () => onOffsetChanged(Duration.zero) : null,
+                  onTap:
+                      shifted ? () => widget.onOffsetChanged(Duration.zero) : null,
                   borderRadius: BorderRadius.circular(6),
                   child: Padding(
                     padding:
@@ -164,7 +176,7 @@ class TimeSimulationCard extends StatelessWidget {
           // One tap picks the speed and runs it. Standard keeps the moment
           // and plays it at 1x; the others start Skip time, and the bottom
           // bar's Skip button turns into Stop because it follows the clock.
-          onTap: () => onSpeed(rate),
+          onTap: () => widget.onSpeed(rate),
           child: SizedBox(
             height: 44,
             child: Center(
@@ -184,13 +196,52 @@ class TimeSimulationCard extends StatelessWidget {
     );
   }
 
+  /// The "Speed" row: the speed in use, and a chevron that shows or hides
+  /// the buttons.
+  Widget _speedHeader() {
+    final current = clock.isFast
+        ? clock.rate.label
+        : clock.isStandardSpeed
+            ? 'Standard'
+            : '';
+    return Semantics(
+      button: true,
+      expanded: _speedsOpen,
+      child: InkWell(
+        key: const Key('speedToggle'),
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => setState(() => _speedsOpen = !_speedsOpen),
+        child: SizedBox(
+          height: 44,
+          child: Row(
+            children: [
+              Text('Speed', style: AppTextStyles.heading(size: 16)),
+              const Spacer(),
+              Text(current,
+                  key: const Key('speedValue'),
+                  style: AppTextStyles.value(size: 14).copyWith(
+                    color: clock.isFast ? _accelColor : AppColors.textDim,
+                    fontWeight: FontWeight.w700,
+                  )),
+              const SizedBox(width: 6),
+              Icon(
+                _speedsOpen
+                    ? Icons.keyboard_arrow_up
+                    : Icons.keyboard_arrow_down,
+                color: AppColors.textSecondary,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _speeds() {
-    final rates = skipRates;
+    final rates = TimeSimulationCard.skipRates;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Speed', style: AppTextStyles.heading(size: 16)),
-        const SizedBox(height: 8),
         // Standard on its own, first: it is the pace every date runs at
         // until a faster one is chosen.
         _speedButton(AccelerationRate.real),
@@ -242,7 +293,7 @@ class TimeSimulationCard extends StatelessWidget {
                 if (clock.hasOffset || clock.isFast)
                   TextButton.icon(
                     key: const Key('timeSimulationReset'),
-                    onPressed: onReset,
+                    onPressed: widget.onReset,
                     icon: const Icon(Icons.restart_alt, size: 18),
                     label: const Text('Reset'),
                     style: TextButton.styleFrom(
@@ -264,7 +315,15 @@ class TimeSimulationCard extends StatelessWidget {
           // or paused Skip, and the chosen speed stays lit.
           Padding(
             padding: const EdgeInsets.only(right: 6),
-            child: _speeds(),
+            child: Column(
+              children: [
+                _speedHeader(),
+                if (_speedsOpen) ...[
+                  const SizedBox(height: 8),
+                  _speeds(),
+                ],
+              ],
+            ),
           ),
         ],
       ),
