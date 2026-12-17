@@ -788,6 +788,73 @@ void main() {
     });
   });
 
+  group('the shown moment survives Reset and the slider', () {
+    const h = Duration(hours: 1);
+
+    test('Reset leaves a paused Skip session paused', () {
+      final c = makeClock();
+      c.jumpTo(DateTime(2024, 4, 8, 12));
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      c.pauseSkip();
+      final frozen = c.state.displayTime;
+
+      c.resetTimeControls();
+      expect(c.state.isFast, isFalse);
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.isTimerRunning, isFalse);
+      expect(c.state.displayTime, frozen);
+
+      c.play();
+      fakeNow = fakeNow.add(const Duration(seconds: 4));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(seconds: 4)));
+    });
+
+    test('Reset after Standard only takes the shift off the skipped time', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.day);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.setOffset(h * 2);
+      c.playAtStandard();
+      final shown = c.state.displayTime;
+
+      c.resetTimeControls();
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.displayTime, shown.subtract(h * 2));
+      expect(c.state.isLivePlayback, isTrue);
+    });
+
+    test('the slider moves a paused clock from its frozen moment', () {
+      final c = makeClock();
+      c.pause();
+      final frozen = c.state.displayTime;
+      fakeNow = fakeNow.add(const Duration(minutes: 30));
+
+      c.setOffset(h);
+      expect(c.state.displayTime, frozen.add(h));
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.isTimerRunning, isFalse);
+    });
+
+    test('the slider moves a resumed clock without losing its lag', () {
+      final c = makeClock();
+      c.pause();
+      fakeNow = fakeNow.add(const Duration(minutes: 30));
+      c.play();
+      final shown = c.state.displayTime;
+
+      c.setOffset(h);
+      expect(c.state.displayTime, shown.add(h));
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime,
+          shown.add(h).add(const Duration(seconds: 5)));
+    });
+  });
+
   group('Resume on a selected date', () {
     final sputnik = DateTime.utc(1957, 10, 4, 19, 28).toLocal();
 

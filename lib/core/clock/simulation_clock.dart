@@ -95,11 +95,11 @@ class ClockState {
   /// or the clock goes back to live.
   final DateTime? _selectedMoment;
 
-  /// A shift from wherever the time is now. On live time the screen shows
-  /// real now plus this; it is a property of live time, not a mode, so
-  /// pausing, resuming, skipping and stopping treat the clock as live. On a
-  /// picked date or a Skip session it is the shift already applied to that
-  /// moment. It is zero for a freshly picked date and is never saved.
+  /// The shift the time slider has applied. On plain live time the screen
+  /// shows real now plus this. Once the clock has left live time (paused,
+  /// playing, skipping or on a picked date) it is already part of the moment
+  /// on screen, and moving the slider adds or removes only the difference.
+  /// It is zero for a freshly picked date and is never saved.
   final Duration offset;
 
   ClockState._({
@@ -318,30 +318,22 @@ class ClockState {
     );
   }
 
-  /// Shift the time by [wanted] (limited to ±[kMaxTimeOffset]) from the base
-  /// it was last reset to: real now on live time, the picked moment on a
-  /// picked date, the start of the run in a Skip session. A paused live clock
-  /// moves its frozen moment but stays paused. This is not a jump that
+  /// Set the slider shift to [wanted] (limited to ±[kMaxTimeOffset]). Plain
+  /// live time is real now plus the shift. In every other state the moment on
+  /// screen moves by the change in shift, so a paused, playing, skipping or
+  /// picked moment is never swapped for the real time. This is not a jump that
   /// invalidates time caches: the shift is small and the data layer already
   /// refreshes anything the new moment makes stale.
   ClockState withOffset(Duration wanted, DateTime now) {
     final next = clampTimeOffset(wanted);
     if (next == offset) return this;
-    if (isPinned || hasAcceleration) return _shifted(next, now);
-    return ClockState._(
-      modifiers: modifiers,
-      displayTime: now.add(next),
-      jumpCount: jumpCount,
-      rate: rate,
-      refReal: now,
-      // Playback counts forward from here, so it must include the shift.
-      refSim: now.add(next),
-      offset: next,
-    );
+    if (!isLive) return _shifted(next, now);
+    return ClockState.live(now,
+        jumpCount: jumpCount, rate: rate, offset: next);
   }
 
-  /// Move a picked date or a Skip session by the change in offset, keeping
-  /// everything else about it (speed, pause, restore point, picked moment).
+  /// Move the moment on screen by the change in offset, keeping everything
+  /// else about it (speed, pause, restore point, picked moment).
   ClockState _shifted(Duration next, DateTime now) {
     final current = tick(now);
     final moved = ClockRange.clamp(current.displayTime.add(next - offset));
@@ -594,10 +586,14 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
 
   /// The Time simulation card's Reset: offset back to zero and speed back to
   /// Standard. A running Skip session drops to normal speed where it is (it is
-  /// not rolled back: that is Stop), a picked date stays picked, and a held
-  /// moment is not started. This is not a return to live time.
+  /// not rolled back: that is Stop), a picked date stays picked, and a paused
+  /// or held moment is not started. This is not a return to live time.
   void resetTimeControls() {
-    if (state.isFast) playAtStandard();
+    if (state.isFast) {
+      final wasPaused = state.isAccelerationPaused;
+      playAtStandard();
+      if (wasPaused) pause();
+    }
     if (state.hasOffset) setOffset(Duration.zero);
   }
 
@@ -686,8 +682,7 @@ class SimulationClockNotifier extends StateNotifier<ClockState> {
     jumpTo(moment);
   }
 
-  /// Shift the time by [offset] (limited to ±[kMaxTimeOffset]) from its base:
-  /// real now, the picked date, or where Skip Time began. Zero is the base.
+  /// Set the slider shift (limited to ±[kMaxTimeOffset]); zero removes it.
   void setOffset(Duration offset) {
     final next = state.withOffset(offset, _now());
     if (identical(next, state)) return;
