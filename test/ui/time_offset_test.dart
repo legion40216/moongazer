@@ -117,7 +117,7 @@ void main() {
     expect(slider(tester).onChanged, isNotNull);
     expect(find.text('\u22126 hours'), findsOneWidget);
     expect(find.text('+6 hours'), findsOneWidget);
-    expect(find.text('Now'), findsOneWidget);
+    expect(find.text('NOW'), findsOneWidget);
     // The strip has no reset of its own; going back is the panel's job.
     expect(find.byKey(const Key('timeOffsetReturn')), findsNothing);
     expect(find.text('RETURN TO LIVE'), findsNothing);
@@ -249,15 +249,13 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the centre mark reads Now only on plain live time',
-      (tester) async {
+  testWidgets('the centre mark stays NOW after a pause', (tester) async {
     await setUpScreen(tester);
-    expect(find.text('Now'), findsOneWidget);
+    expect(find.text('NOW'), findsOneWidget);
 
     await tester.tap(find.text('Pause'));
     await tester.pump();
-    expect(find.text('Now'), findsNothing);
-    expect(find.text('No shift'), findsOneWidget);
+    expect(find.text('NOW'), findsOneWidget);
     expect(caption(tester), 'Shifts the moment on screen');
 
     await unmount(tester);

@@ -57,15 +57,6 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
   Widget _adjustment(BuildContext context) {
     final offset = clock.offset;
     final shifted = offset != Duration.zero;
-    // "Now" is only true on plain live time. After a pause or playback the
-    // slider shifts the moment on screen, wherever that is.
-    final baseLabel = clock.isPinned
-        ? 'From picked'
-        : clock.hasAcceleration
-            ? 'From run start'
-            : clock.isLive
-                ? 'Now'
-                : 'No shift';
     final caption = clock.isPinned
         ? 'Shifts from your picked date'
         : clock.hasAcceleration
@@ -104,7 +95,7 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
             thumbColor: AppColors.accent,
             overlayColor: AppColors.accent.withValues(alpha: 0.12),
             trackHeight: 4,
-            // Zero sits in the middle; the "Now" label below marks it.
+            // Zero sits in the middle; the "NOW" label below marks it.
             activeTickMarkColor: Colors.transparent,
             inactiveTickMarkColor: Colors.transparent,
           ),
@@ -132,7 +123,7 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
                   child: Padding(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    child: Text(baseLabel,
+                    child: Text('NOW',
                         style: AppTextStyles.label(size: 12).copyWith(
                           color:
                               shifted ? AppColors.accent : AppColors.textDim,
