@@ -232,6 +232,30 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the picked date has its own card between Viewing and the '
+      'controls', (tester) async {
+    await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
+    final selected = find.byKey(const Key('selectedDateCard'));
+    final viewing = find.byKey(const Key('viewingCard'));
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    expect(selected, findsNothing);
+
+    await pickCustom(tester);
+    expect(top(viewing), lessThan(top(selected)));
+    expect(top(selected),
+        lessThan(top(find.byKey(const Key('timeOffsetCard')))));
+    for (final part in [
+      find.text('SELECTED'),
+      find.byKey(const Key('pickedDateText')),
+      find.byKey(const Key('clearPickedDate')),
+    ]) {
+      expect(find.descendant(of: selected, matching: part), findsOneWidget);
+      expect(find.descendant(of: viewing, matching: part), findsNothing);
+    }
+
+    await unmount(tester);
+  });
+
   testWidgets('the card holds the picked date and the Skip time status',
       (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
@@ -298,7 +322,7 @@ void main() {
     await setUpScreen(tester, DateTime(2026, 12, 3, 10, 30));
     await pickCustom(tester);
 
-    // The Viewing card shows a picked date on its own, held still.
+    // A picked date is shown on its own, held still.
     expect(find.byKey(const Key('viewingCard')), findsOneWidget);
     expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('PLAYING'), findsNothing);

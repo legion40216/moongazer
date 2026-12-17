@@ -424,7 +424,7 @@ class BottomControls extends StatelessWidget {
           label: isPinned ? 'Date set' : 'Pick Date',
           icon: Icons.calendar_month,
           // The control stays in its normal live-green style. Amber is
-          // reserved for the selected-date indicator in the Time simulation card.
+          // reserved for the selected-date indicator in the Selected card.
           active: isPinned,
           onTap: onPickDate,
         )),

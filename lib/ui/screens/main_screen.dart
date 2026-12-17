@@ -27,6 +27,7 @@ import '../widgets/date_time_picker.dart';
 import '../widgets/real_world_time_panel.dart';
 import '../widgets/time_simulation_card.dart';
 import '../widgets/viewing_card.dart';
+import '../widgets/selected_date_card.dart';
 import '../widgets/location_sheet.dart';
 import '../widgets/reminders_sheet.dart';
 import '../widgets/tonight_sheet.dart';
@@ -216,14 +217,19 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                           const SizedBox(height: 2),
                         ],
                         // The moment on screen, for any picked date, offset,
-                        // pause or skip. It is its own card so a picked date
-                        // shows it without Skip time being involved.
+                        // pause or skip.
                         if (!isIdle)
                           ViewingCard(
                             key: const ValueKey('viewing'),
                             clock: clock,
                             viewing: state.displayTime,
-                            onClearPickedDate: notifier.returnToLive,
+                          ),
+                        // The picked date and the way back to it.
+                        if (clock.selectedMoment != null)
+                          SelectedDateCard(
+                            key: const ValueKey('selected-date'),
+                            clock: clock,
+                            onClear: notifier.returnToLive,
                             onBackToSelected: notifier.returnToSelectedDate,
                           ),
                         // The controls for time: which moment (shift slider) and
