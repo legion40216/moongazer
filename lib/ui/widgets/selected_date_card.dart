@@ -55,7 +55,7 @@ class SelectedDateCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('SELECTED',
+                child: Text('SELECTED DATE',
                     style: AppTextStyles.heading(size: 13)
                         .copyWith(color: color, letterSpacing: 0.6)),
               ),

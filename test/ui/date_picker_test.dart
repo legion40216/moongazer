@@ -246,8 +246,11 @@ void main() {
     expect(top(viewing), lessThan(top(selected)));
     expect(top(selected),
         lessThan(top(find.byKey(const Key('timeOffsetCard')))));
+    // The state tag sits with the other tags, on the Viewing card.
+    expect(find.descendant(of: viewing, matching: find.text('SELECTED')),
+        findsOneWidget);
     for (final part in [
-      find.text('SELECTED'),
+      find.text('SELECTED DATE'),
       find.byKey(const Key('pickedDateText')),
       find.byKey(const Key('clearPickedDate')),
     ]) {

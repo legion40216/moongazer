@@ -16,8 +16,8 @@ final _utcFmt = DateFormat('HH:mm');
 /// future date, a time offset, a pause, normal-speed playback or Skip Time.
 ///
 /// It reads out the time (local, with the date and UTC) and tags every active
-/// change (OFFSET, ACCELERATING, PAUSED, PLAYING). The picked date is the
-/// Selected card's job, how fast time runs and how far it is shifted are the
+/// change (SELECTED, OFFSET, ACCELERATING, PAUSED, PLAYING). The picked date's
+/// details are the Selected card's job, how fast time runs and how far it is shifted are the
 /// Time simulation card's, and Play / Pause live on the bottom bar.
 class ViewingCard extends StatelessWidget {
   final ClockState clock;
@@ -92,6 +92,8 @@ class ViewingCard extends StatelessWidget {
                                     clock.isLivePaused) &&
                                 shifted)
                               _badge('OFFSET', AppColors.accent),
+                            if (clock.isPinned)
+                              _badge('SELECTED', _selectedColor),
                             if (clock.hasAcceleration)
                               _badge(
                                   clock.isAccelerationPaused
