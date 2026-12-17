@@ -855,6 +855,55 @@ void main() {
     });
   });
 
+  group('the offset stays with the shifted moment', () {
+    const h = Duration(hours: 1);
+    final picked = DateTime(2024, 4, 8, 12);
+
+    test('Play on a shifted picked date keeps the offset', () {
+      final c = makeClock();
+      c.jumpTo(picked);
+      c.setOffset(h * 2);
+      c.play();
+      expect(c.state.offset, h * 2);
+      expect(c.state.displayTime, picked.add(h * 2));
+    });
+
+    test('Stop restores the offset on a picked date', () {
+      final c = makeClock();
+      c.jumpTo(picked);
+      c.setOffset(h * 2);
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.stopSkip();
+      expect(c.state.offset, h * 2);
+      expect(c.state.displayTime, picked.add(h * 2));
+    });
+
+    test('Stop puts back the offset Skip began with, not a later one', () {
+      for (final from in ['live', 'picked', 'paused', 'playing']) {
+        final c = makeClock();
+        if (from == 'picked') c.jumpTo(picked);
+        if (from == 'paused' || from == 'playing') c.pause();
+        if (from == 'playing') c.play();
+        c.setOffset(h * 2);
+        final start = c.state.displayTime;
+        c.startSkip();
+        c.pauseSkip();
+        c.setOffset(-h);
+        c.resumeSkip();
+        c.setAccelerationRate(AccelerationRate.day);
+        fakeNow = fakeNow.add(const Duration(seconds: 3));
+        c.tick();
+        c.stopSkip();
+        expect(c.state.offset, h * 2, reason: from);
+        expect(c.state.displayTime,
+            from == 'live' ? fakeNow.add(h * 2) : start,
+            reason: from);
+      }
+    });
+  });
+
   group('Resume on a selected date', () {
     final sputnik = DateTime.utc(1957, 10, 4, 19, 28).toLocal();
 

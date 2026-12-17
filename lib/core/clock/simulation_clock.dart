@@ -90,6 +90,9 @@ class ClockState {
   /// is paused and resumed.
   final DateTime? _accelerationOrigin;
 
+  /// The slider shift that was part of [_accelerationOrigin], restored with it.
+  final Duration _originOffset;
+
   /// The moment the person picked. It stays put while time plays, skips or is
   /// paused, so they can return to it; it is forgotten when the date is cleared
   /// or the clock goes back to live.
@@ -113,7 +116,9 @@ class ClockState {
     DateTime? accelerationOrigin,
     DateTime? selectedMoment,
     this.offset = Duration.zero,
-  })  : modifiers = Set.unmodifiable(modifiers),
+    Duration originOffset = Duration.zero,
+  })  : _originOffset = originOffset,
+        modifiers = Set.unmodifiable(modifiers),
         _refReal = refReal,
         _refSim = refSim,
         _accelerationOrigin = accelerationOrigin,
@@ -173,6 +178,7 @@ class ClockState {
   /// Enable acceleration without removing an already selected custom date.
   ClockState startSkip(DateTime now, {AccelerationRate? rate}) {
     final from = isLive ? now.add(offset) : displayTime;
+    final resuming = hasAcceleration && isFast;
     return ClockState._(
         selectedMoment: _selectedMoment,
         offset: offset,
@@ -186,8 +192,8 @@ class ClockState {
       // A fast session being resumed keeps its restore point. Starting Skip
       // from anything else, including normal-speed playback of a selected
       // date, saves the moment on screen as the new restore point.
-      accelerationOrigin:
-          (hasAcceleration && isFast) ? (_accelerationOrigin ?? from) : from,
+      accelerationOrigin: resuming ? (_accelerationOrigin ?? from) : from,
+      originOffset: resuming ? _originOffset : offset,
     );
   }
 
@@ -237,6 +243,7 @@ class ClockState {
       refReal: now,
       refSim: current.displayTime,
       accelerationOrigin: current._accelerationOrigin,
+      originOffset: current._originOffset,
     );
   }
 
@@ -275,6 +282,7 @@ class ClockState {
         rate: rate,
         refReal: now,
         refSim: displayTime,
+        offset: offset,
       );
 
   /// Run at normal speed from the moment on screen. A Skip session ends here
@@ -349,6 +357,7 @@ class ClockState {
       refReal: running ? now : moved,
       refSim: moved,
       accelerationOrigin: _accelerationOrigin,
+      originOffset: _originOffset,
       offset: next,
     );
   }
@@ -366,6 +375,7 @@ class ClockState {
         refReal: displayTime,
         refSim: displayTime,
         accelerationOrigin: _accelerationOrigin,
+        originOffset: _originOffset,
       );
 
   /// Resume acceleration from the exact moment at which it was paused.
@@ -380,6 +390,7 @@ class ClockState {
         refReal: now,
         refSim: displayTime,
         accelerationOrigin: _accelerationOrigin,
+        originOffset: _originOffset,
       );
 
   /// Stop acceleration. A separately selected custom date remains pinned,
@@ -391,7 +402,7 @@ class ClockState {
     // offset it began with.
     if (!isPinned && !isLivePaused && !isLivePlayback) {
       return ClockState.live(now,
-          jumpCount: jumpCount + 1, rate: rate, offset: offset);
+          jumpCount: jumpCount + 1, rate: rate, offset: _originOffset);
     }
     final rollbackTime = _accelerationOrigin ?? displayTime;
     if (isPinned) {
@@ -405,6 +416,7 @@ class ClockState {
         rate: AccelerationRate.real,
         refReal: now,
         refSim: rollbackTime,
+        offset: _originOffset,
       );
     }
     if (isLivePlayback) {
@@ -417,12 +429,12 @@ class ClockState {
         rate: AccelerationRate.real,
         refReal: now,
         refSim: rollbackTime,
-        offset: offset,
+        offset: _originOffset,
       );
     }
     return ClockState._(
         selectedMoment: _selectedMoment,
-        offset: offset,
+        offset: _originOffset,
       modifiers: modifiers.difference({ClockModifier.timeAcceleration}),
       displayTime: rollbackTime,
       jumpCount: jumpCount + 1,
@@ -464,6 +476,7 @@ class ClockState {
         refReal: _refReal,
         refSim: _refSim,
         accelerationOrigin: _accelerationOrigin,
+        originOffset: _originOffset,
       );
     }
 
@@ -480,6 +493,7 @@ class ClockState {
       refReal: _refReal,
       refSim: _refSim,
       accelerationOrigin: _accelerationOrigin,
+      originOffset: _originOffset,
     );
   }
 }
