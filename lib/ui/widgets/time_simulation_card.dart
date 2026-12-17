@@ -60,7 +60,6 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
   Widget _adjustment(BuildContext context) {
     final offset = clock.offset;
     final shifted = offset != Duration.zero;
-    final limit = kMaxTimeOffset.inHours;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
