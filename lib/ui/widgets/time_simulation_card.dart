@@ -47,16 +47,22 @@ class TimeSimulationCard extends StatelessWidget {
   Widget _adjustment(BuildContext context) {
     final offset = clock.offset;
     final shifted = offset != Duration.zero;
+    // "Now" is only true on plain live time. After a pause or playback the
+    // slider shifts the moment on screen, wherever that is.
     final baseLabel = clock.isPinned
         ? 'From picked'
         : clock.hasAcceleration
             ? 'From run start'
-            : 'Now';
+            : clock.isLive
+                ? 'Now'
+                : 'No shift';
     final caption = clock.isPinned
         ? 'Shifts from your picked date'
         : clock.hasAcceleration
             ? 'Shifts the running time'
-            : 'Moves the Moon, not your device clock';
+            : clock.isLive
+                ? 'Moves the Moon, not your device clock'
+                : 'Shifts the moment on screen';
     final limit = kMaxTimeOffset.inHours;
 
     return Column(
@@ -178,71 +184,33 @@ class TimeSimulationCard extends StatelessWidget {
     );
   }
 
-  Widget _skipPanel() {
+  Widget _speeds() {
     final rates = skipRates;
-    final status = !clock.isFast
-        ? 'Off'
-        : clock.isAccelerationPaused
-            ? 'Paused'
-            : 'Running';
-    final statusColor = clock.isFast ? _accelColor : AppColors.textSecondary;
-
-    return Container(
-      key: const Key('skipTimePanel'),
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        border: Border.all(color: AppColors.cardBorder),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Speed', style: AppTextStyles.heading(size: 16)),
+        const SizedBox(height: 8),
+        // Standard on its own, first: it is the pace every date runs at
+        // until a faster one is chosen.
+        _speedButton(AccelerationRate.real),
+        const SizedBox(height: 8),
+        // Two to a row: four across would crush the labels on a phone.
+        for (var i = 0; i < rates.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 8),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('Skip time', style: AppTextStyles.heading(size: 16)),
-              Container(
-                key: const Key('skipStatus'),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: clock.isFast
-                      ? _accelColor.withValues(alpha: 0.14)
-                      : AppColors.cardBorder,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(status,
-                    style: AppTextStyles.label(size: 11).copyWith(
-                        color: statusColor, fontWeight: FontWeight.w700)),
+              Expanded(child: _speedButton(rates[i])),
+              const SizedBox(width: 8),
+              Expanded(
+                child: i + 1 < rates.length
+                    ? _speedButton(rates[i + 1])
+                    : const SizedBox.shrink(),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text('Speed', style: AppTextStyles.label(size: 12)),
-          const SizedBox(height: 8),
-          // Standard on its own, first: it is the pace every date runs at
-          // until a faster one is chosen.
-          _speedButton(AccelerationRate.real),
-          const SizedBox(height: 8),
-          // Two to a row: four across would crush the labels on a phone.
-          for (var i = 0; i < rates.length; i += 2) ...[
-            if (i > 0) const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: _speedButton(rates[i])),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: i + 1 < rates.length
-                      ? _speedButton(rates[i + 1])
-                      : const SizedBox.shrink(),
-                ),
-              ],
-            ),
-          ],
         ],
-      ),
+      ],
     );
   }
 
@@ -292,13 +260,11 @@ class TimeSimulationCard extends StatelessWidget {
           const SizedBox(height: 14),
           const Divider(height: 1),
           const SizedBox(height: 14),
-          _skipPanel(),
-          const SizedBox(height: 12),
-          Text(
-            'The slider changes the selected time. The speed control '
-            'decides how fast it advances.',
-            style: AppTextStyles.label(size: 12)
-                .copyWith(color: AppColors.textDim, height: 1.4),
+          // The status pill is not needed: the Viewing card tags a running
+          // or paused Skip, and the chosen speed stays lit.
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: _speeds(),
           ),
         ],
       ),

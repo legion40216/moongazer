@@ -71,12 +71,14 @@ void main() {
   Future<void> unmount(WidgetTester tester) =>
       tester.pumpWidget(const SizedBox());
 
-  // The Skip time panel's status pill: Off, Running or Paused.
-  String skipStatus(WidgetTester tester) => tester
-      .widget<Text>(find.descendant(
-          of: find.byKey(const Key('skipStatus')),
-          matching: find.byType(Text)))
-      .data!;
+  // What Skip time is doing: Off, Running or Paused.
+  String skipStatus(WidgetTester tester) {
+    final clock =
+        ProviderScope.containerOf(tester.element(find.byType(MainScreen)))
+            .read(simulationClockProvider);
+    if (!clock.isFast) return 'Off';
+    return clock.isAccelerationPaused ? 'Paused' : 'Running';
+  }
   AccelerationRate clockRate(WidgetTester tester) =>
       ProviderScope.containerOf(tester.element(find.byType(MainScreen)))
           .read(simulationClockProvider)

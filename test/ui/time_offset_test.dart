@@ -239,6 +239,20 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the centre mark reads Now only on plain live time',
+      (tester) async {
+    await setUpScreen(tester);
+    expect(find.text('Now'), findsOneWidget);
+
+    await tester.tap(find.text('Pause'));
+    await tester.pump();
+    expect(find.text('Now'), findsNothing);
+    expect(find.text('No shift'), findsOneWidget);
+    expect(caption(tester), 'Shifts the moment on screen');
+
+    await unmount(tester);
+  });
+
   testWidgets('tapping NOW brings the slider back to zero', (tester) async {
     await setUpScreen(tester);
     await nudge(tester, forward, 3);
