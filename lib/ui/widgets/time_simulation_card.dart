@@ -321,12 +321,12 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
                   TextButton.icon(
                     key: const Key('timeSimulationReset'),
                     onPressed: widget.onReset,
-                    icon: const Icon(Icons.restart_alt, size: 16),
+                    icon: const Icon(Icons.restart_alt, size: 14),
                     label: const Text('Reset'),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.accent,
                       visualDensity: VisualDensity.compact,
-                      textStyle: AppTextStyles.label(size: 12)
+                      textStyle: AppTextStyles.label(size: 11)
                           .copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),

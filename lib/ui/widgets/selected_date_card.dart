@@ -65,12 +65,14 @@ class SelectedDateCard extends StatelessWidget {
                     key: const Key('activeTag'),
                     padding:
                         const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                    // The same shape as the tags on the Viewing card.
                     decoration: BoxDecoration(
-                      border: Border.all(color: green),
-                      borderRadius: BorderRadius.circular(20),
+                      color: green.withValues(alpha: 0.14),
+                      border: Border.all(color: green.withValues(alpha: 0.55)),
+                      borderRadius: BorderRadius.circular(7),
                     ),
                     child: Text('ACTIVE',
-                        style: AppTextStyles.label(size: 10).copyWith(
+                        style: AppTextStyles.label(size: 9).copyWith(
                             color: green, fontWeight: FontWeight.w700)),
                   ),
               ],
@@ -119,6 +121,6 @@ class SelectedDateCard extends StatelessWidget {
         foregroundColor: color,
         visualDensity: VisualDensity.compact,
         textStyle:
-            AppTextStyles.label(size: 12).copyWith(fontWeight: FontWeight.w700),
+            AppTextStyles.label(size: 11).copyWith(fontWeight: FontWeight.w700),
       );
 }

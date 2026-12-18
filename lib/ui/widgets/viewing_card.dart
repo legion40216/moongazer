@@ -38,7 +38,7 @@ class ViewingCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(7),
         ),
         child: Text(text,
-            style: AppTextStyles.label(size: 10)
+            style: AppTextStyles.label(size: 9)
                 .copyWith(color: color, fontWeight: FontWeight.w700)),
       );
 
