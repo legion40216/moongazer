@@ -18,8 +18,9 @@ import 'moon_phase_icon.dart';
 final _clockFmt = DateFormat('HH:mm', 'en_US');
 final _dayFmt = DateFormat('d MMM', 'en_US');
 
-/// Bottom sheet that sums up one night in everyday words.
-Future<void> showTonightSheet(BuildContext context) {
+/// Bottom sheet that sums up one night in everyday words: the night being
+/// viewed, or with [realNight] the real one whatever date is on screen.
+Future<void> showTonightSheet(BuildContext context, {bool realNight = false}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -27,7 +28,7 @@ Future<void> showTonightSheet(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
     ),
-    builder: (_) => const _TonightSheet(),
+    builder: (_) => _TonightSheet(realNight: realNight),
   );
 }
 
@@ -45,54 +46,89 @@ class TonightButton extends ConsumerWidget {
     return Dismissible(
       key: const ValueKey('tonight-summary-home'),
       direction: DismissDirection.horizontal,
-      onDismissed: (_) => ref.read(tonightNotificationProvider.notifier).dismiss(),
+      onDismissed: (_) =>
+          ref.read(tonightNotificationProvider.notifier).dismiss(),
+      background: const SizedBox.shrink(),
       child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      child: Material(
-        color: AppColors.accentFaint,
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          key: const Key('open-tonight'),
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => showTonightSheet(context),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              border:
-                  Border.all(color: AppColors.accent.withValues(alpha: .5)),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Material(
+              color: AppColors.accentFaint,
               borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.nights_stay_outlined,
-                    size: 20, color: AppColors.accent),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: InkWell(
+                key: const Key('open-tonight'),
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  final notifier =
+                      ref.read(tonightNotificationProvider.notifier);
+                  notifier.dismiss();
+                  notifier.markRead();
+                  showTonightSheet(context);
+                },
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    border: Border.all(
+                        color: AppColors.accent.withValues(alpha: .5)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
                     children: [
-                      Text(isLive ? "Tonight's summary" : 'Night summary',
-                          style: AppTextStyles.heading(size: 14)),
-                      const SizedBox(height: 2),
-                      Text('What the night sky will give you, in plain words',
-                          style: AppTextStyles.label(size: 10)),
+                      const Icon(Icons.nights_stay_outlined,
+                          size: 20, color: AppColors.accent),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                                isLive ? "Tonight's summary" : 'Night summary',
+                                style: AppTextStyles.heading(size: 14)),
+                            const SizedBox(height: 2),
+                            Text(
+                                isLive
+                                    ? 'What the night sky will give you, in plain words'
+                                    : 'The night sky on your chosen date',
+                                style: AppTextStyles.label(size: 10)),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.arrow_forward,
+                          size: 16, color: AppColors.accentDim),
                     ],
                   ),
                 ),
-                const Icon(Icons.arrow_forward,
-                    size: 16, color: AppColors.accentDim),
-              ],
+              ),
             ),
-          ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 4),
+                child: Text(
+                  'SWIPE TO DISMISS',
+                  key: const Key('tonightSwipeHint'),
+                  style: AppTextStyles.label(size: 8).copyWith(
+                    color: AppColors.textDim,
+                    letterSpacing: .8,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-      ),
       ),
     );
   }
 }
 
 class _TonightSheet extends ConsumerStatefulWidget {
-  const _TonightSheet();
+  final bool realNight;
+
+  const _TonightSheet({required this.realNight});
 
   @override
   ConsumerState<_TonightSheet> createState() => _TonightSheetState();
@@ -117,11 +153,14 @@ class _TonightSheetState extends ConsumerState<_TonightSheet> {
   Widget build(BuildContext context) {
     final state = ref.watch(moonStateProvider);
     final clock = ref.watch(simulationClockProvider);
-    final isLive = clock.isLive && !clock.hasOffset;
+    final isLive =
+        widget.realNight || (clock.isLive && !clock.hasOffset);
+    final now = widget.realNight
+        ? ref.watch(realTimeProvider).value ?? DateTime.now()
+        : state.displayTime;
     final location = state.location;
-    final summary = location == null
-        ? null
-        : _summaryFor(state.displayTime.toUtc(), location);
+    final summary =
+        location == null ? null : _summaryFor(now.toUtc(), location);
 
     return SafeArea(
       child: ConstrainedBox(
@@ -136,9 +175,9 @@ class _TonightSheetState extends ConsumerState<_TonightSheet> {
               Text(isLive ? 'TONIGHT' : 'NIGHT SUMMARY',
                   style: AppTextStyles.heading(size: 13)),
               if (summary != null && location != null)
-                ..._night(summary, location, state)
+                ..._night(summary, location, state, now)
               else
-                ..._noLocation(state),
+                ..._noLocation(state, now),
             ],
           ),
         ),
@@ -146,12 +185,14 @@ class _TonightSheetState extends ConsumerState<_TonightSheet> {
     );
   }
 
-  List<Widget> _noLocation(MoonState state) => [
+  List<Widget> _noLocation(MoonState state, DateTime now) {
+    final moon = MoonCalculator.calculate(now);
+    return [
         const SizedBox(height: 14),
         _PhaseHeader(
-          phase: state.phase,
-          illumination: state.illumination,
-          elongation: state.elongation,
+          phase: moon.phase,
+          illumination: moon.illumination,
+          elongation: moon.elongation,
           isNorthern: state.isNorthernHemisphere,
         ),
         const SizedBox(height: 16),
@@ -171,9 +212,10 @@ class _TonightSheetState extends ConsumerState<_TonightSheet> {
           ),
         ),
       ];
+  }
 
-  List<Widget> _night(
-      TonightSummary s, GeoLocation location, MoonState state) {
+  List<Widget> _night(TonightSummary s, GeoLocation location,
+      MoonState state, DateTime now) {
     final zone = location.timeZoneName;
     DateTime local(DateTime utc) => TimeZoneService.toZone(utc, zone);
     String clock(DateTime utc) => _clockFmt.format(local(utc));
@@ -230,7 +272,7 @@ class _TonightSheetState extends ConsumerState<_TonightSheet> {
       const SizedBox(height: 18),
       MoonAltitudeChart(
         trajectory: s.moon,
-        nowUtc: state.displayTime.toUtc(),
+        nowUtc: now.toUtc(),
         elongation: s.elongation,
         isNorthernHemisphere: state.isNorthernHemisphere,
         timeZoneName: zone,

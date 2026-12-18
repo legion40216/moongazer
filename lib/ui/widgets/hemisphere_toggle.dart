@@ -65,7 +65,11 @@ class _HemisphereSegment extends StatelessWidget {
     button: true, selected: selected, label: '$tooltip view', onTap: onTap, excludeSemantics: true,
     child: Tooltip(message: tooltip, excludeFromSemantics: true,
       child: Material(
-        color: selected ? AppColors.cardBorder : AppColors.surface,
+        color: selected
+            ? (label == 'N'
+                ? AppColors.accent.withValues(alpha: .18)
+                : AppColors.cardBorder)
+            : AppColors.surface,
         child: InkWell(
           onTap: onTap,
           child: SizedBox(
@@ -73,11 +77,19 @@ class _HemisphereSegment extends StatelessWidget {
             height: 44,
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(label, style: AppTextStyles.label(size: 12).copyWith(
-                color: AppColors.textDim,
+                color: selected && label == 'N'
+                    ? AppColors.accent
+                    : AppColors.textDim,
                 fontWeight: FontWeight.w800,
               )),
               const SizedBox(width: 1),
-              Icon(icon, size: 12, color: AppColors.textDim),
+              Icon(
+                icon,
+                size: 12,
+                color: selected && label == 'N'
+                    ? AppColors.accent
+                    : AppColors.textDim,
+              ),
             ]),
           ),
         ),

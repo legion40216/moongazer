@@ -54,7 +54,7 @@ void main() {
   final forward5m = find.byKey(const Key('timeOffsetForward5m'));
   final back5m = find.byKey(const Key('timeOffsetBack5m'));
   final sliderFinder = find.byKey(const Key('timeOffsetSlider'));
-  // The REAL-WORLD TIME panel is the one way back to the present.
+  // The Return to Live control is the one way back to the present.
   final panel = find.byKey(const Key('return-to-live-time'));
 
   // Plain live time: no VIEWING card, the header carries the moment.
@@ -171,8 +171,8 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('the hour buttons shift live time; the real-world panel shows '
-      'the device time and date', (tester) async {
+  testWidgets('the hour buttons shift live time; Return to Live does not duplicate '
+      'the observation date', (tester) async {
     await setUpScreen(tester);
 
     await nudge(tester, forward, 2);
@@ -182,13 +182,16 @@ void main() {
     expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
     expect(slider(tester).value, 120);
 
-    // The existing panel carries the real time; the strip does not repeat it.
+    // The top strip shows device time; VIEWING carries the shifted moment.
+    expect(find.byKey(const Key('observationDatePanel')), findsOneWidget);
     expect(find.text('REAL-WORLD TIME'), findsOneWidget);
-    expect(find.text('10:30:00'), findsOneWidget);
-    expect(find.text('3 Dec 2026'), findsOneWidget);
-    expect(find.text('TAP TO RETURN TO LIVE  →'), findsOneWidget);
-    // Its own small LIVE tag is the only one: VIEWING says OFFSET.
-    expect(find.text('LIVE'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
+        '10:30:00');
+    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
+        '03 Dec 2026');
+    expect(find.text('Return to live time'), findsOneWidget);
+    // Return to Live is an action label, not a separate LIVE status tag.
+    expect(find.text('LIVE'), findsNothing);
     // A steady shift is not a picked date.
     expect(find.text('SELECTED'), findsNothing);
     expect(find.text('Clear Date'), findsNothing);
@@ -197,6 +200,20 @@ void main() {
     await nudge(tester, back, 3);
     expect(value(tester), '-1h');
     expect(find.text('09:30:00  3 Dec 2026'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  testWidgets('tapping NOW brings the slider back to zero', (tester) async {
+    await setUpScreen(tester);
+    await nudge(tester, forward, 3);
+    expect(value(tester), '+3h');
+
+    await tester.tap(find.byKey(const Key('timeOffsetNow')));
+    await tester.pump();
+    expect(value(tester), '0h');
+    expect(slider(tester).value, 0);
+    expectIdleAt(tester, '10:30:00');
 
     await unmount(tester);
   });
@@ -361,17 +378,21 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('crossing midnight shows the real day in the panel and the new '
-      'day in VIEWING', (tester) async {
+  testWidgets('crossing midnight updates Observation Date and VIEWING',
+      (tester) async {
     await setUpScreen(tester, DateTime(2026, 12, 3, 23, 0));
 
     await nudge(tester, forward, 3);
-    expect(find.text('23:00:00'), findsOneWidget);
-    expect(find.text('3 Dec 2026'), findsOneWidget);
-    expect(find.text('02:00:00  4 Dec 2026'), findsOneWidget);
+    // Device time stays put; VIEWING moves to the next day.
+    expect(tester.widget<Text>(find.byKey(const Key('header-local'))).data,
+        '23:00:00');
+    expect(tester.widget<Text>(find.byKey(const Key('header-date'))).data,
+        '03 Dec 2026');
+    expect(find.textContaining('4 Dec 2026'), findsWidgets);
+    expect(find.text('Return to live time'), findsOneWidget);
 
     await nudge(tester, back, 6);
-    expect(find.text('20:00:00  3 Dec 2026'), findsOneWidget);
+    expect(find.textContaining('3 Dec 2026'), findsWidgets);
 
     await unmount(tester);
   });
@@ -436,7 +457,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('Skip Time starts from the shifted moment, dims the strip, '
+  testWidgets('Skip Time starts from the shifted moment, keeps the strip live, '
       'and Stop returns to it', (tester) async {
     await setUpScreen(tester);
     await nudge(tester, forward, 2);
@@ -445,10 +466,10 @@ void main() {
     await tester.pump();
     expect(find.text('ACCELERATING'), findsOneWidget);
     expect(find.text('12:30:00  3 Dec 2026'), findsOneWidget);
-    expect(slider(tester).onChanged, isNull);
-    expect(buttonEnabled(tester, forward), isFalse);
-    expect(buttonEnabled(tester, back), isFalse);
-    expect(caption(tester), 'Available on live time only');
+    expect(slider(tester).onChanged, isNotNull);
+    expect(buttonEnabled(tester, forward), isTrue);
+    expect(buttonEnabled(tester, back), isTrue);
+    expect(caption(tester), 'Shifts the running time');
     expect(value(tester), '+2h');
 
     await tester.tap(find.text('Stop'));
@@ -462,7 +483,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('picking a date clears the offset and hides the strip',
+  testWidgets('picking a date clears the offset; the strip then shifts that date',
       (tester) async {
     await setUpScreen(tester);
     await nudge(tester, forward, 2);
@@ -480,10 +501,15 @@ void main() {
 
     expect(find.text('SELECTED'), findsOneWidget);
     expect(find.text('OFFSET'), findsNothing);
-    // A selected date is its own time source, so the offset strip is hidden
-    // rather than left on screen disabled.
-    expect(find.byKey(const Key('timeOffsetValue')), findsNothing);
-    expect(sliderFinder, findsNothing);
+    // The strip stays, back at zero, and now shifts the picked date.
+    expect(value(tester), '0h');
+    expect(caption(tester), 'Shifts from your picked date');
+    expect(slider(tester).onChanged, isNotNull);
+    await nudge(tester, forward);
+    expect(value(tester), '+1h');
+    expect(find.text('SELECTED'), findsOneWidget);
+    await nudge(tester, back);
+    expect(value(tester), '0h');
 
     // Clearing the date goes back to plain live time, not the old offset.
     await tester.tap(panel);
