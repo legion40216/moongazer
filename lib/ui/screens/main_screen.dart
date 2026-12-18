@@ -224,7 +224,7 @@ class _MainScreenState extends ConsumerState<MainScreen> with WidgetsBindingObse
                             clock: clock,
                             viewing: state.displayTime,
                           ),
-                        // The picked date, and Reset to go back to it.
+                        // The picked date, with Back to selected date and Clear selection.
                         if (clock.selectedMoment != null)
                           SelectedDateCard(
                             key: const ValueKey('selected-date'),
