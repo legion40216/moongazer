@@ -329,13 +329,13 @@ void main() {
     testWidgets('the phase countdown and name follow the time offset',
         (tester) async {
       await setUpScreen(tester);
-      expect(text(tester, 'nextPhaseHeading'), 'Approaching phase');
+      expect(text(tester, 'nextPhaseHeading'), 'APPROACHING PHASE');
       expect(text(tester, 'nextPhaseName'), contains('Full Moon'));
       expect(text(tester, 'nextPhaseCountdown'),
           expectedCountdown(tester, (m) => m.fullMoon));
       expect(text(tester, 'nextPhaseCountdown'), startsWith('3h'));
 
-      clockOf(tester).setOffset(const Duration(hours: 1));
+      await tester.tap(find.byKey(const Key('timeOffsetForward')));
       await tester.pump();
       expect(text(tester, 'nextPhaseCountdown'),
           expectedCountdown(tester, (m) => m.fullMoon));
@@ -345,7 +345,7 @@ void main() {
       // no longer "approaching".
       clockOf(tester).setOffset(const Duration(hours: 4));
       await tester.pump();
-      expect(text(tester, 'nextPhaseHeading'), 'Upcoming lunar phase');
+      expect(text(tester, 'nextPhaseHeading'), 'UPCOMING LUNAR PHASE');
       expect(text(tester, 'nextPhaseName'), contains('Last Quarter'));
       expect(text(tester, 'nextPhaseCountdown'),
           expectedCountdown(tester, (m) => m.lastQuarter));

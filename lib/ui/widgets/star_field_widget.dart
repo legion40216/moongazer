@@ -6,7 +6,7 @@ class _Star {
   final double y;
   final double baseSize;
   final double twinkleOffset; // phase offset for animation
-  final double twinkleSpeed; // whole twinkles per loop
+  final double twinkleSpeed;
   final Color color;
 
   const _Star({
@@ -35,11 +35,6 @@ class StarFieldWidget extends StatefulWidget {
 
 class _StarFieldWidgetState extends State<StarFieldWidget>
     with SingleTickerProviderStateMixin {
-  /// One full run of the animation. Every star twinkles a whole number of
-  /// times per loop (see [_generateStars]), so the end of the loop matches its
-  /// start and the restart cannot be seen.
-  static const _loop = Duration(seconds: 16);
-
   late List<_Star> _stars;
   late AnimationController _controller;
 
@@ -49,7 +44,7 @@ class _StarFieldWidgetState extends State<StarFieldWidget>
     _stars = _generateStars(widget.numStars);
     _controller = AnimationController(
       vsync: this,
-      duration: _loop,
+      duration: const Duration(seconds: 8),
     )..repeat();
   }
 
@@ -75,9 +70,7 @@ class _StarFieldWidgetState extends State<StarFieldWidget>
         y: rng.nextDouble(),
         baseSize: size,
         twinkleOffset: rng.nextDouble() * 2 * math.pi,
-        // Whole twinkles per loop (1 to 5), the same pace as 0.5 to 2.5 over
-        // half the loop. A fraction here makes the star jump when it restarts.
-        twinkleSpeed: ((0.5 + rng.nextDouble() * 2.0) * 2).round().toDouble(),
+        twinkleSpeed: 0.5 + rng.nextDouble() * 2.0,
         color: starColors[rng.nextInt(starColors.length)],
       );
     });
