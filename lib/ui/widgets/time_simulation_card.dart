@@ -87,8 +87,8 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
             children: [
               for (final end in ['PAST', 'FUTURE'])
                 Text(end,
-                    style: AppTextStyles.label(size: 11).copyWith(
-                        color: AppColors.textDim, letterSpacing: 0.8)),
+                    style: AppTextStyles.label(size: 9).copyWith(
+                        color: AppColors.textDim, letterSpacing: 1.35)),
             ],
           ),
         ),
@@ -321,12 +321,12 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
                   TextButton.icon(
                     key: const Key('timeSimulationReset'),
                     onPressed: widget.onReset,
-                    icon: const Icon(Icons.restart_alt, size: 18),
+                    icon: const Icon(Icons.restart_alt, size: 16),
                     label: const Text('Reset'),
                     style: TextButton.styleFrom(
                       foregroundColor: AppColors.accent,
                       visualDensity: VisualDensity.compact,
-                      textStyle: AppTextStyles.label(size: 13)
+                      textStyle: AppTextStyles.label(size: 12)
                           .copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),

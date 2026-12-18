@@ -64,13 +64,13 @@ class SelectedDateCard extends StatelessWidget {
                   Container(
                     key: const Key('activeTag'),
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                     decoration: BoxDecoration(
                       border: Border.all(color: green),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text('ACTIVE',
-                        style: AppTextStyles.label(size: 11).copyWith(
+                        style: AppTextStyles.label(size: 10).copyWith(
                             color: green, fontWeight: FontWeight.w700)),
                   ),
               ],
@@ -97,7 +97,7 @@ class SelectedDateCard extends StatelessWidget {
                 TextButton.icon(
                   key: const Key('returnToPicked'),
                   onPressed: onReset,
-                  icon: const Icon(Icons.arrow_back, size: 16),
+                  icon: const Icon(Icons.arrow_back, size: 14),
                   label: const Text('Back to selected date'),
                   style: _linkStyle(green),
                 ),
@@ -119,6 +119,6 @@ class SelectedDateCard extends StatelessWidget {
         foregroundColor: color,
         visualDensity: VisualDensity.compact,
         textStyle:
-            AppTextStyles.label(size: 13).copyWith(fontWeight: FontWeight.w700),
+            AppTextStyles.label(size: 12).copyWith(fontWeight: FontWeight.w700),
       );
 }
