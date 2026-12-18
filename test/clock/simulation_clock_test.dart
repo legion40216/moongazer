@@ -523,6 +523,387 @@ void main() {
     });
   });
 
+  group('startSkipAt', () {
+    test('starts Skip Time at the chosen rate from live', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.day);
+      expect(c.state.isFast, isTrue);
+      expect(c.state.isSkipping, isTrue);
+      expect(c.state.rate, AccelerationRate.day);
+
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      expect(c.state.displayTime,
+          DateTime(2026, 12, 3, 10, 30).add(const Duration(days: 2)));
+    });
+
+    test('starts from the selected date and keeps it as the restore point', () {
+      final c = makeClock();
+      final selected = DateTime(2024, 4, 8, 12);
+      c.jumpTo(selected);
+      c.startSkipAt(AccelerationRate.minute);
+      expect(c.state.isFast, isTrue);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.rate, AccelerationRate.minute);
+
+      c.stopSkip();
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.isPinned, isTrue);
+    });
+
+    test('changes the rate while running without moving the time', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      final before = c.state.displayTime;
+
+      c.startSkipAt(AccelerationRate.week);
+      expect(c.state.rate, AccelerationRate.week);
+      expect(c.state.isSkipping, isTrue);
+      expect(c.state.displayTime, before);
+    });
+
+    test('resumes a paused run at the chosen rate', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      c.pauseSkip();
+      expect(c.state.isAccelerationPaused, isTrue);
+
+      c.startSkipAt(AccelerationRate.day);
+      expect(c.state.isAccelerationPaused, isFalse);
+      expect(c.state.isSkipping, isTrue);
+      expect(c.state.rate, AccelerationRate.day);
+    });
+
+    test('normal speed is not a Skip speed', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.real);
+      expect(c.state.isFast, isFalse);
+      expect(c.state.hasAcceleration, isFalse);
+    });
+  });
+
+  group('Standard speed', () {
+    test('live time already runs at standard speed', () {
+      final c = makeClock();
+      expect(c.state.isStandardSpeed, isTrue);
+      c.playAtStandard();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.hasAcceleration, isFalse);
+    });
+
+    test('a picked date plays forward at 1x and stays picked', () {
+      final c = makeClock();
+      final picked = DateTime(2024, 4, 8, 12);
+      c.jumpTo(picked);
+      expect(c.state.isStandardSpeed, isFalse, reason: 'held still');
+
+      c.playAtStandard();
+      expect(c.state.isStandardSpeed, isTrue);
+      expect(c.state.isLivePlayback, isTrue);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.selectedMoment, picked);
+
+      fakeNow = fakeNow.add(const Duration(seconds: 90));
+      c.tick();
+      expect(c.state.displayTime, picked.add(const Duration(seconds: 90)));
+    });
+
+    test('a future date runs at 1x the same way', () {
+      final c = makeClock();
+      final picked = DateTime(2031, 7, 1, 9);
+      c.jumpTo(picked);
+      c.playAtStandard();
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      c.tick();
+      expect(c.state.displayTime, picked.add(const Duration(minutes: 5)));
+    });
+
+    test('from a Skip session it keeps the moment and drops to 1x', () {
+      final c = makeClock();
+      final picked = DateTime(2024, 4, 8, 12);
+      c.jumpTo(picked);
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      final atSwitch = picked.add(const Duration(hours: 3));
+      expect(c.state.displayTime, atSwitch);
+
+      c.playAtStandard();
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.isFast, isFalse);
+      expect(c.state.isStandardSpeed, isTrue);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.selectedMoment, picked);
+      expect(c.state.displayTime, atSwitch, reason: 'the time does not jump');
+
+      fakeNow = fakeNow.add(const Duration(seconds: 10));
+      c.tick();
+      expect(c.state.displayTime, atSwitch.add(const Duration(seconds: 10)));
+    });
+
+    test('from a Skip session that began live it does not return to now', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.day);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      final atSwitch = c.state.displayTime;
+      expect(atSwitch.isAfter(fakeNow), isTrue);
+
+      c.playAtStandard();
+      expect(c.state.isLive, isFalse);
+      expect(c.state.isLivePlayback, isTrue);
+      expect(c.state.displayTime, atSwitch);
+    });
+
+    test('Stop still rolls back where Standard does not', () {
+      final stopped = makeClock();
+      final picked = DateTime(2024, 4, 8, 12);
+      stopped.jumpTo(picked);
+      stopped.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      stopped.tick();
+      stopped.stopSkip();
+      expect(stopped.state.displayTime, picked,
+          reason: 'Stop goes back to where the skip began');
+
+      final standard = makeClock();
+      standard.jumpTo(picked);
+      standard.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      standard.tick();
+      standard.playAtStandard();
+      expect(standard.state.displayTime, picked.add(const Duration(hours: 3)));
+    });
+
+    test('a paused Skip session runs at standard speed from where it froze',
+        () {
+      final c = makeClock();
+      final picked = DateTime(2024, 4, 8, 12);
+      c.jumpTo(picked);
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      c.pauseSkip();
+      final frozen = c.state.displayTime;
+
+      c.playAtStandard();
+      expect(c.state.isStandardSpeed, isTrue);
+      expect(c.state.displayTime, frozen);
+      fakeNow = fakeNow.add(const Duration(seconds: 4));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(seconds: 4)));
+    });
+
+    test('a paused moment runs at standard speed from where it froze', () {
+      final c = makeClock();
+      c.pause();
+      final frozen = c.state.displayTime;
+      expect(c.state.isStandardSpeed, isFalse);
+
+      fakeNow = fakeNow.add(const Duration(minutes: 5));
+      c.playAtStandard();
+      expect(c.state.isStandardSpeed, isTrue);
+      expect(c.state.displayTime, frozen);
+    });
+
+    test('the offset survives the switch to standard speed', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.hour);
+      c.setOffset(const Duration(hours: 2));
+      c.playAtStandard();
+      expect(c.state.offset, const Duration(hours: 2));
+    });
+
+    test('setSpeed routes Standard to playback and the rest to Skip Time', () {
+      final c = makeClock();
+      c.setSpeed(AccelerationRate.week);
+      expect(c.state.isFast, isTrue);
+      expect(c.state.rate, AccelerationRate.week);
+
+      c.setSpeed(AccelerationRate.real);
+      expect(c.state.isFast, isFalse);
+      expect(c.state.isStandardSpeed, isTrue);
+    });
+  });
+
+  group('resetTimeControls', () {
+    const h = Duration(hours: 1);
+
+    test('clears an offset on live time', () {
+      final c = makeClock();
+      c.setOffset(h * 2);
+      c.resetTimeControls();
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.isLive, isTrue);
+    });
+
+    test('drops a Skip session to Standard and clears the offset, keeping '
+        'a picked date', () {
+      final c = makeClock();
+      final picked = DateTime(2024, 4, 8, 12);
+      c.jumpTo(picked);
+      c.setOffset(h * 2);
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+
+      c.resetTimeControls();
+      expect(c.state.isFast, isFalse);
+      expect(c.state.hasAcceleration, isFalse);
+      expect(c.state.isStandardSpeed, isTrue);
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.selectedMoment, picked);
+    });
+
+    test('does not start a held picked date and does not go live', () {
+      final c = makeClock();
+      c.jumpTo(DateTime(2024, 4, 8, 12));
+      c.resetTimeControls();
+      expect(c.state.isPinned, isTrue);
+      expect(c.state.isStandardSpeed, isFalse);
+      expect(c.state.isLivePlayback, isFalse);
+    });
+
+    test('does not roll a Skip session back (that is Stop)', () {
+      final c = makeClock();
+      final picked = DateTime(2024, 4, 8, 12);
+      c.jumpTo(picked);
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.resetTimeControls();
+      expect(c.state.displayTime, picked.add(const Duration(hours: 3)));
+    });
+
+    test('is a no-op on plain live time', () {
+      final c = makeClock();
+      c.resetTimeControls();
+      expect(c.state.isLive, isTrue);
+      expect(c.state.hasOffset, isFalse);
+    });
+  });
+
+  group('the shown moment survives Reset and the slider', () {
+    const h = Duration(hours: 1);
+
+    test('Reset leaves a paused Skip session paused', () {
+      final c = makeClock();
+      c.jumpTo(DateTime(2024, 4, 8, 12));
+      c.startSkipAt(AccelerationRate.hour);
+      fakeNow = fakeNow.add(const Duration(seconds: 2));
+      c.tick();
+      c.pauseSkip();
+      final frozen = c.state.displayTime;
+
+      c.resetTimeControls();
+      expect(c.state.isFast, isFalse);
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.isTimerRunning, isFalse);
+      expect(c.state.displayTime, frozen);
+
+      c.play();
+      fakeNow = fakeNow.add(const Duration(seconds: 4));
+      c.tick();
+      expect(c.state.displayTime, frozen.add(const Duration(seconds: 4)));
+    });
+
+    test('Reset after Standard only takes the shift off the skipped time', () {
+      final c = makeClock();
+      c.startSkipAt(AccelerationRate.day);
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.setOffset(h * 2);
+      c.playAtStandard();
+      final shown = c.state.displayTime;
+
+      c.resetTimeControls();
+      expect(c.state.offset, Duration.zero);
+      expect(c.state.displayTime, shown.subtract(h * 2));
+      expect(c.state.isLivePlayback, isTrue);
+    });
+
+    test('the slider moves a paused clock from its frozen moment', () {
+      final c = makeClock();
+      c.pause();
+      final frozen = c.state.displayTime;
+      fakeNow = fakeNow.add(const Duration(minutes: 30));
+
+      c.setOffset(h);
+      expect(c.state.displayTime, frozen.add(h));
+      expect(c.state.isLivePaused, isTrue);
+      expect(c.isTimerRunning, isFalse);
+    });
+
+    test('the slider moves a resumed clock without losing its lag', () {
+      final c = makeClock();
+      c.pause();
+      fakeNow = fakeNow.add(const Duration(minutes: 30));
+      c.play();
+      final shown = c.state.displayTime;
+
+      c.setOffset(h);
+      expect(c.state.displayTime, shown.add(h));
+      fakeNow = fakeNow.add(const Duration(seconds: 5));
+      c.tick();
+      expect(c.state.displayTime,
+          shown.add(h).add(const Duration(seconds: 5)));
+    });
+  });
+
+  group('the offset stays with the shifted moment', () {
+    const h = Duration(hours: 1);
+    final picked = DateTime(2024, 4, 8, 12);
+
+    test('Play on a shifted picked date keeps the offset', () {
+      final c = makeClock();
+      c.jumpTo(picked);
+      c.setOffset(h * 2);
+      c.play();
+      expect(c.state.offset, h * 2);
+      expect(c.state.displayTime, picked.add(h * 2));
+    });
+
+    test('Stop restores the offset on a picked date', () {
+      final c = makeClock();
+      c.jumpTo(picked);
+      c.setOffset(h * 2);
+      c.startSkip();
+      fakeNow = fakeNow.add(const Duration(seconds: 3));
+      c.tick();
+      c.stopSkip();
+      expect(c.state.offset, h * 2);
+      expect(c.state.displayTime, picked.add(h * 2));
+    });
+
+    test('Stop puts back the offset Skip began with, not a later one', () {
+      for (final from in ['live', 'picked', 'paused', 'playing']) {
+        final c = makeClock();
+        if (from == 'picked') c.jumpTo(picked);
+        if (from == 'paused' || from == 'playing') c.pause();
+        if (from == 'playing') c.play();
+        c.setOffset(h * 2);
+        final start = c.state.displayTime;
+        c.startSkip();
+        c.pauseSkip();
+        c.setOffset(-h);
+        c.resumeSkip();
+        c.setAccelerationRate(AccelerationRate.day);
+        fakeNow = fakeNow.add(const Duration(seconds: 3));
+        c.tick();
+        c.stopSkip();
+        expect(c.state.offset, h * 2, reason: from);
+        expect(c.state.displayTime,
+            from == 'live' ? fakeNow.add(h * 2) : start,
+            reason: from);
+      }
+    });
+  });
+
   group('Resume on a selected date', () {
     final sputnik = DateTime.utc(1957, 10, 4, 19, 28).toLocal();
 

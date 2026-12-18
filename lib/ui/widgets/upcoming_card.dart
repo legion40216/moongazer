@@ -200,12 +200,10 @@ class _PhaseSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                approaching ? 'APPROACHING PHASE' : 'UPCOMING LUNAR PHASE',
+                approaching ? 'Approaching phase' : 'Upcoming lunar phase',
                 key: const Key('nextPhaseHeading'),
-                style: AppTextStyles.label(size: 9).copyWith(
-                  letterSpacing: 1.25,
-                  fontWeight: FontWeight.w700,
-                ),
+                // A white title, like "Lunar Progress" in the cycle card.
+                style: AppTextStyles.heading(size: 13),
               ),
               if (approaching) ...[
                 const SizedBox(height: 3),
