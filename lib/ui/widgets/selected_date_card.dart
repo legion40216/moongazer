@@ -8,8 +8,8 @@ import 'date_time_picker.dart';
 final _pickedFmt = DateFormat('d MMM yyyy · HH:mm');
 
 /// The date the person picked: its name (the preset's, or "Custom date and
-/// time"), the moment in UTC, a close button that returns to live time, and
-/// Reset, which goes back to that moment.
+/// time"), the moment in UTC, a close button that returns to live time, and,
+/// once the clock has moved off the pick, Reset, which goes back to it.
 ///
 /// The ACTIVE tag shows only while the clock is exactly on the picked moment.
 /// The card is only shown while a date is picked.
@@ -39,7 +39,7 @@ class SelectedDateCard extends StatelessWidget {
       key: const Key('selectedDateCard'),
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
+      padding: EdgeInsets.fromLTRB(16, 8, 8, atPick ? 12 : 4),
       decoration: BoxDecoration(
         color: AppColors.card,
         border: Border.all(color: color.withValues(alpha: 0.8)),
@@ -83,24 +83,28 @@ class SelectedDateCard extends StatelessWidget {
               key: const Key('pickedDateText'),
               style: AppTextStyles.label(size: 13)
                   .copyWith(color: AppColors.textSecondary)),
-          Padding(
-            padding: const EdgeInsets.only(top: 10, right: 8),
-            child: Divider(height: 1, color: color.withValues(alpha: 0.4)),
-          ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton.icon(
-              key: const Key('returnToPicked'),
-              onPressed: onReset,
-              icon: const Icon(Icons.restart_alt, size: 18),
-              label: const Text('Reset'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.accent,
-                textStyle: AppTextStyles.label(size: 13)
-                    .copyWith(fontWeight: FontWeight.w700),
+          // Only once the clock has moved off the pick; right on it there is
+          // nothing to go back to.
+          if (!atPick) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 10, right: 8),
+              child: Divider(height: 1, color: color.withValues(alpha: 0.4)),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                key: const Key('returnToPicked'),
+                onPressed: onReset,
+                icon: const Icon(Icons.restart_alt, size: 18),
+                label: const Text('Reset'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.accent,
+                  textStyle: AppTextStyles.label(size: 13)
+                      .copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

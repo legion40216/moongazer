@@ -514,6 +514,8 @@ void main() {
     expect(find.text('Clear Date'), findsNothing);
 
     expect(find.byKey(const Key('activeTag')), findsOneWidget);
+    expect(find.byKey(const Key('returnToPicked')), findsNothing,
+        reason: 'on the pick there is nothing to reset to');
     await tester.tap(find.text('Play'));
     await tester.pump();
     clockNow = clockNow.add(const Duration(minutes: 5));
