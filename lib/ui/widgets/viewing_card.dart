@@ -72,9 +72,13 @@ class ViewingCard extends StatelessWidget {
             height: 32,
             child: Row(
               children: [
+                // The small caps label every card carries.
                 Text('VIEWING',
-                    style: AppTextStyles.heading(size: 13)
-                        .copyWith(letterSpacing: 0.6)),
+                    style: AppTextStyles.label(size: 9).copyWith(
+                      letterSpacing: 1.35,
+                      color: AppColors.textDim,
+                      fontWeight: FontWeight.w700,
+                    )),
                 // Each fact gets its own tag. Tags shrink to fit rather than
                 // push past the card.
                 Expanded(
