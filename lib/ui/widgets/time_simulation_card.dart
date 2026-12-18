@@ -238,8 +238,13 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
           height: 44,
           child: Row(
             children: [
-              Text('Playback speed', style: AppTextStyles.heading(size: 13)),
-              const Spacer(),
+              // Gives way to the speed on a narrow screen or a large font.
+              Expanded(
+                child: Text('Playback speed',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.heading(size: 13)),
+              ),
               Text(current,
                   key: const Key('speedValue'),
                   style: AppTextStyles.value(size: 13).copyWith(
