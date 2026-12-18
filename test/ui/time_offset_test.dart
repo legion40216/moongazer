@@ -105,7 +105,7 @@ void main() {
     await setUpScreen(tester);
 
     expect(find.text('TIME SIMULATION'), findsOneWidget);
-    expect(find.text('Time adjustment'), findsOneWidget);
+    expect(find.text('Shift time'), findsOneWidget);
     expect(value(tester), '0h');
     expect(slider(tester).value, 0);
     expect(slider(tester).min, -360);

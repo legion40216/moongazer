@@ -67,11 +67,11 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Time adjustment', style: AppTextStyles.heading(size: 16)),
+            Text('Shift time', style: AppTextStyles.heading(size: 13)),
             Text(
               formatTimeOffset(offset),
               key: const Key('timeOffsetValue'),
-              style: AppTextStyles.value(size: 14).copyWith(
+              style: AppTextStyles.value(size: 13).copyWith(
                 color: shifted ? AppColors.accent : AppColors.textDim,
                 fontWeight: FontWeight.w700,
               ),
@@ -219,7 +219,7 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
     );
   }
 
-  /// The "Speed" row: the speed in use, and a chevron that shows or hides
+  /// The "Playback speed" row: the speed in use, and a chevron that shows or hides
   /// the buttons.
   Widget _speedHeader() {
     final current = clock.isFast
@@ -238,11 +238,11 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
           height: 44,
           child: Row(
             children: [
-              Text('Speed', style: AppTextStyles.heading(size: 16)),
+              Text('Playback speed', style: AppTextStyles.heading(size: 13)),
               const Spacer(),
               Text(current,
                   key: const Key('speedValue'),
-                  style: AppTextStyles.value(size: 14).copyWith(
+                  style: AppTextStyles.value(size: 13).copyWith(
                     color: clock.isFast ? _accelColor : AppColors.textDim,
                     fontWeight: FontWeight.w700,
                   )),
