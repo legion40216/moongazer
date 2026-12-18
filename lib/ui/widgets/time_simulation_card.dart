@@ -219,7 +219,7 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
     );
   }
 
-  /// The "Playback speed" row: the speed in use, and a chevron that shows or hides
+  /// The "Speed" row: the speed in use, and a chevron that shows or hides
   /// the buttons.
   Widget _speedHeader() {
     final current = clock.isFast
@@ -238,13 +238,8 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
           height: 44,
           child: Row(
             children: [
-              // Gives way to the speed on a narrow screen or a large font.
-              Expanded(
-                child: Text('Playback speed',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.heading(size: 13)),
-              ),
+              Text('Speed', style: AppTextStyles.heading(size: 13)),
+              const Spacer(),
               Text(current,
                   key: const Key('speedValue'),
                   style: AppTextStyles.value(size: 13).copyWith(
