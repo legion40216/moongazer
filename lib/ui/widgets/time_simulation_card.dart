@@ -308,9 +308,13 @@ class _TimeSimulationCardState extends State<TimeSimulationCard> {
             height: 32,
             child: Row(
               children: [
+                // The small caps label every card carries.
                 Text('TIME SIMULATION',
-                    style: AppTextStyles.heading(size: 13)
-                        .copyWith(letterSpacing: 0.6)),
+                    style: AppTextStyles.label(size: 9).copyWith(
+                      letterSpacing: 1.35,
+                      color: AppColors.textDim,
+                      fontWeight: FontWeight.w700,
+                    )),
                 const Spacer(),
                 // Only when something differs from the defaults.
                 if (clock.hasOffset || clock.isFast)
