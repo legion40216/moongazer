@@ -43,7 +43,7 @@ void main() {
 
   // A tight bright core at the limb plus a wide soft skirt, fading to exactly
   // zero at uReach so nothing is cut off at the edge of the drawing area.
-  float prof = 0.5 * exp(-x / 0.05) + 0.5 * exp(-x / 0.26);
+  float prof = 0.5 * exp(-x / 0.04) + 0.5 * exp(-x / 0.09);
   float fade = 1.0 - smoothstep(0.25 * uReach, uReach, x);
 
   float a = uIntensity * lit * prof * fade;

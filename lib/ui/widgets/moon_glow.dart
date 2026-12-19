@@ -19,18 +19,18 @@ const bool kMoonGlow = true;
 class MoonGlow {
   const MoonGlow._();
 
-  /// Peak opacity at the limb on a full moon (0 = off, ~0.3 = strong).
-  static const double strength = 0.30;
+  /// Peak opacity at the limb on a full moon (0 = off, ~0.6 = strong).
+  static const double strength = 0.55;
 
   /// How far the glow reaches past the limb, in Moon radii.
-  static const double reach = 0.5;
+  static const double reach = 0.3;
 
   /// Below 1 keeps a crescent's glow present but clearly quieter than full.
   static const double phaseCurve = 0.6;
 
   /// Glow kept on the unlit limb, as a fraction of the lit side's: a hint of
   /// separation between the dark edge and the black sky (0 = none).
-  static const double ambient = 0.12;
+  static const double ambient = 0.15;
 
   /// A light, cool blue-white.
   static const Color tint = Color(0xFFBCD2FF);
