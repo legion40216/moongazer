@@ -18,7 +18,7 @@ uniform vec3 uTint;        // floats 5-7:  glow colour, 0-1 per channel
 uniform float uIntensity;  // float 8:     peak opacity at the limb (strength * phase gain)
 uniform float uReach;      // float 9:     how far the glow extends, in Moon radii
 uniform float uRadius;     // float 10:    Moon radius in pixels
-uniform float uAmbient;    // float 11:    glow kept on the unlit limb (0 = none, 1 = as bright as lit)
+uniform float uAmbient;    // float 11:    thin rim kept on the unlit limb (0 = none, 1 = as bright as lit)
 
 out vec4 fragColor;
 
@@ -39,14 +39,18 @@ void main() {
   // Is the surface just inside this part of the limb lit? (~20 degrees in.)
   vec2 n = r > 1e-4 ? p / r : vec2(0.0, 1.0);
   float side = 0.937 * dot(n, uSun.xy) + 0.35 * uSun.z;
-  float lit = max(smoothstep(-0.15, 0.25, side), uAmbient);
+  float lit = smoothstep(-0.15, 0.25, side);
 
-  // A tight bright core at the limb plus a wide soft skirt, fading to exactly
-  // zero at uReach so nothing is cut off at the edge of the drawing area.
-  float prof = 0.5 * exp(-x / 0.04) + 0.5 * exp(-x / 0.09);
+  // A bright core at the limb plus a wide soft skirt, fading to exactly zero at
+  // uReach so nothing is cut off at the edge of the drawing area. The unlit
+  // limb keeps a thin rim (the core only, scaled by uAmbient); the skirt is
+  // lit-side only, so the dark side does not bloom.
+  float core = exp(-x / 0.045);
+  float skirt = exp(-x / 0.17);
+  float prof = 0.5 * core * max(lit, uAmbient) + 0.5 * skirt * lit;
   float fade = 1.0 - smoothstep(0.25 * uReach, uReach, x);
 
-  float a = uIntensity * lit * prof * fade;
+  float a = uIntensity * prof * fade;
   if (a < 0.0005) {
     fragColor = vec4(0.0);
     return;
