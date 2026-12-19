@@ -12,6 +12,7 @@ import 'moon_canvas_widget.dart';
 const bool kUseShaderMoon = true;
 
 // Halo colours: a cool blue bloom around the disc, independent of the phase.
+// Currently off (MoonSphere.showHalo defaults to false); to be rebuilt later.
 const _haloWide = Color(0xFF4F7FE0);
 const _haloTight = Color(0xFF86AEFF);
 
@@ -72,7 +73,7 @@ class MoonSphere extends StatefulWidget {
     required this.isNorthernHemisphere,
     this.size = 220,
     this.orientation = MoonOrientation.sky,
-    this.showHalo = true,
+    this.showHalo = false,
     this.semanticLabel,
   });
 
