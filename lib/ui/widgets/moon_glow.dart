@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../core/astronomy/moon_lighting.dart';
-import '../theme/app_theme.dart';
 
 /// Master switch for the glow around the shader moon. Set to false to turn it
 /// off everywhere (its shader is then not even loaded).
@@ -21,16 +20,20 @@ class MoonGlow {
   const MoonGlow._();
 
   /// Peak opacity at the limb on a full moon (0 = off, ~0.3 = strong).
-  static const double strength = 0.18;
+  static const double strength = 0.30;
 
   /// How far the glow reaches past the limb, in Moon radii.
-  static const double reach = 0.4;
+  static const double reach = 0.5;
 
   /// Below 1 keeps a crescent's glow present but clearly quieter than full.
   static const double phaseCurve = 0.6;
 
-  /// Cool moonlight white, from the app's own text colour (no new palette entry).
-  static const Color tint = AppColors.textPrimary;
+  /// Glow kept on the unlit limb, as a fraction of the lit side's: a hint of
+  /// separation between the dark edge and the black sky (0 = none).
+  static const double ambient = 0.12;
+
+  /// A light, cool blue-white.
+  static const Color tint = Color(0xFFBCD2FF);
 
   /// 0 at new moon, 1 at full moon, for a lit fraction in 0..1.
   static double gain(double litFraction) =>
@@ -89,7 +92,8 @@ class MoonGlowPainter extends CustomPainter {
       ..setFloat(7, tint.b)
       ..setFloat(8, intensity)
       ..setFloat(9, MoonGlow.reach)
-      ..setFloat(10, discRadius);
+      ..setFloat(10, discRadius)
+      ..setFloat(11, MoonGlow.ambient);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 

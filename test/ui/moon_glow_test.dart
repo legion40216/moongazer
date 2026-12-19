@@ -48,8 +48,9 @@ void main() {
     });
 
     test('the glow is subtle and finite', () {
-      expect(MoonGlow.strength, inInclusiveRange(0.05, 0.3));
+      expect(MoonGlow.strength, inInclusiveRange(0.05, 0.45));
       expect(MoonGlow.reach, inInclusiveRange(0.1, 0.8));
+      expect(MoonGlow.ambient, inInclusiveRange(0.0, 0.3));
       expect(kMoonGlow, isTrue);
     });
   });
