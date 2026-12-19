@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../core/astronomy/moon_lighting.dart';
 import '../../core/astronomy/moon_orientation.dart';
 import 'moon_canvas_widget.dart';
+import 'moon_glow.dart';
 
 /// Master switch for the shader moon on the home screen. Set to false to go
 /// back to the photo-plus-shadow [MoonCanvasWidget] everywhere.
@@ -77,10 +78,17 @@ class MoonSphere extends StatefulWidget {
 class _MoonSphereState extends State<MoonSphere> {
   _MoonGpuAssets? _assets;
   ui.FragmentShader? _shader;
+  ui.FragmentShader? _glowShader;
 
   @override
   void initState() {
     super.initState();
+    // The glow loads on its own: if it fails the Moon still renders, just
+    // without it.
+    MoonGlowProgram.load().then((program) {
+      if (!mounted || program == null) return;
+      setState(() => _glowShader = program.fragmentShader());
+    });
     _MoonGpuAssets.load().then((assets) {
       if (!mounted || assets == null) return;
       setState(() {
@@ -93,6 +101,7 @@ class _MoonSphereState extends State<MoonSphere> {
   @override
   void dispose() {
     _shader?.dispose();
+    _glowShader?.dispose();
     super.dispose();
   }
 
@@ -103,6 +112,35 @@ class _MoonSphereState extends State<MoonSphere> {
         size: widget.size,
       );
 
+  /// The glow, drawn behind the disc in a square larger than the Moon. It
+  /// overflows this widget's box (which keeps reporting [MoonSphere.size]).
+  /// Its own repaint boundary means it is drawn again only when the phase
+  /// changes, not on every frame of a drag.
+  Widget _glow(ui.FragmentShader shader, double discDiameter) {
+    final side = MoonGlow.canvasSide(discDiameter);
+    return IgnorePointer(
+      child: OverflowBox(
+        minWidth: side,
+        maxWidth: side,
+        minHeight: side,
+        maxHeight: side,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            size: Size.square(side),
+            painter: MoonGlowPainter(
+              shader: shader,
+              sun: MoonLighting.sunDirection(
+                elongationDeg: widget.elongation,
+                isNorthern: widget.isNorthernHemisphere,
+              ),
+              discRadius: discDiameter / 2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _gpuMoon(_MoonGpuAssets assets, ui.FragmentShader shader) {
     final d = widget.size - 4; // same disc radius as MoonCanvasWidget
     return SizedBox(
@@ -112,6 +150,7 @@ class _MoonSphereState extends State<MoonSphere> {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
+          if (_glowShader != null) _glow(_glowShader!, d),
           SizedBox(
             width: d,
             height: d,

@@ -10,6 +10,7 @@ Built mobile-first for iOS and Android, with cross-platform desktop support.
 
 - **Animated star field** — 1,000 twinkling stars as live background
 - **Real moon phase renderer** — real lunar photo with a hemisphere-aware phase terminator and glow
+- **3D Moon glow** — a faint cool-white glow follows the sunlit edge of the Moon: all round at full moon, along the lit arc of a crescent, none at new moon. Tune or disable it in `lib/ui/widgets/moon_glow.dart` (`kMoonGlow`, `MoonGlow.strength`, `reach`, `phaseCurve`)
 - **Live astronomy data** — all calculated from Jean Meeus algorithms (no fake data)
   - Moon phase, illumination %, age in days
   - Moon distance & Sun distance (km)
