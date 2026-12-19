@@ -11,11 +11,6 @@ import 'moon_canvas_widget.dart';
 /// back to the photo-plus-shadow [MoonCanvasWidget] everywhere.
 const bool kUseShaderMoon = true;
 
-// Halo colours: a cool blue bloom around the disc, independent of the phase.
-// Currently off (MoonSphere.showHalo defaults to false); to be rebuilt later.
-const _haloWide = Color(0xFF4F7FE0);
-const _haloTight = Color(0xFF86AEFF);
-
 /// The GPU resources, loaded once and shared by every [MoonSphere].
 class _MoonGpuAssets {
   final ui.FragmentProgram program;
@@ -63,7 +58,6 @@ class MoonSphere extends StatefulWidget {
   final bool isNorthernHemisphere;
   final double size;
   final MoonOrientation orientation;
-  final bool showHalo;
   final String? semanticLabel;
 
   const MoonSphere({
@@ -73,7 +67,6 @@ class MoonSphere extends StatefulWidget {
     required this.isNorthernHemisphere,
     this.size = 220,
     this.orientation = MoonOrientation.sky,
-    this.showHalo = false,
     this.semanticLabel,
   });
 
@@ -119,10 +112,6 @@ class _MoonSphereState extends State<MoonSphere> {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          if (widget.showHalo)
-            const Positioned.fill(
-              child: CustomPaint(painter: _HaloPainter()),
-            ),
           SizedBox(
             width: d,
             height: d,
@@ -234,33 +223,4 @@ class _MoonShaderPainter extends CustomPainter {
   // Cheap to redraw, and the inputs change rarely; always repaint.
   @override
   bool shouldRepaint(_MoonShaderPainter old) => true;
-}
-
-/// Blue bloom behind the disc. The disc is opaque and drawn on top, so only
-/// the part outside the Moon shows, even on the dark side.
-class _HaloPainter extends CustomPainter {
-  const _HaloPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final r = size.width / 2 - 2;
-    canvas.drawCircle(
-      center,
-      r * 1.05,
-      Paint()
-        ..color = _haloWide.withValues(alpha: 0.45)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.38),
-    );
-    canvas.drawCircle(
-      center,
-      r * 1.01,
-      Paint()
-        ..color = _haloTight.withValues(alpha: 0.65)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.10),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_HaloPainter old) => false;
 }
