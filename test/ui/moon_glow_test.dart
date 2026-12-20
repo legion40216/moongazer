@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:ui' show Color;
 import 'package:moongazer/ui/widgets/moon_glow.dart';
 
 void main() {
