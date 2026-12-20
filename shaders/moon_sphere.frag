@@ -68,13 +68,13 @@ void main() {
     float distanceFromLimb = r - 1.0;
     vec2 silhouettePoint = p / max(r, 0.0001);
 
-    // At the visible silhouette the surface normal is perpendicular to the
-    // camera direction. Its dot product with the real Sun vector identifies
-    // the genuinely sun-facing part of the projected lunar limb.
+    // The nearest point on the projected silhouette supplies the limb normal.
+    // Project the Sun vector onto the plane perpendicular to the camera ray:
+    // this is the actual directional component visible around the silhouette.
     vec3 cameraDirection = vec3(0.0, 0.0, 1.0);
     vec3 limbNormal = normalize(vec3(silhouettePoint, 0.0));
-    float cameraFacing = max(dot(limbNormal, cameraDirection), 0.0);
-    float sunFacing = dot(limbNormal, uSun);
+    vec3 sunAlongLimb = uSun - cameraDirection * dot(uSun, cameraDirection);
+    float sunFacing = dot(limbNormal, sunAlongLimb);
 
     float illumination = clamp((1.0 + uSun.z) * 0.5, 0.0, 1.0);
     float phaseVisibility = smoothstep(0.005, 0.16, illumination);
@@ -85,7 +85,6 @@ void main() {
     float directional = smoothstep(-0.18, 0.24, sunFacing);
     directional = mix(directional, 0.78, gibbousBlend);
     directional = mix(0.06, directional, phaseVisibility);
-    directional *= 1.0 - 0.12 * cameraFacing;
 
     float radiusScale = mix(0.78, 1.12, smoothstep(0.08, 0.90, illumination));
     float phaseStrength = mix(0.55, 1.0, smoothstep(0.04, 0.82, illumination));
