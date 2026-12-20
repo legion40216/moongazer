@@ -15,17 +15,17 @@ class MoonGlow {
   const MoonGlow._();
 
   /// Peak radiance on the illuminated limb.
-  static const double glowIntensity = 2.4;
+  static const double glowIntensity = 0.85;
 
   /// Outer radius of the glow area, as a multiple of the Moon radius.
   static const double atmosphereScale = 1.24;
 
   /// Residual radiance on the unilluminated limb.
-  static const double darkSideIntensity = 0.45;
+  static const double darkSideIntensity = 0.12;
 
   /// Exponent of the broad haze on the illuminated side.
   /// Lower values spread the haze farther from the lunar limb.
-  static const double hazeFalloffLit = 2.2;
+  static const double hazeFalloffLit = 2.6;
 
   // Fixed visual palette and dual-layer profile.
   static const Color glowColorSunlit = Color(0xFFDCE8FF);
