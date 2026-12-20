@@ -113,8 +113,11 @@ class _MoonViewerViewState extends State<MoonViewerView> {
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, box) {
-                      final size = [box.maxWidth - 32, box.maxHeight - 16, 420.0]
-                          .reduce((a, b) => a < b ? a : b)
+                      final available = [box.maxWidth - 32, box.maxHeight - 16, 420.0]
+                          .reduce((a, b) => a < b ? a : b);
+                      // The expanded shader bounds are 1.3x the disc diameter.
+                      // Size the sphere to keep the entire aureole on-screen.
+                      final size = (available / 1.3)
                           .clamp(120.0, 420.0)
                           .toDouble();
                       return Center(
