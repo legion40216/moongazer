@@ -60,7 +60,7 @@ void main() {
   float r = length(p);
   if (r >= 1.0) {
     // Exterior radiance path. It never samples or modifies the lunar surface.
-    if (r > 1.30 || uMasterStrength <= 0.0) {
+    if (r > 1.45 || uMasterStrength <= 0.0) {
       fragColor = vec4(0.0);
       return;
     }
