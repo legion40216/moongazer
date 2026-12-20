@@ -3,28 +3,27 @@ precision highp float;
 
 #include <flutter/runtime_effect.glsl>
 
-// A soft glow around the Moon, drawn BEHIND the disc (the Moon is opaque and
-// painted on top, so only the part outside the limb shows).
-//
-// It hugs the sunlit limb: a point on the limb glows if the surface just inside
-// it is lit, so a full moon glows all round, a quarter on its lit half and a
-// crescent along its lit arc only. The dark limb stays dark.
-//
+// MoonGazer Lunar Glow v1.0.
+// Rendered in a screen-space quad behind the opaque Moon disc.
 // View frame: x right, y up, z towards the viewer.
 
-uniform vec2 uSize;        // floats 0-1:  drawing area in pixels (bigger than the disc)
-uniform vec3 uSun;         // floats 2-4:  unit vector Moon -> Sun, view frame
-uniform vec3 uTint;        // floats 5-7:  glow colour, 0-1 per channel
-uniform float uIntensity;  // float 8:     peak opacity at the limb (strength * phase gain)
-uniform float uReach;      // float 9:     how far the glow extends, in Moon radii
-uniform float uRadius;     // float 10:    Moon radius in pixels
-uniform float uAmbient;    // float 11:    thin rim kept on the unlit limb (0 = none, 1 = as bright as lit)
+uniform vec2 uSize;             // floats 0-1: glow canvas size in pixels
+uniform vec3 uSun;              // floats 2-4: Moon-to-Sun unit vector
+uniform vec3 uColorSunlit;      // floats 5-7: #DCE8FF
+uniform vec3 uColorDark;        // floats 8-10: #6E8EC4
+uniform float uGlowIntensity;   // float 11: 2.4
+uniform float uDarkIntensity;   // float 12: 0.45
+uniform float uAtmosphereScale; // float 13: 1.24, outer radius / Moon radius
+uniform float uHazeFalloffLit;  // float 14: 2.2
+uniform float uRadius;          // float 15: Moon radius in pixels
 
 out vec4 fragColor;
 
-float hash(vec2 q) {
-  return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453);
-}
+const float CORE_FALLOFF = 5.5;
+const float HAZE_FALLOFF_DARK = 4.2;
+const float CORE_MIX = 0.6;
+const float PHASE_BIAS = 0.075;
+const float PHASE_WRAP = 0.425;
 
 void main() {
   vec2 frag = FlutterFragCoord().xy;
@@ -32,32 +31,43 @@ void main() {
   p.y = -p.y;
 
   float r = length(p);
-  // Distance outside the limb, in Moon radii. Under the disc it is 0, so the
-  // glow runs a little beneath the antialiased edge and leaves no dark hairline.
-  float x = max(r - 1.0, 0.0);
 
-  // Is the surface just inside this part of the limb lit? (~20 degrees in.)
-  vec2 n = r > 1e-4 ? p / r : vec2(0.0, 1.0);
-  float side = 0.937 * dot(n, uSun.xy) + 0.35 * uSun.z;
-  float lit = smoothstep(-0.15, 0.25, side);
-
-  // A bright core at the limb plus a wide soft skirt, fading to exactly zero at
-  // uReach so nothing is cut off at the edge of the drawing area. The unlit
-  // limb keeps a thin rim (the core only, scaled by uAmbient); the skirt is
-  // lit-side only, so the dark side does not bloom.
-  float core = exp(-x / 0.045);
-  float skirt = exp(-x / 0.24);
-  float prof = 0.4 * core * max(lit, uAmbient) + 0.6 * skirt * lit;
-  float fade = 1.0 - smoothstep(0.25 * uReach, uReach, x);
-
-  float a = uIntensity * prof * fade;
-  if (a < 0.0005) {
+  // Normalized distance through the annulus [Moon limb, outer glow radius].
+  // edgeProximity is 1 at the lunar limb and 0 at the outer boundary.
+  float shellThickness = max(uAtmosphereScale - 1.0, 1e-4);
+  float h = (r - 1.0) / shellThickness;
+  float edgeProximity = clamp(1.0 - h, 0.0, 1.0);
+  if (r < 1.0 || edgeProximity <= 0.0) {
     fragColor = vec4(0.0);
     return;
   }
-  // Under one 8-bit step of noise: stops visible banding on the black sky.
-  a = clamp(a + (hash(frag) - 0.5) / 255.0, 0.0, 1.0);
 
-  // Premultiplied alpha.
-  fragColor = vec4(uTint * a, a);
+  // Projected limb direction. Combining its azimuth with the Sun's view-axis
+  // component makes the entire limb sunlit at full Moon and dark at new Moon.
+  vec2 rimDirection = p / max(r, 1e-6);
+  float sunAlignment = dot(rimDirection, uSun.xy) + uSun.z;
+  float phaseFactor = smoothstep(
+    PHASE_BIAS - PHASE_WRAP,
+    PHASE_BIAS + PHASE_WRAP,
+    sunAlignment
+  );
+
+  // A concentrated core plus a broad, phase-responsive haze.
+  float hazeExponent = mix(HAZE_FALLOFF_DARK, uHazeFalloffLit, phaseFactor);
+  float coreGlow = pow(edgeProximity, CORE_FALLOFF);
+  float hazeGlow = pow(edgeProximity, hazeExponent);
+  float limbGlow = CORE_MIX * coreGlow + (1.0 - CORE_MIX) * hazeGlow;
+
+  // Separate tint and intensity for the illuminated and shadowed limb.
+  float intensity = mix(uDarkIntensity, uGlowIntensity, phaseFactor);
+  vec3 color = mix(uColorDark, uColorSunlit, phaseFactor);
+  vec3 emittedRadiance = color * limbGlow * intensity;
+
+  // Tiny deterministic dither helps avoid visible banding on dark displays.
+  float noise = fract(sin(dot(frag, vec2(12.9898, 78.233))) * 43758.5453);
+  emittedRadiance *= 1.0 + (noise - 0.5) / 255.0;
+
+  // BlendMode.plus adds RGB radiance directly. Alpha is zero so the glow does
+  // not alter destination alpha or multiply the emitted RGB a second time.
+  fragColor = vec4(emittedRadiance, 0.0);
 }
