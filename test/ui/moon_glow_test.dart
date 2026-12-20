@@ -5,10 +5,10 @@ import 'package:moongazer/ui/widgets/moon_glow.dart';
 void main() {
   group('MoonGlow v1.0 defaults', () {
     test('exposes the four agreed artistic controls', () {
-      expect(MoonGlow.glowIntensity, 2.4);
+      expect(MoonGlow.glowIntensity, 0.85);
       expect(MoonGlow.atmosphereScale, 1.24);
-      expect(MoonGlow.darkSideIntensity, 0.45);
-      expect(MoonGlow.hazeFalloffLit, 2.2);
+      expect(MoonGlow.darkSideIntensity, 0.12);
+      expect(MoonGlow.hazeFalloffLit, 2.6);
     });
 
     test('keeps the shared palette and profile constants fixed', () {
