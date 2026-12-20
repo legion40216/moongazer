@@ -46,8 +46,8 @@ void main() {
   // limb keeps a thin rim (the core only, scaled by uAmbient); the skirt is
   // lit-side only, so the dark side does not bloom.
   float core = exp(-x / 0.045);
-  float skirt = exp(-x / 0.17);
-  float prof = 0.5 * core * max(lit, uAmbient) + 0.5 * skirt * lit;
+  float skirt = exp(-x / 0.24);
+  float prof = 0.4 * core * max(lit, uAmbient) + 0.6 * skirt * lit;
   float fade = 1.0 - smoothstep(0.25 * uReach, uReach, x);
 
   float a = uIntensity * prof * fade;

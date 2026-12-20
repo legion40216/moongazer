@@ -114,7 +114,7 @@ class _MoonViewerViewState extends State<MoonViewerView> {
                   child: LayoutBuilder(
                     builder: (context, box) {
                       // Leave room beside the Moon for its glow (it reaches about
-                      // 0.65 radii past the limb), so a narrow phone doesn't cut it.
+                      // 0.8 radii past the limb), so a narrow phone doesn't cut it.
                       final size = [box.maxWidth * 0.70, box.maxHeight - 16, 420.0]
                           .reduce((a, b) => a < b ? a : b)
                           .clamp(120.0, 420.0)
