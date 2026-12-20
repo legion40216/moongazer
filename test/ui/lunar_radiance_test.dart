@@ -11,17 +11,17 @@ void main() {
   group('LunarRadiance.radial', () {
     test('matches the reference falloff (values out of 255)', () {
       // Fitted to a 71% waxing gibbous reference render.
-      const expected = {
-        0.02: 202.0,
-        0.10: 118.5,
-        0.20: 71.0,
-        0.30: 48.5,
-        0.40: 23.0,
-      };
-      expected.forEach((d, want) {
-        expect(LunarRadiance.radial(d) * 255, closeTo(want, 2.0),
-            reason: 'distance $d');
-      });
+      const expected = [
+        [0.02, 202.0],
+        [0.10, 118.5],
+        [0.20, 71.0],
+        [0.30, 48.5],
+        [0.40, 23.0],
+      ];
+      for (final e in expected) {
+        expect(LunarRadiance.radial(e[0]) * 255, closeTo(e[1], 2.0),
+            reason: 'distance ${e[0]}');
+      }
     });
 
     test('is nothing at the limb edge of the disc and beyond the reach', () {
