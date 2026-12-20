@@ -353,7 +353,7 @@ class _HeroSection extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 280,
+            height: 320,
             width: double.infinity,
             child: Center(
               child: AnimatedSwitcher(
