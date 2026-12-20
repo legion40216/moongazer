@@ -150,21 +150,27 @@ class _MoonSphereState extends State<MoonSphere> {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          SizedBox(
-            width: paintDiameter,
-            height: paintDiameter,
-            child: CustomPaint(
-              painter: _MoonShaderPainter(
-                shader: shader,
-                color: assets.color,
-                normal: assets.normal,
-                moonRadius: moonRadius,
-                sun: MoonLighting.sunDirection(
-                  elongationDeg: widget.elongation,
-                  isNorthern: widget.isNorthernHemisphere,
+          OverflowBox(
+            minWidth: paintDiameter,
+            maxWidth: paintDiameter,
+            minHeight: paintDiameter,
+            maxHeight: paintDiameter,
+            child: SizedBox(
+              width: paintDiameter,
+              height: paintDiameter,
+              child: CustomPaint(
+                painter: _MoonShaderPainter(
+                  shader: shader,
+                  color: assets.color,
+                  normal: assets.normal,
+                  moonRadius: moonRadius,
+                  sun: MoonLighting.sunDirection(
+                    elongationDeg: widget.elongation,
+                    isNorthern: widget.isNorthernHemisphere,
+                  ),
+                  bodyToView: widget.orientation
+                      .bodyToView(isNorthern: widget.isNorthernHemisphere),
                 ),
-                bodyToView: widget.orientation
-                    .bodyToView(isNorthern: widget.isNorthernHemisphere),
               ),
             ),
           ),
