@@ -8,6 +8,7 @@ Built mobile-first for iOS and Android, with cross-platform desktop support.
 
 ## ✨ Features
 
+- **3D Moon with Lunar Radiance** — a lit, textured Moon you can rotate (tap the Moon), wrapped in a soft blue-white light that is brightest on the sunlit limb and fades over about half a radius. Tune it in `lib/ui/widgets/lunar_radiance.dart`; preview any phase without a phone with `tool/lunar_radiance_reference.py`
 - **Animated star field** — 1,000 twinkling stars as live background
 - **Real moon phase renderer** — real lunar photo with a hemisphere-aware phase terminator and glow
 - **Live astronomy data** — all calculated from Jean Meeus algorithms (no fake data)
