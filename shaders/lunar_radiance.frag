@@ -12,8 +12,10 @@ precision highp float;
 //
 // Model, at a limb-relative point (angle around the Moon, distance d beyond
 // the limb in Moon radii):
-//   radiance = radial(d) * mix(darkSide(d), 1, lit) * tint(d)
-//   radial   two exponentials (tight core + wide bloom), faded to 0 at reach
+//   radiance = (rim + corona + haze) * mix(darkSide(d), 1, lit)
+//   rim      a thin, bright, near-white edge hugging the limb
+//   corona   a blue band with a soft outer edge
+//   haze     a wide, faint, deeper-blue bloom, faded to 0 at reach
 //   lit      is the surface just inside this part of the limb sunlit?
 //            Soft window on dot(surface normal, sun), scaled by the phase so a
 //            full moon is lit all round and a new moon not at all.
@@ -22,13 +24,15 @@ precision highp float;
 uniform vec2 uSize;        // floats 0-1:   canvas size in pixels
 uniform vec3 uSun;         // floats 2-4:   Moon-to-Sun unit vector
 uniform float uRadius;     // float 5:      Moon radius in pixels
-uniform vec4 uProfile;     // floats 6-9:   nearAmp, farAmp, nearScale, farScale
-uniform vec3 uFade;        // floats 10-12: fadeStart, reach, intensity
-uniform vec4 uDark;        // floats 13-16: darkNear, darkFar, darkSpan, refIllumination
-uniform vec3 uTerm;        // floats 17-19: windowLo, windowHi, cosPhi
-uniform vec3 uTintNear;    // floats 20-22: colour at the limb
-uniform vec3 uTintFar;     // floats 23-25: colour far from the limb
-uniform float uTintSpan;   // float 26:     distance over which tint changes
+uniform vec2 uRim;         // floats 6-7:   amp, scale
+uniform vec4 uCorona;      // floats 8-11:  amp, edgeStart, edgeEnd, decay
+uniform vec2 uHaze;        // floats 12-13: amp, scale
+uniform vec3 uFade;        // floats 14-16: hazeFadeStart, reach, intensity
+uniform vec4 uDark;        // floats 17-20: darkNear, darkFar, darkSpan, refIllumination
+uniform vec3 uTerm;        // floats 21-23: windowLo, windowHi, cosPhi
+uniform vec3 uTintRim;     // floats 24-26
+uniform vec3 uTintCorona;  // floats 27-29
+uniform vec3 uTintHaze;    // floats 30-32
 
 out vec4 fragColor;
 
@@ -57,20 +61,21 @@ void main() {
   float gain = smoothstep(uTerm.x, cosPhi, sMax);
   float lit = clamp(smoothstep(uTerm.x, uTerm.y, s) / max(winMax, 1e-4), 0.0, 1.0) * gain;
 
-  float radial = uProfile.x * exp(-d / uProfile.z) + uProfile.y * exp(-d / uProfile.w);
-  radial *= 1.0 - smoothstep(uFade.x, uFade.y, d);
+  // Three layers, each its own shape and colour so they stay readable.
+  float rim = uRim.x * exp(-d / uRim.y);
+  float corona = uCorona.x * (1.0 - smoothstep(uCorona.y, uCorona.z, d)) * exp(-d / uCorona.w);
+  float haze = uHaze.x * exp(-d / uHaze.y) * (1.0 - smoothstep(uFade.x, uFade.y, d));
 
   // The dark limb's light is scattered from the lit part, so it scales with how
   // much of the Moon is lit (1 at the reference phase and fuller, 0 at new).
   float darkScale = clamp(((1.0 + uSun.z) * 0.5) / uDark.w, 0.0, 1.0);
   float dark = mix(uDark.x, uDark.y, smoothstep(0.0, uDark.z, d)) * darkScale;
-  float level = radial * mix(dark, 1.0, lit) * uFade.z;
-
-  vec3 tint = mix(uTintNear, uTintFar, smoothstep(0.0, uTintSpan, d));
+  float mask = mix(dark, 1.0, lit) * uFade.z;
+  vec3 layers = rim * uTintRim + corona * uTintCorona + haze * uTintHaze;
 
   // Under one 8-bit step of noise stops banding in the dark, soft falloff.
   float noise = fract(sin(dot(frag, vec2(12.9898, 78.233))) * 43758.5453);
-  vec3 radiance = tint * level * (1.0 + (noise - 0.5) / 255.0);
+  vec3 radiance = layers * mask * (1.0 + (noise - 0.5) / 255.0);
 
   // Alpha 0 with BlendMode.plus adds the RGB to the sky and leaves alpha alone.
   fragColor = vec4(radiance, 0.0);

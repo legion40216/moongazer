@@ -9,40 +9,61 @@ import '../../core/astronomy/moon_lighting.dart';
 /// drawn without it (and the shader is never loaded).
 const bool kLunarRadiance = true;
 
-/// Lunar Radiance: the soft blue-white light that blooms around the Moon.
+/// Lunar Radiance: the light around the Moon, in three readable layers.
 ///
-/// It is not a halo ring. It is brightest on the sunlit limb and fades away
-/// from the Moon over about half a radius; the unlit limb keeps only a faint
-/// trace. All numbers were fitted to a reference render of a 71% waxing
-/// gibbous (see tool/lunar_radiance_reference.py), then checked on every phase.
+/// 1. **Rim**: a thin, bright, near-white edge hugging the limb.
+/// 2. **Corona**: a blue band just outside it, with a soft outer edge.
+/// 3. **Haze**: a wide, faint, deeper-blue bloom that fades out at [reach].
 ///
-/// `shaders/lunar_radiance.frag` does the drawing. [radial] and [lit] repeat
-/// its maths in plain Dart so the fit can be unit-tested.
+/// Each layer has its own width and colour so they stay distinct instead of
+/// blurring into one cloud. All three are brightest on the sunlit limb; the
+/// unlit limb keeps a fainter share (see [darkNear]).
+///
+/// `shaders/lunar_radiance.frag` does the drawing. [rim], [corona], [haze] and
+/// [lit] repeat its maths in plain Dart so it can be unit-tested. To see any
+/// phase without a phone: `tool/lunar_radiance_reference.py`.
 class LunarRadiance {
   const LunarRadiance._();
 
-  // --- Radial profile: how far the light reaches beyond the limb. ---
-  // Distances are in Moon radii, measured from the limb.
+  // Distances below are in Moon radii, measured outwards from the limb.
 
-  /// Brightness of the tight core at the limb (0..1).
-  static const double nearAmp = 0.56;
+  // --- Layer 1: rim ---
 
-  /// Brightness of the wide bloom at the limb (0..1).
-  static const double farAmp = 0.36;
+  /// Brightness of the rim at the limb (0..1).
+  static const double rimAmp = 0.60;
 
-  /// How quickly the core fades with distance.
-  static const double nearScale = 0.09;
+  /// How thin the rim is. Smaller is crisper.
+  static const double rimScale = 0.008;
 
-  /// How quickly the wide bloom fades with distance.
-  static const double farScale = 0.40;
+  // --- Layer 2: corona ---
 
-  /// Where the light starts to be forced down to nothing.
-  static const double fadeStart = 0.30;
+  /// Brightness of the corona next to the limb (0..1).
+  static const double coronaAmp = 0.40;
 
-  /// Where the light is exactly zero. Sets the size of the canvas.
+  /// The corona is at full strength up to here, then starts to fall away.
+  static const double coronaEdgeStart = 0.04;
+
+  /// The corona is gone by here. The gap between start and end is its edge.
+  static const double coronaEdgeEnd = 0.15;
+
+  /// Gentle fade inside the corona (larger = flatter).
+  static const double coronaDecay = 1.0;
+
+  // --- Layer 3: haze ---
+
+  /// Brightness of the haze at the limb (0..1).
+  static const double hazeAmp = 0.20;
+
+  /// How quickly the haze fades with distance.
+  static const double hazeScale = 0.18;
+
+  /// Where the haze starts to be forced down to nothing.
+  static const double hazeFadeStart = 0.30;
+
+  /// Where all light is exactly zero. Sets the size of the canvas.
   static const double reach = 0.55;
 
-  /// Overall strength multiplier. 1.0 matches the reference.
+  /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
 
   // --- Dark side: what is left on the unlit limb. ---
@@ -56,7 +77,7 @@ class LunarRadiance {
   /// Distance over which darkNear turns into darkFar.
   static const double darkSpan = 0.35;
 
-  /// The fraction of the Moon lit in the reference render (a 71% gibbous). The
+  /// The fraction of the Moon lit at the reference phase (a 71% gibbous). The
   /// dark limb's light is scattered from the lit part, so it is this strong at
   /// this phase or fuller and fades to nothing at new moon.
   static const double darkRefIllumination = 0.71;
@@ -72,12 +93,10 @@ class LunarRadiance {
   /// How far the sampled surface normal tilts towards the viewer.
   static const double cosPhi = 0.40;
 
-  // --- Colour: white-blue at the limb, deeper blue further out (RGB 0..1). ---
-  static const List<double> tintNear = [0.86, 0.93, 1.0];
-  static const List<double> tintFar = [0.62, 0.75, 1.0];
-
-  /// Distance over which the tint moves from near to far.
-  static const double tintSpan = 0.30;
+  // --- Colours of the three layers (RGB 0..1). ---
+  static const List<double> tintRim = [1.0, 1.0, 1.0];
+  static const List<double> tintCorona = [0.62, 0.80, 1.0];
+  static const List<double> tintHaze = [0.35, 0.52, 1.0];
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the
   /// light is not cut off at the sides (width / this = Moon diameter).
@@ -95,13 +114,26 @@ class LunarRadiance {
   static double darkScale(Vec3 sun) =>
       (((1.0 + sun.z) / 2.0) / darkRefIllumination).clamp(0.0, 1.0).toDouble();
 
-  /// Brightness (0..1, before tint and the dark/lit mix) at distance [d] Moon
-  /// radii beyond the limb. Zero at or past [reach].
-  static double radial(double d) {
+  /// Rim brightness (0..1) at distance [d] beyond the limb.
+  static double rim(double d) {
     if (d <= 0.0 || d >= reach) return 0.0;
-    final raw =
-        nearAmp * math.exp(-d / nearScale) + farAmp * math.exp(-d / farScale);
-    return raw * (1.0 - _smoothstep(fadeStart, reach, d));
+    return rimAmp * math.exp(-d / rimScale);
+  }
+
+  /// Corona brightness (0..1) at distance [d] beyond the limb.
+  static double corona(double d) {
+    if (d <= 0.0 || d >= reach) return 0.0;
+    return coronaAmp *
+        (1.0 - _smoothstep(coronaEdgeStart, coronaEdgeEnd, d)) *
+        math.exp(-d / coronaDecay);
+  }
+
+  /// Haze brightness (0..1) at distance [d] beyond the limb.
+  static double haze(double d) {
+    if (d <= 0.0 || d >= reach) return 0.0;
+    return hazeAmp *
+        math.exp(-d / hazeScale) *
+        (1.0 - _smoothstep(hazeFadeStart, reach, d));
   }
 
   /// How lit the limb is in direction ([dirX], [dirY]) (unit, y up) for the
@@ -159,11 +191,15 @@ class LunarRadiancePainter extends CustomPainter {
     put(sun.y);
     put(sun.z);
     put(discRadius);
-    put(LunarRadiance.nearAmp);
-    put(LunarRadiance.farAmp);
-    put(LunarRadiance.nearScale);
-    put(LunarRadiance.farScale);
-    put(LunarRadiance.fadeStart);
+    put(LunarRadiance.rimAmp);
+    put(LunarRadiance.rimScale);
+    put(LunarRadiance.coronaAmp);
+    put(LunarRadiance.coronaEdgeStart);
+    put(LunarRadiance.coronaEdgeEnd);
+    put(LunarRadiance.coronaDecay);
+    put(LunarRadiance.hazeAmp);
+    put(LunarRadiance.hazeScale);
+    put(LunarRadiance.hazeFadeStart);
     put(LunarRadiance.reach);
     put(LunarRadiance.intensity);
     put(LunarRadiance.darkNear);
@@ -173,13 +209,15 @@ class LunarRadiancePainter extends CustomPainter {
     put(LunarRadiance.windowLo);
     put(LunarRadiance.windowHi);
     put(LunarRadiance.cosPhi);
-    for (final v in LunarRadiance.tintNear) {
-      put(v);
+    for (final tint in [
+      LunarRadiance.tintRim,
+      LunarRadiance.tintCorona,
+      LunarRadiance.tintHaze,
+    ]) {
+      for (final v in tint) {
+        put(v);
+      }
     }
-    for (final v in LunarRadiance.tintFar) {
-      put(v);
-    }
-    put(LunarRadiance.tintSpan);
 
     canvas.drawRect(
       Offset.zero & size,
