@@ -14,35 +14,34 @@ void main() {
   group('LunarRadiance layers', () {
     test('rim is a thin edge: bright at the limb, gone within a few percent',
         () {
-      expect(LunarRadiance.rim(0.008), closeTo(0.2207, 0.002));
-      expect(LunarRadiance.rim(0.05), lessThan(0.002));
+      expect(LunarRadiance.rim(0.01), closeTo(0.1839, 0.002));
+      expect(LunarRadiance.rim(0.05), lessThan(0.005));
       expect(LunarRadiance.rim(0.1), lessThan(0.001));
     });
 
-    test('corona is a band with a soft edge that is gone by its end', () {
-      expect(LunarRadiance.corona(0.02), closeTo(0.392, 0.005));
+    test('corona is a bright band with a soft edge that is gone by its end',
+        () {
+      expect(LunarRadiance.corona(0.02), closeTo(0.4552, 0.005));
       // Half way down its edge it has lost about half its strength.
-      expect(LunarRadiance.corona(0.095), closeTo(0.182, 0.005));
+      expect(LunarRadiance.corona(0.115), closeTo(0.1208, 0.005));
       expect(LunarRadiance.corona(LunarRadiance.coronaEdgeEnd), 0.0);
-      expect(LunarRadiance.corona(0.2), 0.0);
+      expect(LunarRadiance.corona(0.25), 0.0);
     });
 
-    test('haze is wide and faint and outlasts the corona', () {
-      expect(LunarRadiance.haze(0.10), closeTo(0.1148, 0.003));
-      expect(LunarRadiance.haze(0.30), closeTo(0.0378, 0.003));
-      expect(LunarRadiance.haze(0.2), greaterThan(0.05));
-      expect(LunarRadiance.haze(0.2), greaterThan(LunarRadiance.corona(0.2)));
+    test('haze is wide and fainter and outlasts the corona', () {
+      expect(LunarRadiance.haze(0.10), closeTo(0.2150, 0.003));
+      expect(LunarRadiance.haze(0.20), closeTo(0.1540, 0.003));
+      expect(LunarRadiance.haze(0.30), closeTo(0.1104, 0.003));
+      expect(LunarRadiance.haze(0.25), greaterThan(LunarRadiance.corona(0.25)));
     });
 
-    test('each layer leads where it should: rim, then corona, then haze', () {
-      // Right at the limb the rim is the brightest layer ...
-      expect(LunarRadiance.rim(0.002),
-          greaterThan(LunarRadiance.corona(0.002)));
-      // ... a little out the corona is, ...
+    test('each layer leads where it should: corona beside the rim, haze far out',
+        () {
+      // Just outside the rim the corona is the strongest layer ...
       expect(LunarRadiance.corona(0.05),
           greaterThan(LunarRadiance.rim(0.05) + LunarRadiance.haze(0.05)));
-      // ... and further out only the haze is left.
-      expect(LunarRadiance.haze(0.25), greaterThan(0.0));
+      // ... and past its edge only the haze is left.
+      expect(LunarRadiance.haze(0.25), greaterThan(0.05));
       expect(LunarRadiance.corona(0.25), 0.0);
       expect(LunarRadiance.rim(0.25), lessThan(1e-6));
     });

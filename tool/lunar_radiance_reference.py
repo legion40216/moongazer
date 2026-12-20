@@ -15,12 +15,12 @@ import math
 import numpy as np
 from PIL import Image
 
-P = dict(rimAmp=.60, rimScale=.008,
-         coronaAmp=.40, coronaEdgeStart=.04, coronaEdgeEnd=.15, coronaDecay=1.0,
-         hazeAmp=.20, hazeScale=.18, hazeFadeStart=.30, reach=.55, intensity=1.0,
+P = dict(rimAmp=.50, rimScale=.010,
+         coronaAmp=.52, coronaEdgeStart=.05, coronaEdgeEnd=.18, coronaDecay=.15,
+         hazeAmp=.30, hazeScale=.30, hazeFadeStart=.30, reach=.55, intensity=1.0,
          darkNear=.30, darkFar=.19, darkSpan=.35, darkRefIllum=.71,
          windowLo=-.33, windowHi=.90, cosPhi=.40,
-         tintRim=(1.0, 1.0, 1.0), tintCorona=(.62, .80, 1.0), tintHaze=(.35, .52, 1.0))
+         tintRim=(1.0, 1.0, 1.0), tintCorona=(.90, .95, 1.0), tintHaze=(.50, .70, 1.0))
 
 
 def smoothstep(a, b, x):

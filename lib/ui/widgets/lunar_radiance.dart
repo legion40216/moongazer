@@ -12,7 +12,8 @@ const bool kLunarRadiance = true;
 /// Lunar Radiance: the light around the Moon, in three readable layers.
 ///
 /// 1. **Rim**: a thin, bright, near-white edge hugging the limb.
-/// 2. **Corona**: a blue band just outside it, with a soft outer edge.
+/// 2. **Corona**: a bright white-blue band just outside it, with a soft outer
+///    edge. This is the dramatic part.
 /// 3. **Haze**: a wide, faint, deeper-blue bloom that fades out at [reach].
 ///
 /// Each layer has its own width and colour so they stay distinct instead of
@@ -30,32 +31,32 @@ class LunarRadiance {
   // --- Layer 1: rim ---
 
   /// Brightness of the rim at the limb (0..1).
-  static const double rimAmp = 0.60;
+  static const double rimAmp = 0.50;
 
   /// How thin the rim is. Smaller is crisper.
-  static const double rimScale = 0.008;
+  static const double rimScale = 0.010;
 
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.40;
+  static const double coronaAmp = 0.52;
 
   /// The corona is at full strength up to here, then starts to fall away.
-  static const double coronaEdgeStart = 0.04;
+  static const double coronaEdgeStart = 0.05;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.15;
+  static const double coronaEdgeEnd = 0.18;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 1.0;
+  static const double coronaDecay = 0.15;
 
   // --- Layer 3: haze ---
 
   /// Brightness of the haze at the limb (0..1).
-  static const double hazeAmp = 0.20;
+  static const double hazeAmp = 0.30;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.18;
+  static const double hazeScale = 0.30;
 
   /// Where the haze starts to be forced down to nothing.
   static const double hazeFadeStart = 0.30;
@@ -95,8 +96,8 @@ class LunarRadiance {
 
   // --- Colours of the three layers (RGB 0..1). ---
   static const List<double> tintRim = [1.0, 1.0, 1.0];
-  static const List<double> tintCorona = [0.62, 0.80, 1.0];
-  static const List<double> tintHaze = [0.35, 0.52, 1.0];
+  static const List<double> tintCorona = [0.90, 0.95, 1.0];
+  static const List<double> tintHaze = [0.50, 0.70, 1.0];
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the
   /// light is not cut off at the sides (width / this = Moon diameter).
