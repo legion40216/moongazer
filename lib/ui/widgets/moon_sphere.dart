@@ -140,7 +140,7 @@ class _MoonSphereState extends State<MoonSphere> {
     final moonRadius = discDiameter / 2;
     // The painter gets extra pixels around the unchanged lunar disc. The
     // outermost configured layer fits inside this expanded region.
-    final padding = moonRadius * 0.30;
+    final padding = moonRadius * 0.45;
     final paintDiameter = discDiameter + padding * 2;
 
     return SizedBox(
