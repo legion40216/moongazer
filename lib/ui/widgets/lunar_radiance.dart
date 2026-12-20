@@ -48,13 +48,18 @@ class LunarRadiance {
   // --- Dark side: what is left on the unlit limb. ---
 
   /// Share of the lit-side brightness kept on the dark limb, at the limb.
-  static const double darkNear = 0.097;
+  static const double darkNear = 0.30;
 
   /// The same share, far from the limb.
-  static const double darkFar = 0.057;
+  static const double darkFar = 0.19;
 
   /// Distance over which darkNear turns into darkFar.
   static const double darkSpan = 0.35;
+
+  /// The fraction of the Moon lit in the reference render (a 71% gibbous). The
+  /// dark limb's light is scattered from the lit part, so it is this strong at
+  /// this phase or fuller and fades to nothing at new moon.
+  static const double darkRefIllumination = 0.71;
 
   // --- Sun window: which parts of the limb count as lit. ---
 
@@ -85,6 +90,10 @@ class LunarRadiance {
     final t = ((x - a) / (b - a)).clamp(0.0, 1.0).toDouble();
     return t * t * (3.0 - 2.0 * t);
   }
+
+  /// How much of the reference dark-side light a phase keeps (0..1).
+  static double darkScale(Vec3 sun) =>
+      (((1.0 + sun.z) / 2.0) / darkRefIllumination).clamp(0.0, 1.0).toDouble();
 
   /// Brightness (0..1, before tint and the dark/lit mix) at distance [d] Moon
   /// radii beyond the limb. Zero at or past [reach].
@@ -160,6 +169,7 @@ class LunarRadiancePainter extends CustomPainter {
     put(LunarRadiance.darkNear);
     put(LunarRadiance.darkFar);
     put(LunarRadiance.darkSpan);
+    put(LunarRadiance.darkRefIllumination);
     put(LunarRadiance.windowLo);
     put(LunarRadiance.windowHi);
     put(LunarRadiance.cosPhi);

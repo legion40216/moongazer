@@ -89,6 +89,19 @@ void main() {
     });
   });
 
+  group('LunarRadiance.darkScale', () {
+    test('full strength at the reference phase and fuller', () {
+      expect(LunarRadiance.darkScale(sunFor(114.7)), closeTo(1.0, 0.01));
+      expect(LunarRadiance.darkScale(sunFor(180)), 1.0);
+    });
+
+    test('fades with the lit fraction and is nothing at new moon', () {
+      expect(LunarRadiance.darkScale(sunFor(0)), 0.0);
+      expect(LunarRadiance.darkScale(sunFor(60)), closeTo(0.25 / 0.71, 0.02));
+      expect(LunarRadiance.darkScale(sunFor(90)), closeTo(0.5 / 0.71, 0.02));
+    });
+  });
+
   group('LunarRadiance constants', () {
     test('canvas holds the whole reach on every side', () {
       // Disc diameter 200 -> radius 100; canvas radius = 100 * (1 + reach).

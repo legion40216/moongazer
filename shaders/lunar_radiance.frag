@@ -24,11 +24,11 @@ uniform vec3 uSun;         // floats 2-4:   Moon-to-Sun unit vector
 uniform float uRadius;     // float 5:      Moon radius in pixels
 uniform vec4 uProfile;     // floats 6-9:   nearAmp, farAmp, nearScale, farScale
 uniform vec3 uFade;        // floats 10-12: fadeStart, reach, intensity
-uniform vec3 uDark;        // floats 13-15: darkNear, darkFar, darkSpan
-uniform vec3 uTerm;        // floats 16-18: windowLo, windowHi, cosPhi
-uniform vec3 uTintNear;    // floats 19-21: colour at the limb
-uniform vec3 uTintFar;     // floats 22-24: colour far from the limb
-uniform float uTintSpan;   // float 25:     distance over which tint changes
+uniform vec4 uDark;        // floats 13-16: darkNear, darkFar, darkSpan, refIllumination
+uniform vec3 uTerm;        // floats 17-19: windowLo, windowHi, cosPhi
+uniform vec3 uTintNear;    // floats 20-22: colour at the limb
+uniform vec3 uTintFar;     // floats 23-25: colour far from the limb
+uniform float uTintSpan;   // float 26:     distance over which tint changes
 
 out vec4 fragColor;
 
@@ -60,7 +60,10 @@ void main() {
   float radial = uProfile.x * exp(-d / uProfile.z) + uProfile.y * exp(-d / uProfile.w);
   radial *= 1.0 - smoothstep(uFade.x, uFade.y, d);
 
-  float dark = mix(uDark.x, uDark.y, smoothstep(0.0, uDark.z, d));
+  // The dark limb's light is scattered from the lit part, so it scales with how
+  // much of the Moon is lit (1 at the reference phase and fuller, 0 at new).
+  float darkScale = clamp(((1.0 + uSun.z) * 0.5) / uDark.w, 0.0, 1.0);
+  float dark = mix(uDark.x, uDark.y, smoothstep(0.0, uDark.z, d)) * darkScale;
   float level = radial * mix(dark, 1.0, lit) * uFade.z;
 
   vec3 tint = mix(uTintNear, uTintFar, smoothstep(0.0, uTintSpan, d));

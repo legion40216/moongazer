@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image
 
 P = dict(nearAmp=.56, farAmp=.36, nearScale=.09, farScale=.40, fadeStart=.30,
-         reach=.55, intensity=1.0, darkNear=.097, darkFar=.057, darkSpan=.35,
+         reach=.55, intensity=1.0, darkNear=.30, darkFar=.19, darkSpan=.35, darkRefIllum=.71,
          windowLo=-.33, windowHi=.90, cosPhi=.40,
          tintNear=(.86, .93, 1.0), tintFar=(.62, .75, 1.0), tintSpan=.30)
 
@@ -40,6 +40,7 @@ def radiance(p, sun, q=P):
     radial = q["nearAmp"] * np.exp(-d / q["nearScale"]) + q["farAmp"] * np.exp(-d / q["farScale"])
     radial = radial * (1 - smoothstep(q["fadeStart"], q["reach"], d))
     dark = q["darkNear"] + (q["darkFar"] - q["darkNear"]) * smoothstep(0, q["darkSpan"], d)
+    dark = dark * min(max(((1 + sun[2]) / 2) / q["darkRefIllum"], 0), 1)
     level = radial * (dark + (1 - dark) * lit) * q["intensity"]
     t = smoothstep(0, q["tintSpan"], d)[..., None]
     tint = np.array(q["tintNear"]) * (1 - t) + np.array(q["tintFar"]) * t
