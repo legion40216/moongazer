@@ -42,10 +42,11 @@ void main() {
     return;
   }
 
-  // Projected limb direction. Combining its azimuth with the Sun's view-axis
-  // component makes the entire limb sunlit at full Moon and dark at new Moon.
+  // Projected limb direction. Only the Sun component in the image plane
+  // belongs in the local silhouette alignment; adding uSun.z at full strength
+  // biases every point on the limb and makes the dark side glow too brightly.
   vec2 rimDirection = p / max(r, 1e-6);
-  float sunAlignment = dot(rimDirection, uSun.xy) + uSun.z;
+  float sunAlignment = dot(rimDirection, uSun.xy);
   float phaseFactor = smoothstep(
     PHASE_BIAS - PHASE_WRAP,
     PHASE_BIAS + PHASE_WRAP,
