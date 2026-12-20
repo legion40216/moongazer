@@ -11,6 +11,38 @@ import 'moon_canvas_widget.dart';
 /// back to the photo-plus-shadow [MoonCanvasWidget] everywhere.
 const bool kUseShaderMoon = true;
 
+/// Master multiplier for the exterior lunar radiance. Set to zero to disable
+/// every glow contribution without changing the Moon surface renderer.
+const double kMoonRadianceStrength = 1.0;
+
+/// Independent look-and-feel controls for the four exterior contributions.
+/// Radii are fractions of the projected lunar radius; falloff is exponential.
+abstract final class MoonRadianceTuning {
+  // Inner silver-white rim.
+  static const double innerIntensity = 0.13;
+  static const double innerRadius = 0.025;
+  static const double innerFalloff = 1.35;
+  static const Color innerColor = Color(0xFFEAF1FF);
+
+  // Ice-blue / cobalt mid corona: the main visual character.
+  static const double midIntensity = 0.115;
+  static const double midRadius = 0.145;
+  static const double midFalloff = 1.65;
+  static const Color midColor = Color(0xFF78A9FF);
+
+  // Wide, faint indigo-blue outer aureole.
+  static const double outerIntensity = 0.055;
+  static const double outerRadius = 0.285;
+  static const double outerFalloff = 1.8;
+  static const Color outerColor = Color(0xFF394FAD);
+
+  // Optional near-symmetrical ambient night-sky bloom.
+  static const double ambientIntensity = 0.035;
+  static const double ambientRadius = 0.30;
+  static const double ambientFalloff = 1.9;
+  static const Color ambientColor = Color(0xFF526FC4);
+}
+
 /// The GPU resources, loaded once and shared by every [MoonSphere].
 class _MoonGpuAssets {
   final ui.FragmentProgram program;
@@ -104,7 +136,13 @@ class _MoonSphereState extends State<MoonSphere> {
       );
 
   Widget _gpuMoon(_MoonGpuAssets assets, ui.FragmentShader shader) {
-    final d = widget.size - 4; // same disc radius as MoonCanvasWidget
+    final discDiameter = widget.size - 4; // same disc diameter as the 2D moon
+    final moonRadius = discDiameter / 2;
+    // The painter gets extra pixels around the unchanged lunar disc. The
+    // outermost configured layer fits inside this expanded region.
+    final padding = moonRadius * 0.45;
+    final paintDiameter = discDiameter + padding * 2;
+
     return SizedBox(
       width: widget.size,
       height: widget.size,
@@ -112,20 +150,27 @@ class _MoonSphereState extends State<MoonSphere> {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          SizedBox(
-            width: d,
-            height: d,
-            child: CustomPaint(
-              painter: _MoonShaderPainter(
-                shader: shader,
-                color: assets.color,
-                normal: assets.normal,
-                sun: MoonLighting.sunDirection(
-                  elongationDeg: widget.elongation,
-                  isNorthern: widget.isNorthernHemisphere,
+          OverflowBox(
+            minWidth: paintDiameter,
+            maxWidth: paintDiameter,
+            minHeight: paintDiameter,
+            maxHeight: paintDiameter,
+            child: SizedBox(
+              width: paintDiameter,
+              height: paintDiameter,
+              child: CustomPaint(
+                painter: _MoonShaderPainter(
+                  shader: shader,
+                  color: assets.color,
+                  normal: assets.normal,
+                  moonRadius: moonRadius,
+                  sun: MoonLighting.sunDirection(
+                    elongationDeg: widget.elongation,
+                    isNorthern: widget.isNorthernHemisphere,
+                  ),
+                  bodyToView: widget.orientation
+                      .bodyToView(isNorthern: widget.isNorthernHemisphere),
                 ),
-                bodyToView: widget.orientation
-                    .bodyToView(isNorthern: widget.isNorthernHemisphere),
               ),
             ),
           ),
@@ -176,10 +221,11 @@ class _MoonShaderPainter extends CustomPainter {
   final ui.FragmentShader shader;
   final ui.Image color;
   final ui.Image normal;
+  final double moonRadius;
   final Vec3 sun;
   final Mat3 bodyToView;
 
-  // Look-and-feel knobs: tune these on a real device.
+  // Existing lunar surface tuning knobs: intentionally unchanged.
   static const double earthshine = 0.04;
   static const double relief = 1.0;
   static const double softness = 0.14;
@@ -188,9 +234,21 @@ class _MoonShaderPainter extends CustomPainter {
     required this.shader,
     required this.color,
     required this.normal,
+    required this.moonRadius,
     required this.sun,
     required this.bodyToView,
   });
+
+  static void _setColor(
+    ui.FragmentShader shader,
+    int offset,
+    Color color,
+  ) {
+    shader
+      ..setFloat(offset, color.red / 255.0)
+      ..setFloat(offset + 1, color.green / 255.0)
+      ..setFloat(offset + 2, color.blue / 255.0);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -215,8 +273,28 @@ class _MoonShaderPainter extends CustomPainter {
       ..setFloat(14, earthshine)
       ..setFloat(15, relief)
       ..setFloat(16, softness)
+      ..setFloat(17, moonRadius)
+      ..setFloat(18, MoonRadianceTuning.innerIntensity)
+      ..setFloat(19, MoonRadianceTuning.innerRadius)
+      ..setFloat(20, MoonRadianceTuning.innerFalloff)
+      ..setFloat(21, MoonRadianceTuning.midIntensity)
+      ..setFloat(22, MoonRadianceTuning.midRadius)
+      ..setFloat(23, MoonRadianceTuning.midFalloff)
+      ..setFloat(24, MoonRadianceTuning.outerIntensity)
+      ..setFloat(25, MoonRadianceTuning.outerRadius)
+      ..setFloat(26, MoonRadianceTuning.outerFalloff)
+      ..setFloat(27, MoonRadianceTuning.ambientIntensity)
+      ..setFloat(28, MoonRadianceTuning.ambientRadius)
+      ..setFloat(29, MoonRadianceTuning.ambientFalloff)
+      ..setFloat(30, kMoonRadianceStrength)
       ..setImageSampler(0, color)
       ..setImageSampler(1, normal);
+
+    _setColor(shader, 31, MoonRadianceTuning.innerColor);
+    _setColor(shader, 34, MoonRadianceTuning.midColor);
+    _setColor(shader, 37, MoonRadianceTuning.outerColor);
+    _setColor(shader, 40, MoonRadianceTuning.ambientColor);
+
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
