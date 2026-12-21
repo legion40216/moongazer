@@ -112,7 +112,7 @@ class _MoonSphereState extends State<MoonSphere> {
         size: widget.size,
       );
 
-  /// The radiance, drawn behind the disc in a square larger than the Moon. It
+  /// The radiance, drawn over the disc in a square larger than the Moon. It
   /// overflows this widget's box (which keeps reporting [MoonSphere.size]).
   /// Its own repaint boundary means it is drawn again only when the phase
   /// changes, not on every frame of a drag.
@@ -150,7 +150,6 @@ class _MoonSphereState extends State<MoonSphere> {
         alignment: Alignment.center,
         clipBehavior: Clip.none,
         children: [
-          if (_radianceShader != null) _radiance(_radianceShader!, d),
           SizedBox(
             width: d,
             height: d,
@@ -168,6 +167,9 @@ class _MoonSphereState extends State<MoonSphere> {
               ),
             ),
           ),
+          // On top of the disc: outside the Moon it only adds light to the
+          // sky, and its rim also bleeds a little inwards onto the Moon's edge.
+          if (_radianceShader != null) _radiance(_radianceShader!, d),
         ],
       ),
     );

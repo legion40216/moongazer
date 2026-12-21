@@ -6,7 +6,7 @@ in numpy, so the look can be tuned and checked on any phase without a phone.
 
 Usage : python tool/lunar_radiance_reference.py [--out phases.png]
 Output: one row of six moons (new, 8% / 25% crescent, quarter, gibbous, full)
-        with the radiance drawn around a plain lit disc.
+        with the radiance drawn over a plain lit disc.
 Needs : numpy, pillow
 """
 import argparse
@@ -16,8 +16,9 @@ import numpy as np
 from PIL import Image
 
 P = dict(rimAmp=.50, rimScale=.010,
-         coronaAmp=.52, coronaEdgeStart=.05, coronaEdgeEnd=.18, coronaDecay=.15,
-         hazeAmp=.30, hazeScale=.30, hazeFadeStart=.30, reach=.55, intensity=1.0,
+         rimBleedAmp=.45, rimBleedDepth=.045,
+         coronaAmp=.50, coronaEdgeStart=.07, coronaEdgeEnd=.26, coronaDecay=.30,
+         hazeAmp=.22, hazeScale=.14, hazeFadeStart=.34, reach=.52, intensity=1.0,
          darkNear=.30, darkFar=.19, darkSpan=.35, darkRefIllum=.71,
          windowLo=-.33, windowHi=.90, cosPhi=.40,
          tintRim=(1.0, 1.0, 1.0), tintCorona=(.90, .95, 1.0), tintHaze=(.50, .70, 1.0))
@@ -39,18 +40,22 @@ def radiance(p, sun, q=P):
     win_max = float(smoothstep(q["windowLo"], q["windowHi"], s_max))
     gain = float(smoothstep(q["windowLo"], q["cosPhi"], s_max))
     lit = np.clip(smoothstep(q["windowLo"], q["windowHi"], s) / max(win_max, 1e-4), 0, 1) * gain
-    rim = q["rimAmp"] * np.exp(-d / q["rimScale"])
-    corona = (q["coronaAmp"] * (1 - smoothstep(q["coronaEdgeStart"], q["coronaEdgeEnd"], d))
-              * np.exp(-d / q["coronaDecay"]))
-    haze = (q["hazeAmp"] * np.exp(-d / q["hazeScale"])
-            * (1 - smoothstep(q["hazeFadeStart"], q["reach"], d)))
-    dark = q["darkNear"] + (q["darkFar"] - q["darkNear"]) * smoothstep(0, q["darkSpan"], d)
+    outer = np.maximum(d, 0.0)
+    rim = np.where(d > 0, q["rimAmp"] * np.exp(-outer / q["rimScale"]),
+                   q["rimBleedAmp"] * np.exp(np.minimum(d, 0.0) / q["rimBleedDepth"]))
+    corona = (q["coronaAmp"] * (1 - smoothstep(q["coronaEdgeStart"], q["coronaEdgeEnd"], outer))
+              * np.exp(-outer / q["coronaDecay"]))
+    haze = (q["hazeAmp"] * np.exp(-outer / q["hazeScale"])
+            * (1 - smoothstep(q["hazeFadeStart"], q["reach"], outer)))
+    corona = np.where(d > 0, corona, 0.0)
+    haze = np.where(d > 0, haze, 0.0)
+    dark = q["darkNear"] + (q["darkFar"] - q["darkNear"]) * smoothstep(0, q["darkSpan"], outer)
     dark = dark * min(max(((1 + sun[2]) / 2) / q["darkRefIllum"], 0), 1)
     mask = (dark + (1 - dark) * lit)[..., None] * q["intensity"]
     layers = (rim[..., None] * np.array(q["tintRim"]) + corona[..., None] * np.array(q["tintCorona"])
               + haze[..., None] * np.array(q["tintHaze"]))
     out = layers * mask
-    out[(d <= 0) | (d >= q["reach"])] = 0
+    out[(d >= q["reach"]) | (d <= -6.0 * q["rimBleedDepth"])] = 0
     return out
 
 
@@ -65,12 +70,13 @@ def main():
         sun = (math.sqrt(max(0.0, 1 - c * c)), 0.0, c)
         yy, xx = np.mgrid[0:size, 0:size]
         p = np.stack([(xx - size / 2) / rad, -(yy - size / 2) / rad], -1)
-        img = radiance(p, sun) * 255
+        glow = radiance(p, sun) * 255
+        img = glow.copy()
         r = np.hypot(p[..., 0], p[..., 1])
         nz = np.sqrt(np.clip(1 - r ** 2, 0, 1))
         lam = np.clip(p[..., 0] * sun[0] + p[..., 1] * sun[1] + nz * sun[2], 0, 1)
         disc = r <= 1
-        img[disc] = lam[disc, None] * 170 + 4
+        img[disc] = lam[disc, None] * 170 + 4 + glow[disc]   # glow is drawn over the disc
         tiles.append(np.clip(img, 0, 255).astype(np.uint8))
     Image.fromarray(np.concatenate(tiles, 1)).save(args.out)
     print("wrote", args.out)

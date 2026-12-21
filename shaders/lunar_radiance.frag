@@ -5,8 +5,9 @@ precision highp float;
 
 // Lunar Radiance: the soft light that blooms around the Moon's limb.
 //
-// Drawn in a square canvas behind the opaque Moon disc, added to the sky
-// (BlendMode.plus). View frame: x right, y up, z towards the viewer. Every
+// Drawn in a square canvas over the Moon disc, added to what is below
+// (BlendMode.plus): outside the Moon that is the sky; just inside its edge the
+// rim bleeds a little onto the Moon. View frame: x right, y up, z towards the viewer. Every
 // number comes from Dart: lib/ui/widgets/lunar_radiance.dart is the one place
 // to tune it, and it repeats this maths so it can be unit-tested.
 //
@@ -33,6 +34,7 @@ uniform vec3 uTerm;        // floats 21-23: windowLo, windowHi, cosPhi
 uniform vec3 uTintRim;     // floats 24-26
 uniform vec3 uTintCorona;  // floats 27-29
 uniform vec3 uTintHaze;    // floats 30-32
+uniform vec2 uBleed;       // floats 33-34: rim bleed inwards: amp, depth
 
 out vec4 fragColor;
 
@@ -43,7 +45,8 @@ void main() {
 
   float r = length(p);
   float d = r - 1.0;
-  if (d <= 0.0 || d >= uFade.y) {
+  // Outside the reach, or deep inside the disc: nothing to add.
+  if (d >= uFade.y || d <= -6.0 * uBleed.y) {
     fragColor = vec4(0.0);
     return;
   }
@@ -61,15 +64,22 @@ void main() {
   float gain = smoothstep(uTerm.x, cosPhi, sMax);
   float lit = clamp(smoothstep(uTerm.x, uTerm.y, s) / max(winMax, 1e-4), 0.0, 1.0) * gain;
 
-  // Three layers, each its own shape and colour so they stay readable.
-  float rim = uRim.x * exp(-d / uRim.y);
-  float corona = uCorona.x * (1.0 - smoothstep(uCorona.y, uCorona.z, d)) * exp(-d / uCorona.w);
-  float haze = uHaze.x * exp(-d / uHaze.y) * (1.0 - smoothstep(uFade.x, uFade.y, d));
+  // Three layers outside the limb, each its own shape and colour so they stay
+  // readable. Just inside the limb only the rim continues, fading inwards.
+  float outer = max(d, 0.0);
+  float rim = (d > 0.0) ? uRim.x * exp(-outer / uRim.y)
+                        : uBleed.x * exp(d / uBleed.y);
+  float corona = uCorona.x * (1.0 - smoothstep(uCorona.y, uCorona.z, outer)) * exp(-outer / uCorona.w);
+  float haze = uHaze.x * exp(-outer / uHaze.y) * (1.0 - smoothstep(uFade.x, uFade.y, outer));
+  if (d <= 0.0) {
+    corona = 0.0;
+    haze = 0.0;
+  }
 
   // The dark limb's light is scattered from the lit part, so it scales with how
   // much of the Moon is lit (1 at the reference phase and fuller, 0 at new).
   float darkScale = clamp(((1.0 + uSun.z) * 0.5) / uDark.w, 0.0, 1.0);
-  float dark = mix(uDark.x, uDark.y, smoothstep(0.0, uDark.z, d)) * darkScale;
+  float dark = mix(uDark.x, uDark.y, smoothstep(0.0, uDark.z, outer)) * darkScale;
   float mask = mix(dark, 1.0, lit) * uFade.z;
   vec3 layers = rim * uTintRim + corona * uTintCorona + haze * uTintHaze;
 
