@@ -14,13 +14,13 @@ const bool kLunarRadiance = true;
 /// 1. **Rim**: a thin, bright, near-white edge hugging the limb. It also
 ///    bleeds a little inwards, lighting the edge of the Moon itself.
 /// 2. **Corona**: a bright white-blue band just outside it, with a soft outer
-///    edge. This is the dramatic part.
-/// 3. **Haze**: a fainter, deeper-blue band behind the corona that fades out
-///    at [reach], kept fairly tight so it does not turn into a cloud.
+///    edge. Sunlit half of the limb only.
+/// 3. **Haze**: a fainter, deeper-blue band behind the corona, with its own
+///    outer edge at [reach]. Sunlit half of the limb only.
 ///
 /// Each layer has its own width and colour so they stay distinct instead of
-/// blurring into one cloud. All three are brightest on the sunlit limb; the
-/// unlit limb keeps a fainter share (see [darkNear]).
+/// blurring into one cloud. Only the rim reaches onto the unlit limb, with a
+/// fainter share (see [darkNear]); corona and haze end at the terminator.
 ///
 /// `shaders/lunar_radiance.frag` does the drawing. [rim], [corona], [haze] and
 /// [lit] repeat its maths in plain Dart so it can be unit-tested. To see any
@@ -33,17 +33,17 @@ class LunarRadiance {
   // --- Layer 1: rim ---
 
   /// Brightness of the rim at the limb (0..1).
-  static const double rimAmp = 0.50;
+  static const double rimAmp = 0.90;
 
   /// How thin the rim is. Smaller is crisper.
-  static const double rimScale = 0.010;
+  static const double rimScale = 0.018;
 
   /// How bright the rim is just inside the limb, where it bleeds onto the Moon
   /// (0..1). Drawn over the disc, so it lights the Moon's edge.
-  static const double rimBleedAmp = 0.45;
+  static const double rimBleedAmp = 0.60;
 
   /// How far (in Moon radii) the rim bleeds inwards before it has faded to 1/e.
-  static const double rimBleedDepth = 0.045;
+  static const double rimBleedDepth = 0.060;
 
   // --- Layer 2: corona ---
 
@@ -62,10 +62,10 @@ class LunarRadiance {
   // --- Layer 3: haze ---
 
   /// Brightness of the haze at the limb (0..1).
-  static const double hazeAmp = 0.22;
+  static const double hazeAmp = 0.24;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.14;
+  static const double hazeScale = 0.90;
 
   /// Where the haze starts to be forced down to nothing.
   static const double hazeFadeStart = 0.34;
@@ -76,7 +76,16 @@ class LunarRadiance {
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
 
-  // --- Dark side: what is left on the unlit limb. ---
+  // --- Sunlit half: corona and haze stop at the terminator. ---
+
+  /// Where the corona and haze start to appear, as cos(angle from the Sun's
+  /// direction around the limb). 0 is exactly the terminator.
+  static const double limbEdgeLo = 0.0;
+
+  /// Where they reach full strength (0.5 = 60 degrees from the Sun).
+  static const double limbEdgeHi = 0.5;
+
+  // --- Dark side: what is left on the unlit limb (the rim only). ---
 
   /// Share of the lit-side brightness kept on the dark limb, at the limb.
   static const double darkNear = 0.30;
@@ -128,6 +137,20 @@ class LunarRadiance {
   static double rim(double d) {
     if (d <= 0.0 || d >= reach) return 0.0;
     return rimAmp * math.exp(-d / rimScale);
+  }
+
+  /// How much of the corona and haze this limb direction ([dirX], [dirY], unit,
+  /// y up) gets: 1 on the sunlit half, 0 from the terminator onwards. Near full
+  /// moon the whole limb is lit; at new moon none of it is.
+  static double limbLit(Vec3 sun, double dirX, double dirY) {
+    final sxy = math.sqrt(sun.x * sun.x + sun.y * sun.y);
+    final cosD = (dirX * sun.x + dirY * sun.y) / math.max(sxy, 1e-4);
+    final edge = _smoothstep(limbEdgeLo, limbEdgeHi, cosD);
+    final spread = _smoothstep(0.0, 0.5, sxy);
+    final sinPhi = math.sqrt(1.0 - cosPhi * cosPhi);
+    final sMax = sinPhi * sxy + cosPhi * sun.z;
+    final gain = _smoothstep(windowLo, cosPhi, sMax);
+    return ((1.0 - spread) + spread * edge) * gain;
   }
 
   /// Rim brightness (0..1) just inside the limb, at [d] (negative, in Moon
@@ -237,6 +260,8 @@ class LunarRadiancePainter extends CustomPainter {
     }
     put(LunarRadiance.rimBleedAmp);
     put(LunarRadiance.rimBleedDepth);
+    put(LunarRadiance.limbEdgeLo);
+    put(LunarRadiance.limbEdgeHi);
 
     canvas.drawRect(
       Offset.zero & size,

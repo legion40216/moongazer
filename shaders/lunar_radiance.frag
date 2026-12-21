@@ -13,10 +13,10 @@ precision highp float;
 //
 // Model, at a limb-relative point (angle around the Moon, distance d beyond
 // the limb in Moon radii):
-//   radiance = (rim + corona + haze) * mix(darkSide(d), 1, lit)
+//   radiance = rim * mix(darkSide, 1, lit)  +  (corona + haze) * sunlitHalf
 //   rim      a thin, bright, near-white edge hugging the limb
-//   corona   a blue band with a soft outer edge
-//   haze     a wide, faint, deeper-blue bloom, faded to 0 at reach
+//   corona   a bright white-blue band with a soft outer edge
+//   haze     a fainter deeper-blue band behind it with its own outer edge
 //   lit      is the surface just inside this part of the limb sunlit?
 //            Soft window on dot(surface normal, sun), scaled by the phase so a
 //            full moon is lit all round and a new moon not at all.
@@ -35,6 +35,7 @@ uniform vec3 uTintRim;     // floats 24-26
 uniform vec3 uTintCorona;  // floats 27-29
 uniform vec3 uTintHaze;    // floats 30-32
 uniform vec2 uBleed;       // floats 33-34: rim bleed inwards: amp, depth
+uniform vec2 uEdge;        // floats 35-36: corona/haze limb edge: start, end
 
 out vec4 fragColor;
 
@@ -80,12 +81,23 @@ void main() {
   // much of the Moon is lit (1 at the reference phase and fuller, 0 at new).
   float darkScale = clamp(((1.0 + uSun.z) * 0.5) / uDark.w, 0.0, 1.0);
   float dark = mix(uDark.x, uDark.y, smoothstep(0.0, uDark.z, outer)) * darkScale;
+  // The rim keeps a faint share on the dark limb ...
   float mask = mix(dark, 1.0, lit) * uFade.z;
-  vec3 layers = rim * uTintRim + corona * uTintCorona + haze * uTintHaze;
+
+  // ... but the corona and haze stay on the sunlit half of the limb and end at
+  // the terminator (limb normal . Sun > 0). Near full moon the Sun points at
+  // the viewer, so the whole limb counts as lit; at new moon `gain` is 0.
+  float sxy = length(uSun.xy);
+  float cosD = dot(dir, uSun.xy) / max(sxy, 1e-4);
+  float edge = smoothstep(uEdge.x, uEdge.y, cosD);
+  float lit2 = mix(1.0, edge, smoothstep(0.0, 0.5, sxy)) * gain * uFade.z;
+
+  vec3 layers = rim * uTintRim * mask +
+                (corona * uTintCorona + haze * uTintHaze) * lit2;
 
   // Under one 8-bit step of noise stops banding in the dark, soft falloff.
   float noise = fract(sin(dot(frag, vec2(12.9898, 78.233))) * 43758.5453);
-  vec3 radiance = layers * mask * (1.0 + (noise - 0.5) / 255.0);
+  vec3 radiance = layers * (1.0 + (noise - 0.5) / 255.0);
 
   // Alpha 0 with BlendMode.plus adds the RGB to the sky and leaves alpha alone.
   fragColor = vec4(radiance, 0.0);

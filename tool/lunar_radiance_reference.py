@@ -15,10 +15,11 @@ import math
 import numpy as np
 from PIL import Image
 
-P = dict(rimAmp=.50, rimScale=.010,
-         rimBleedAmp=.45, rimBleedDepth=.045,
+P = dict(rimAmp=.90, rimScale=.018,
+         rimBleedAmp=.60, rimBleedDepth=.060,
          coronaAmp=.50, coronaEdgeStart=.07, coronaEdgeEnd=.26, coronaDecay=.30,
-         hazeAmp=.22, hazeScale=.14, hazeFadeStart=.34, reach=.52, intensity=1.0,
+         hazeAmp=.24, hazeScale=.90, hazeFadeStart=.34, reach=.52,
+         limbEdgeLo=0.0, limbEdgeHi=0.5, intensity=1.0,
          darkNear=.30, darkFar=.19, darkSpan=.35, darkRefIllum=.71,
          windowLo=-.33, windowHi=.90, cosPhi=.40,
          tintRim=(1.0, 1.0, 1.0), tintCorona=(.90, .95, 1.0), tintHaze=(.50, .70, 1.0))
@@ -51,10 +52,16 @@ def radiance(p, sun, q=P):
     haze = np.where(d > 0, haze, 0.0)
     dark = q["darkNear"] + (q["darkFar"] - q["darkNear"]) * smoothstep(0, q["darkSpan"], outer)
     dark = dark * min(max(((1 + sun[2]) / 2) / q["darkRefIllum"], 0), 1)
-    mask = (dark + (1 - dark) * lit)[..., None] * q["intensity"]
-    layers = (rim[..., None] * np.array(q["tintRim"]) + corona[..., None] * np.array(q["tintCorona"])
-              + haze[..., None] * np.array(q["tintHaze"]))
-    out = layers * mask
+    mask = (dark + (1 - dark) * lit)[..., None] * q["intensity"]          # rim: keeps a dark share
+    # Corona and haze stay on the sunlit half of the limb, ending at the terminator.
+    sxy = math.hypot(sun[0], sun[1])
+    cos_d = (dirv[..., 0] * sun[0] + dirv[..., 1] * sun[1]) / max(sxy, 1e-6)
+    edge = smoothstep(q["limbEdgeLo"], q["limbEdgeHi"], cos_d)
+    spread = float(smoothstep(0.0, 0.5, sxy))
+    lit2 = ((1 - spread) + spread * edge) * gain * q["intensity"]
+    layers = (rim[..., None] * np.array(q["tintRim"]) * mask
+              + (corona[..., None] * np.array(q["tintCorona"]) + haze[..., None] * np.array(q["tintHaze"])) * lit2[..., None])
+    out = layers
     out[(d >= q["reach"]) | (d <= -6.0 * q["rimBleedDepth"])] = 0
     return out
 
