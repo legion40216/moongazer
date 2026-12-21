@@ -13,10 +13,12 @@ precision highp float;
 //
 // Model, at a limb-relative point (angle around the Moon, distance d beyond
 // the limb in Moon radii):
-//   radiance = rim * mix(darkSide, 1, lit)  +  (corona + haze) * sunlitHalf
+//   radiance = rim * mix(darkSide, 1, lit) + corona * litC + haze * litH
 //   rim      a thin, bright, near-white edge hugging the limb
-//   corona   a bright white-blue band with a soft outer edge
-//   haze     a fainter deeper-blue band behind it with its own outer edge
+//   corona   a white-blue glow that fades out by ~0.3 radii
+//   haze     a fainter, deeper-blue glow that fades out by ~0.5
+//   The layers overlap and hand over to each other; colour (white -> blue)
+//   tells them apart, not hard edges.
 //   lit      is the surface just inside this part of the limb sunlit?
 //            Soft window on dot(surface normal, sun), scaled by the phase so a
 //            full moon is lit all round and a new moon not at all.
@@ -35,7 +37,7 @@ uniform vec3 uTintRim;     // floats 24-26
 uniform vec3 uTintCorona;  // floats 27-29
 uniform vec3 uTintHaze;    // floats 30-32
 uniform vec2 uBleed;       // floats 33-34: rim bleed inwards: amp, depth
-uniform vec2 uEdge;        // floats 35-36: corona/haze limb edge: start, end
+uniform vec4 uEdge;        // floats 35-38: corona limb window lo, hi; haze limb window lo, hi
 
 out vec4 fragColor;
 
@@ -84,16 +86,19 @@ void main() {
   // The rim keeps a faint share on the dark limb ...
   float mask = mix(dark, 1.0, lit) * uFade.z;
 
-  // ... but the corona and haze stay on the sunlit half of the limb and end at
-  // the terminator (limb normal . Sun > 0). Near full moon the Sun points at
-  // the viewer, so the whole limb counts as lit; at new moon `gain` is 0.
+  // ... while the corona and haze follow the sunlit limb and trail off over the
+  // terminator (the corona further than the haze). Near full moon the Sun
+  // points at the viewer, so the whole limb counts as lit; at new moon `gain`
+  // is 0.
   float sxy = length(uSun.xy);
   float cosD = dot(dir, uSun.xy) / max(sxy, 1e-4);
-  float edge = smoothstep(uEdge.x, uEdge.y, cosD);
-  float lit2 = mix(1.0, edge, smoothstep(0.0, 0.5, sxy)) * gain * uFade.z;
+  float spread = smoothstep(0.0, 0.5, sxy);
+  float litC = mix(1.0, smoothstep(uEdge.x, uEdge.y, cosD), spread) * gain * uFade.z;
+  float litH = mix(1.0, smoothstep(uEdge.z, uEdge.w, cosD), spread) * gain * uFade.z;
 
   vec3 layers = rim * uTintRim * mask +
-                (corona * uTintCorona + haze * uTintHaze) * lit2;
+                corona * uTintCorona * litC +
+                haze * uTintHaze * litH;
 
   // Under one 8-bit step of noise stops banding in the dark, soft falloff.
   float noise = fract(sin(dot(frag, vec2(12.9898, 78.233))) * 43758.5453);

@@ -5,7 +5,7 @@ Same maths as shaders/lunar_radiance.frag and lib/ui/widgets/lunar_radiance.dart
 in numpy, so the look can be tuned and checked on any phase without a phone.
 
 Usage : python tool/lunar_radiance_reference.py [--out phases.png]
-Output: one row of six moons (new, 8% / 25% crescent, quarter, gibbous, full)
+Output: one row of six moons (8% / 25% crescent, quarter, 71% and 89% gibbous, full)
         with the radiance drawn over a plain lit disc.
 Needs : numpy, pillow
 """
@@ -15,11 +15,11 @@ import math
 import numpy as np
 from PIL import Image
 
-P = dict(rimAmp=.90, rimScale=.018,
+P = dict(rimAmp=.55, rimScale=.020,
          rimBleedAmp=.60, rimBleedDepth=.060,
-         coronaAmp=.50, coronaEdgeStart=.07, coronaEdgeEnd=.26, coronaDecay=.30,
-         hazeAmp=.24, hazeScale=.90, hazeFadeStart=.34, reach=.52,
-         limbEdgeLo=0.0, limbEdgeHi=0.5, intensity=1.0,
+         coronaAmp=.38, coronaEdgeStart=.0, coronaEdgeEnd=.30, coronaDecay=.08,
+         hazeAmp=.24, hazeScale=.24, hazeFadeStart=.28, reach=.50,
+         coronaLimbLo=-.60, coronaLimbHi=.25, hazeLimbLo=-.30, hazeLimbHi=.30, intensity=1.0,
          darkNear=.30, darkFar=.19, darkSpan=.35, darkRefIllum=.71,
          windowLo=-.33, windowHi=.90, cosPhi=.40,
          tintRim=(1.0, 1.0, 1.0), tintCorona=(.90, .95, 1.0), tintHaze=(.50, .70, 1.0))
@@ -53,14 +53,16 @@ def radiance(p, sun, q=P):
     dark = q["darkNear"] + (q["darkFar"] - q["darkNear"]) * smoothstep(0, q["darkSpan"], outer)
     dark = dark * min(max(((1 + sun[2]) / 2) / q["darkRefIllum"], 0), 1)
     mask = (dark + (1 - dark) * lit)[..., None] * q["intensity"]          # rim: keeps a dark share
-    # Corona and haze stay on the sunlit half of the limb, ending at the terminator.
+    # Corona and haze follow the sunlit limb and trail off over the terminator,
+    # the corona further than the haze; the rim keeps its own dark share above.
     sxy = math.hypot(sun[0], sun[1])
     cos_d = (dirv[..., 0] * sun[0] + dirv[..., 1] * sun[1]) / max(sxy, 1e-6)
-    edge = smoothstep(q["limbEdgeLo"], q["limbEdgeHi"], cos_d)
     spread = float(smoothstep(0.0, 0.5, sxy))
-    lit2 = ((1 - spread) + spread * edge) * gain * q["intensity"]
+    lit_c = ((1 - spread) + spread * smoothstep(q["coronaLimbLo"], q["coronaLimbHi"], cos_d)) * gain * q["intensity"]
+    lit_h = ((1 - spread) + spread * smoothstep(q["hazeLimbLo"], q["hazeLimbHi"], cos_d)) * gain * q["intensity"]
     layers = (rim[..., None] * np.array(q["tintRim"]) * mask
-              + (corona[..., None] * np.array(q["tintCorona"]) + haze[..., None] * np.array(q["tintHaze"])) * lit2[..., None])
+              + corona[..., None] * np.array(q["tintCorona"]) * lit_c[..., None]
+              + haze[..., None] * np.array(q["tintHaze"]) * lit_h[..., None])
     out = layers
     out[(d >= q["reach"]) | (d <= -6.0 * q["rimBleedDepth"])] = 0
     return out
@@ -72,7 +74,7 @@ def main():
     args = ap.parse_args()
     size, rad = 300, 95
     tiles = []
-    for illum in (0.0, .08, .25, .5, .709, 1.0):
+    for illum in (.08, .25, .5, .709, .89, 1.0):
         c = 2 * illum - 1
         sun = (math.sqrt(max(0.0, 1 - c * c)), 0.0, c)
         yy, xx = np.mgrid[0:size, 0:size]

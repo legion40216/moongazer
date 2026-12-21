@@ -13,14 +13,15 @@ const bool kLunarRadiance = true;
 ///
 /// 1. **Rim**: a thin, bright, near-white edge hugging the limb. It also
 ///    bleeds a little inwards, lighting the edge of the Moon itself.
-/// 2. **Corona**: a bright white-blue band just outside it, with a soft outer
-///    edge. Sunlit half of the limb only.
-/// 3. **Haze**: a fainter, deeper-blue band behind the corona, with its own
-///    outer edge at [reach]. Sunlit half of the limb only.
+/// 2. **Corona**: a white-blue glow just outside it that fades out by about
+///    0.3 radii and trails over the terminator.
+/// 3. **Haze**: a fainter, deeper-blue glow behind the corona that fades out
+///    at [reach] and trails off sooner on the dark side.
 ///
-/// Each layer has its own width and colour so they stay distinct instead of
-/// blurring into one cloud. Only the rim reaches onto the unlit limb, with a
-/// fainter share (see [darkNear]); corona and haze end at the terminator.
+/// The layers overlap and hand over to each other as they fade with distance:
+/// colour (white to deep blue) tells them apart, not hard edges. The rim keeps
+/// a share on the unlit limb (see [darkNear]); corona and haze trail off over
+/// the terminator.
 ///
 /// `shaders/lunar_radiance.frag` does the drawing. [rim], [corona], [haze] and
 /// [lit] repeat its maths in plain Dart so it can be unit-tested. To see any
@@ -33,10 +34,10 @@ class LunarRadiance {
   // --- Layer 1: rim ---
 
   /// Brightness of the rim at the limb (0..1).
-  static const double rimAmp = 0.90;
+  static const double rimAmp = 0.55;
 
   /// How thin the rim is. Smaller is crisper.
-  static const double rimScale = 0.018;
+  static const double rimScale = 0.020;
 
   /// How bright the rim is just inside the limb, where it bleeds onto the Moon
   /// (0..1). Drawn over the disc, so it lights the Moon's edge.
@@ -48,16 +49,16 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.50;
+  static const double coronaAmp = 0.38;
 
   /// The corona is at full strength up to here, then starts to fall away.
-  static const double coronaEdgeStart = 0.07;
+  static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.26;
+  static const double coronaEdgeEnd = 0.30;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.30;
+  static const double coronaDecay = 0.08;
 
   // --- Layer 3: haze ---
 
@@ -65,25 +66,29 @@ class LunarRadiance {
   static const double hazeAmp = 0.24;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.90;
+  static const double hazeScale = 0.24;
 
   /// Where the haze starts to be forced down to nothing.
-  static const double hazeFadeStart = 0.34;
+  static const double hazeFadeStart = 0.28;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 0.52;
+  static const double reach = 0.50;
 
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
 
-  // --- Sunlit half: corona and haze stop at the terminator. ---
+  // --- Sunlit limb: how far corona and haze follow the light round the limb. ---
+  // Windows on cos(angle from the Sun's direction around the limb): 1 = towards
+  // the Sun, 0 = exactly the terminator, negative = onto the dark side.
 
-  /// Where the corona and haze start to appear, as cos(angle from the Sun's
-  /// direction around the limb). 0 is exactly the terminator.
-  static const double limbEdgeLo = 0.0;
+  /// Corona: gone at or below [coronaLimbLo], full strength at [coronaLimbHi].
+  /// It trails well over the terminator onto the dark limb.
+  static const double coronaLimbLo = -0.60;
+  static const double coronaLimbHi = 0.25;
 
-  /// Where they reach full strength (0.5 = 60 degrees from the Sun).
-  static const double limbEdgeHi = 0.5;
+  /// Haze: the same, but it trails off sooner.
+  static const double hazeLimbLo = -0.30;
+  static const double hazeLimbHi = 0.30;
 
   // --- Dark side: what is left on the unlit limb (the rim only). ---
 
@@ -119,7 +124,7 @@ class LunarRadiance {
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the
   /// light is not cut off at the sides (width / this = Moon diameter).
-  static const double viewerWidthDivisor = 1.36;
+  static const double viewerWidthDivisor = 1.34;
 
   /// Side of the square canvas for a Moon disc of [discDiameter].
   static double canvasSide(double discDiameter) => discDiameter * (1.0 + reach);
@@ -139,19 +144,28 @@ class LunarRadiance {
     return rimAmp * math.exp(-d / rimScale);
   }
 
-  /// How much of the corona and haze this limb direction ([dirX], [dirY], unit,
-  /// y up) gets: 1 on the sunlit half, 0 from the terminator onwards. Near full
-  /// moon the whole limb is lit; at new moon none of it is.
-  static double limbLit(Vec3 sun, double dirX, double dirY) {
+  /// How much of a layer this limb direction ([dirX], [dirY], unit, y up) gets,
+  /// for a window [lo]..[hi] on cos(angle from the Sun). Near full moon the whole
+  /// limb is lit; at new moon none of it is.
+  static double limbLit(Vec3 sun, double dirX, double dirY,
+      {required double lo, required double hi}) {
     final sxy = math.sqrt(sun.x * sun.x + sun.y * sun.y);
     final cosD = (dirX * sun.x + dirY * sun.y) / math.max(sxy, 1e-4);
-    final edge = _smoothstep(limbEdgeLo, limbEdgeHi, cosD);
+    final edge = _smoothstep(lo, hi, cosD);
     final spread = _smoothstep(0.0, 0.5, sxy);
     final sinPhi = math.sqrt(1.0 - cosPhi * cosPhi);
     final sMax = sinPhi * sxy + cosPhi * sun.z;
     final gain = _smoothstep(windowLo, cosPhi, sMax);
     return ((1.0 - spread) + spread * edge) * gain;
   }
+
+  /// [limbLit] for the corona.
+  static double coronaLit(Vec3 sun, double dirX, double dirY) =>
+      limbLit(sun, dirX, dirY, lo: coronaLimbLo, hi: coronaLimbHi);
+
+  /// [limbLit] for the haze.
+  static double hazeLit(Vec3 sun, double dirX, double dirY) =>
+      limbLit(sun, dirX, dirY, lo: hazeLimbLo, hi: hazeLimbHi);
 
   /// Rim brightness (0..1) just inside the limb, at [d] (negative, in Moon
   /// radii) from it. Zero outside the Moon and deep inside it.
@@ -260,8 +274,10 @@ class LunarRadiancePainter extends CustomPainter {
     }
     put(LunarRadiance.rimBleedAmp);
     put(LunarRadiance.rimBleedDepth);
-    put(LunarRadiance.limbEdgeLo);
-    put(LunarRadiance.limbEdgeHi);
+    put(LunarRadiance.coronaLimbLo);
+    put(LunarRadiance.coronaLimbHi);
+    put(LunarRadiance.hazeLimbLo);
+    put(LunarRadiance.hazeLimbHi);
 
     canvas.drawRect(
       Offset.zero & size,
