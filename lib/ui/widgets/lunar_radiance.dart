@@ -13,8 +13,8 @@ const bool kLunarRadiance = true;
 ///
 /// 1. **Rim**: a soft, near-white edge hugging the limb. It spreads a little
 ///    outwards and also bleeds inwards, lighting the edge of the Moon itself.
-/// 2. **Corona**: a pale blue-white glow just outside it that fades out by
-///    about 0.3 radii.
+/// 2. **Corona**: a pale blue-white glow just outside it with a long, gentle
+///    shoulder, fading out by about 0.45 radii.
 /// 3. **Haze**: a faint, deeper-blue glow behind the corona. It is the widest
 ///    layer and thins out so gradually into the night sky, reaching exactly
 ///    zero at [reach], that no edge shows.
@@ -41,14 +41,14 @@ class LunarRadiance {
   // --- Layer 1: rim ---
 
   /// Brightness of the rim at the limb (0..1).
-  static const double rimAmp = 0.17;
+  static const double rimAmp = 0.23;
 
   /// How far the rim spreads outwards. Larger is softer.
   static const double rimScale = 0.05;
 
   /// How bright the rim is just inside the limb, where it bleeds onto the Moon
   /// (0..1). Drawn over the disc, so it lights the Moon's edge.
-  static const double rimBleedAmp = 0.30;
+  static const double rimBleedAmp = 0.34;
 
   /// How far (in Moon radii) the rim bleeds inwards before it has faded to 1/e.
   static const double rimBleedDepth = 0.10;
@@ -56,16 +56,16 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.19;
+  static const double coronaAmp = 0.17;
 
   /// The corona is at full strength up to here, then starts to fall away.
   static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.28;
+  static const double coronaEdgeEnd = 0.45;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.12;
+  static const double coronaDecay = 0.25;
 
   // --- Layer 3: haze ---
 
@@ -126,7 +126,7 @@ class LunarRadiance {
   /// Share of the lit-side brightness kept on the dark limb, at the limb. Small:
   /// the dark side has no real glow outside, only a faint rim just inside its
   /// edge (see [rimBleedAmp]) so its round shape does not vanish into the sky.
-  static const double darkNear = 0.20;
+  static const double darkNear = 0.17;
 
   /// The same share, further from the limb. Zero: nothing is left out in space.
   static const double darkFar = 0.0;

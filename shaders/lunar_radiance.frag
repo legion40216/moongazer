@@ -16,7 +16,7 @@ precision highp float;
 //   radiance = rim * mix(darkSide, 1, litRim) + corona * litCorona + haze * litHaze
 //   rim      a soft, near-white edge hugging the limb; it bleeds a little onto
 //            the Moon too
-//   corona   a pale blue-white glow that fades out by ~0.3 radii
+//   corona   a pale blue-white glow with a long, gentle shoulder, out by ~0.45 radii
 //   haze     a faint, deeper-blue glow, the widest layer, thinning out smoothly
 //            to exactly zero at the reach (~0.66) so it has no visible edge
 //   The layers overlap and hand over to each other; colour (white -> blue)
