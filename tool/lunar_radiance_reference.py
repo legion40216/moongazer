@@ -17,12 +17,12 @@ from PIL import Image
 
 P = dict(rimAmp=.55, rimScale=.020,
          rimBleedAmp=.60, rimBleedDepth=.060,
-         coronaAmp=.38, coronaEdgeStart=.0, coronaEdgeEnd=.30, coronaDecay=.08,
-         hazeAmp=.24, hazeScale=.24, hazeFadeStart=.28, reach=.50,
+         coronaAmp=.60, coronaEdgeStart=.0, coronaEdgeEnd=.36, coronaDecay=.11,
+         hazeAmp=.46, hazeScale=.29, hazeFadeStart=.31, reach=.50,
          coronaLimbLo=-.60, coronaLimbHi=.25, hazeLimbLo=-.30, hazeLimbHi=.30, intensity=1.0,
          darkNear=.30, darkFar=.19, darkSpan=.35, darkRefIllum=.71,
          windowLo=-.33, windowHi=.90, cosPhi=.40,
-         tintRim=(1.0, 1.0, 1.0), tintCorona=(.90, .95, 1.0), tintHaze=(.50, .70, 1.0))
+         tintRim=(1.0, 1.0, 1.0), tintCorona=(.70, .85, 1.0), tintHaze=(.38, .60, 1.0))
 
 
 def smoothstep(a, b, x):

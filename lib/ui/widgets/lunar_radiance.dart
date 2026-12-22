@@ -49,27 +49,27 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.38;
+  static const double coronaAmp = 0.60;
 
   /// The corona is at full strength up to here, then starts to fall away.
   static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.30;
+  static const double coronaEdgeEnd = 0.36;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.08;
+  static const double coronaDecay = 0.11;
 
   // --- Layer 3: haze ---
 
   /// Brightness of the haze at the limb (0..1).
-  static const double hazeAmp = 0.24;
+  static const double hazeAmp = 0.46;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.24;
+  static const double hazeScale = 0.29;
 
   /// Where the haze starts to be forced down to nothing.
-  static const double hazeFadeStart = 0.28;
+  static const double hazeFadeStart = 0.31;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
   static const double reach = 0.50;
@@ -119,8 +119,8 @@ class LunarRadiance {
 
   // --- Colours of the three layers (RGB 0..1). ---
   static const List<double> tintRim = [1.0, 1.0, 1.0];
-  static const List<double> tintCorona = [0.90, 0.95, 1.0];
-  static const List<double> tintHaze = [0.50, 0.70, 1.0];
+  static const List<double> tintCorona = [0.70, 0.85, 1.0];
+  static const List<double> tintHaze = [0.38, 0.60, 1.0];
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the
   /// light is not cut off at the sides (width / this = Moon diameter).

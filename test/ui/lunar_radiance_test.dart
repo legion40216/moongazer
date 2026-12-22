@@ -27,27 +27,27 @@ void main() {
       expect(LunarRadiance.rimBleed(-0.5), 0.0);
     });
 
-    test('corona fades smoothly and is gone by its end', () {
-      expect(LunarRadiance.corona(0.02), closeTo(0.2922, 0.004));
-      expect(LunarRadiance.corona(0.05), closeTo(0.1883, 0.004));
-      expect(LunarRadiance.corona(0.10), closeTo(0.0806, 0.004));
-      expect(LunarRadiance.corona(0.20), closeTo(0.0081, 0.003));
+    test('corona is a clear blue glow that fades out by its end', () {
+      expect(LunarRadiance.corona(0.02), closeTo(0.4958, 0.005));
+      expect(LunarRadiance.corona(0.05), closeTo(0.3608, 0.005));
+      expect(LunarRadiance.corona(0.10), closeTo(0.1961, 0.005));
+      expect(LunarRadiance.corona(0.20), closeTo(0.0406, 0.005));
       expect(LunarRadiance.corona(LunarRadiance.coronaEdgeEnd), 0.0);
     });
 
-    test('haze is fainter and wider, fading out towards the reach', () {
-      expect(LunarRadiance.haze(0.05), closeTo(0.1949, 0.004));
-      expect(LunarRadiance.haze(0.10), closeTo(0.1582, 0.004));
-      expect(LunarRadiance.haze(0.20), closeTo(0.1043, 0.004));
-      expect(LunarRadiance.haze(0.30), closeTo(0.0672, 0.004));
-      expect(LunarRadiance.haze(0.45), lessThan(0.01));
+    test('haze is a fainter, wider glow, fading out towards the reach', () {
+      expect(LunarRadiance.haze(0.05), closeTo(0.3872, 0.005));
+      expect(LunarRadiance.haze(0.10), closeTo(0.3258, 0.005));
+      expect(LunarRadiance.haze(0.20), closeTo(0.2308, 0.005));
+      expect(LunarRadiance.haze(0.30), closeTo(0.1635, 0.005));
+      expect(LunarRadiance.haze(0.45), lessThan(0.03));
     });
 
     test('layers hand over: rim goes first, then corona, then haze', () {
       expect(LunarRadiance.rim(0.1), lessThan(LunarRadiance.corona(0.1)));
       expect(LunarRadiance.corona(0.1), lessThan(LunarRadiance.haze(0.1)));
-      expect(LunarRadiance.corona(0.30), 0.0);
-      expect(LunarRadiance.haze(0.30), greaterThan(0.05));
+      expect(LunarRadiance.corona(0.40), 0.0);
+      expect(LunarRadiance.haze(0.40), greaterThan(0.03));
       expect(LunarRadiance.haze(0.45), lessThan(LunarRadiance.haze(0.30)));
     });
 
