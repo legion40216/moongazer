@@ -16,11 +16,11 @@ import numpy as np
 from PIL import Image
 
 DEG = math.pi / 180.0
-P = dict(rimAmp=.28, rimScale=.05,
-         rimBleedAmp=.42, rimBleedDepth=.10,
-         coronaAmp=.30, coronaEdgeStart=.0, coronaEdgeEnd=.30, coronaDecay=.12,
-         hazeAmp=.36, hazeScale=.29, hazeFadeStart=.27, reach=.46, intensity=1.0,
-         darkNear=.30, darkFar=.19, darkSpan=.35, darkRefIllum=.71,
+P = dict(rimAmp=.17, rimScale=.05,
+         rimBleedAmp=.30, rimBleedDepth=.10,
+         coronaAmp=.19, coronaEdgeStart=.0, coronaEdgeEnd=.28, coronaDecay=.12,
+         hazeAmp=.22, hazeScale=.20, hazeFadeStart=.10, reach=.66, intensity=1.0,
+         darkNear=.20, darkFar=.0, darkSpan=.15, darkRefIllum=.71,
          # Lit arc of each layer at the reference phase (half-angle round the limb
          # from the Sun, and how soft its edge is), and how it grows with the phase.
          rimArc=(92 * DEG, 28 * DEG), coronaArc=(101 * DEG, 26 * DEG), hazeArc=(90 * DEG, 17 * DEG),
