@@ -6,6 +6,7 @@ import '../../core/astronomy/moon_calculator.dart';
 import '../../core/astronomy/moon_orientation.dart';
 import '../../providers/providers.dart';
 import '../theme/app_theme.dart';
+import '../widgets/lunar_radiance.dart';
 import '../widgets/moon_sphere.dart';
 import '../widgets/star_field_widget.dart';
 
@@ -113,7 +114,13 @@ class _MoonViewerViewState extends State<MoonViewerView> {
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, box) {
-                      final size = [box.maxWidth - 32, box.maxHeight - 16, 420.0]
+                      // Leave room around the Moon for the radiance (about half a
+                      // radius each side) so it is not cut off on a narrow phone.
+                      final size = [
+                        box.maxWidth / LunarRadiance.viewerWidthDivisor,
+                        box.maxHeight - 16,
+                        420.0
+                      ]
                           .reduce((a, b) => a < b ? a : b)
                           .clamp(120.0, 420.0)
                           .toDouble();
