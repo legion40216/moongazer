@@ -14,7 +14,7 @@ const bool kLunarRadiance = true;
 /// 1. **Rim**: a soft, near-white edge hugging the limb. It spreads a little
 ///    outwards and also bleeds inwards, lighting the edge of the Moon itself.
 /// 2. **Corona**: a pale blue-white glow, clearly dimmer than the rim so the
-///    two do not blend, with a long, gentle shoulder out to about 0.6 radii.
+///    two do not blend, with a long, gentle shoulder out to about 0.65 radii.
 /// 3. **Haze**: a faint, deeper-blue glow behind the corona. It is the widest
 ///    layer and thins out so gradually into the night sky, reaching exactly
 ///    zero at [reach], that no edge shows.
@@ -58,31 +58,31 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.16;
+  static const double coronaAmp = 0.17;
 
   /// The corona is at full strength up to here, then starts to fall away.
   static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.58;
+  static const double coronaEdgeEnd = 0.67;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.45;
+  static const double coronaDecay = 0.47;
 
   // --- Layer 3: haze ---
 
   /// Brightness of the haze at the limb (0..1).
-  static const double hazeAmp = 0.13;
+  static const double hazeAmp = 0.135;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.38;
+  static const double hazeScale = 0.45;
 
   /// Where the haze starts its final, smooth fade to nothing. Early, so the
   /// fade is long and gentle and there is no visible edge.
-  static const double hazeFadeStart = 0.12;
+  static const double hazeFadeStart = 0.41;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 0.84;
+  static const double reach = 0.93;
 
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
@@ -153,7 +153,7 @@ class LunarRadiance {
   // --- Colours of the three layers (RGB 0..1): pale, like moonlight on haze. ---
   static const List<double> tintRim = [1.0, 1.0, 1.0];
   static const List<double> tintCorona = [0.95, 0.98, 1.0];
-  static const List<double> tintHaze = [0.66, 0.80, 1.0];
+  static const List<double> tintHaze = [0.62, 0.76, 1.0];
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the
   /// light is not cut off at the sides (width / this = Moon diameter).

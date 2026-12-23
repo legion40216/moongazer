@@ -17,9 +17,9 @@ precision highp float;
 //   rim      a soft, near-white edge hugging the limb; it bleeds a little onto
 //            the Moon too
 //   corona   a pale blue-white glow, dimmer than the rim, with a long, gentle
-//            shoulder out to ~0.6 radii
+//            shoulder out to ~0.65 radii
 //   haze     a faint, deeper-blue glow, the widest layer, thinning out smoothly
-//            to exactly zero at the reach (~0.84) so it has no visible edge
+//            to exactly zero at the reach (~0.93) so it has no visible edge
 //   The layers overlap and hand over to each other; colour (white -> blue)
 //   tells them apart, not hard edges.
 //   lit*     how much of the limb the layer lights. Each layer lights an arc of
