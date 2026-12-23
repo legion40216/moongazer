@@ -5,8 +5,9 @@ Same maths as shaders/lunar_radiance.frag and lib/ui/widgets/lunar_radiance.dart
 in numpy, so the look can be tuned and checked on any phase without a phone.
 
 Usage : python tool/lunar_radiance_reference.py [--out phases.png]
-Output: one row of seven moons (8% / 25% crescent, quarter, 71% / 90% / 97.6% gibbous, full)
-        with the radiance drawn over a plain lit disc.
+Output: one row of seven moons (8% / 25% crescent, quarter, 71% / 90% / 97.6% gibbous,
+        full) with the radiance drawn over a plain lit disc, and a sprinkle of stars
+        that the glow dims.
 Needs : numpy, pillow
 """
 import argparse
@@ -16,11 +17,11 @@ import numpy as np
 from PIL import Image
 
 DEG = math.pi / 180.0
-P = dict(rimAmp=.23, rimScale=.05,
-         rimBleedAmp=.34, rimBleedDepth=.10,
-         coronaAmp=.17, coronaEdgeStart=.0, coronaEdgeEnd=.45, coronaDecay=.25,
-         hazeAmp=.22, hazeScale=.20, hazeFadeStart=.10, reach=.66, intensity=1.0,
-         darkNear=.17, darkFar=.0, darkSpan=.15, darkRefIllum=.71,
+P = dict(rimAmp=.32, rimScale=.05,
+         rimBleedAmp=.42, rimBleedDepth=.10,
+         coronaAmp=.16, coronaEdgeStart=.0, coronaEdgeEnd=.58, coronaDecay=.45,
+         hazeAmp=.13, hazeScale=.38, hazeFadeStart=.12, reach=.84, intensity=1.0, starDim=1.1,
+         darkNear=.13, darkFar=.0, darkSpan=.15, darkRefIllum=.71,
          # Lit arc of each layer at the reference phase (half-angle round the limb
          # from the Sun, and how soft its edge is), and how it grows with the phase.
          rimArc=(92 * DEG, 28 * DEG), coronaArc=(101 * DEG, 26 * DEG), hazeArc=(90 * DEG, 17 * DEG),
@@ -92,8 +93,16 @@ def main():
         yy, xx = np.mgrid[0:size, 0:size]
         p = np.stack([(xx - size / 2) / rad, -(yy - size / 2) / rad], -1)
         glow = radiance(p, sun) * 255
-        img = glow.copy()
         r = np.hypot(p[..., 0], p[..., 1])
+        # Synthetic stars (same in every tile), dimmed by the glow in front of them.
+        sky = np.zeros((size, size, 3))
+        rs = np.random.default_rng(4)
+        for sx, sy in rs.integers(2, size - 2, size=(140, 2)):
+            sky[sy:sy + 2, sx:sx + 2] = 235.0
+        peak = glow.max(axis=-1) / 255.0
+        alpha = np.minimum(1.0, np.maximum(peak, peak * P["starDim"]))
+        alpha[r <= 1] = 0.0                      # the Moon itself is not dimmed
+        img = sky * (1 - alpha)[..., None] + glow
         nz = np.sqrt(np.clip(1 - r ** 2, 0, 1))
         lam = np.clip(p[..., 0] * sun[0] + p[..., 1] * sun[1] + nz * sun[2], 0, 1)
         disc = r <= 1

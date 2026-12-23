@@ -13,14 +13,16 @@ const bool kLunarRadiance = true;
 ///
 /// 1. **Rim**: a soft, near-white edge hugging the limb. It spreads a little
 ///    outwards and also bleeds inwards, lighting the edge of the Moon itself.
-/// 2. **Corona**: a pale blue-white glow just outside it with a long, gentle
-///    shoulder, fading out by about 0.45 radii.
+/// 2. **Corona**: a pale blue-white glow, clearly dimmer than the rim so the
+///    two do not blend, with a long, gentle shoulder out to about 0.6 radii.
 /// 3. **Haze**: a faint, deeper-blue glow behind the corona. It is the widest
 ///    layer and thins out so gradually into the night sky, reaching exactly
 ///    zero at [reach], that no edge shows.
 ///
-/// The layers overlap and hand over to each other as they fade with distance:
-/// colour (white to blue) tells them apart, not hard edges. The colours and
+/// The layers hand over to each other as they fade with distance: the rim
+/// leads next to the limb (to about 0.03 radii), the corona from there to about
+/// 0.25, the haze beyond. Each is dimmer at the limb than the one before, so
+/// there are no hard edges; colour (white to blue) tells them apart. The colours and
 /// falloff were fitted to the reference look (a pale, grey-blue light, not a
 /// saturated blue).
 ///
@@ -41,14 +43,14 @@ class LunarRadiance {
   // --- Layer 1: rim ---
 
   /// Brightness of the rim at the limb (0..1).
-  static const double rimAmp = 0.23;
+  static const double rimAmp = 0.32;
 
   /// How far the rim spreads outwards. Larger is softer.
   static const double rimScale = 0.05;
 
   /// How bright the rim is just inside the limb, where it bleeds onto the Moon
   /// (0..1). Drawn over the disc, so it lights the Moon's edge.
-  static const double rimBleedAmp = 0.34;
+  static const double rimBleedAmp = 0.42;
 
   /// How far (in Moon radii) the rim bleeds inwards before it has faded to 1/e.
   static const double rimBleedDepth = 0.10;
@@ -56,31 +58,31 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.17;
+  static const double coronaAmp = 0.16;
 
   /// The corona is at full strength up to here, then starts to fall away.
   static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.45;
+  static const double coronaEdgeEnd = 0.58;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.25;
+  static const double coronaDecay = 0.45;
 
   // --- Layer 3: haze ---
 
   /// Brightness of the haze at the limb (0..1).
-  static const double hazeAmp = 0.22;
+  static const double hazeAmp = 0.13;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.20;
+  static const double hazeScale = 0.38;
 
   /// Where the haze starts its final, smooth fade to nothing. Early, so the
   /// fade is long and gentle and there is no visible edge.
-  static const double hazeFadeStart = 0.10;
+  static const double hazeFadeStart = 0.12;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 0.66;
+  static const double reach = 0.84;
 
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
@@ -121,12 +123,21 @@ class LunarRadiance {
   /// nothing at new moon, over this much of the lit fraction.
   static const double gainEnd = 0.12;
 
+  // --- Glare: the glow dims the stars behind it. ---
+
+  /// How strongly the glow dims the stars it covers: the stars lose this many
+  /// times the glow's own brightness (0..1). 1.1 means a star at the limb,
+  /// where the glow is ~0.55, loses about 60% of its light, a star 0.2 radii
+  /// out about 15%, and stars in the faint outer haze almost nothing. 0 turns
+  /// it off. Applies only outside the Moon, on the lit side.
+  static const double starDim = 1.1;
+
   // --- Dark side: what is left on the unlit limb (the rim only). ---
 
   /// Share of the lit-side brightness kept on the dark limb, at the limb. Small:
   /// the dark side has no real glow outside, only a faint rim just inside its
   /// edge (see [rimBleedAmp]) so its round shape does not vanish into the sky.
-  static const double darkNear = 0.17;
+  static const double darkNear = 0.13;
 
   /// The same share, further from the limb. Zero: nothing is left out in space.
   static const double darkFar = 0.0;
@@ -146,7 +157,7 @@ class LunarRadiance {
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the
   /// light is not cut off at the sides (width / this = Moon diameter).
-  static const double viewerWidthDivisor = 1.36;
+  static const double viewerWidthDivisor = 1.40;
 
   /// Side of the square canvas for a Moon disc of [discDiameter].
   static double canvasSide(double discDiameter) => discDiameter * (1.0 + reach);
@@ -159,6 +170,12 @@ class LunarRadiance {
   /// How lit the Moon is: 0 at new moon, 1 at full.
   static double litFraction(Vec3 sun) =>
       ((1.0 + sun.z) / 2.0).clamp(0.0, 1.0).toDouble();
+
+  /// How much of the sky behind the glow is blocked where the glow has the
+  /// brightest channel [glow] (0..1): the stars there keep `1 - this`.
+  /// Never less than [glow] itself, so the light it adds stays valid.
+  static double starDimming(double glow) =>
+      math.min(1.0, math.max(glow, glow * starDim));
 
   /// How much of the reference dark-side light a phase keeps (0..1).
   static double darkScale(Vec3 sun) =>
@@ -312,12 +329,12 @@ class LunarRadiancePainter extends CustomPainter {
     put(LunarRadiance.growPow);
     put(LunarRadiance.shrinkPow);
     put(LunarRadiance.gainEnd);
+    put(LunarRadiance.starDim);
 
     canvas.drawRect(
       Offset.zero & size,
-      Paint()
-        ..shader = shader
-        ..blendMode = BlendMode.plus,
+      // Normal blending: the glow adds its light and dims the stars behind it.
+      Paint()..shader = shader,
     );
   }
 

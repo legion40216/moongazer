@@ -16,9 +16,10 @@ precision highp float;
 //   radiance = rim * mix(darkSide, 1, litRim) + corona * litCorona + haze * litHaze
 //   rim      a soft, near-white edge hugging the limb; it bleeds a little onto
 //            the Moon too
-//   corona   a pale blue-white glow with a long, gentle shoulder, out by ~0.45 radii
+//   corona   a pale blue-white glow, dimmer than the rim, with a long, gentle
+//            shoulder out to ~0.6 radii
 //   haze     a faint, deeper-blue glow, the widest layer, thinning out smoothly
-//            to exactly zero at the reach (~0.66) so it has no visible edge
+//            to exactly zero at the reach (~0.84) so it has no visible edge
 //   The layers overlap and hand over to each other; colour (white -> blue)
 //   tells them apart, not hard edges.
 //   lit*     how much of the limb the layer lights. Each layer lights an arc of
@@ -26,6 +27,7 @@ precision highp float;
 //            Moon is lit (a crescent: a short arc, a quarter: a half circle,
 //            97%: nearly the whole ring, full: all of it), with a soft edge.
 //   darkSide the faint glow that stays on the unlit limb (never a hole)
+//   stars    the glow also dims the sky behind it in proportion to its strength
 
 const float PI = 3.14159265;
 
@@ -46,6 +48,7 @@ uniform vec2 uArcCorona;   // floats 34-35: the same for the corona
 uniform vec2 uArcHaze;     // floats 36-37: the same for the haze
 uniform vec3 uPhase;       // floats 38-40: refPhase, growPow, shrinkPow
 uniform float uGainEnd;    // float 41:     illuminated fraction at which the glow is at full strength
+uniform float uStarDim;    // float 42:     how strongly the glare dims what is behind it (stars)
 
 out vec4 fragColor;
 
@@ -122,6 +125,12 @@ void main() {
   float noise = fract(sin(dot(frag, vec2(12.9898, 78.233))) * 43758.5453);
   vec3 radiance = layers * (1.0 + (noise - 0.5) / 255.0);
 
-  // Alpha 0 with BlendMode.plus adds the RGB to the sky and leaves alpha alone.
-  fragColor = vec4(radiance, 0.0);
+  // Glare washes out what is behind it: the stars next to the lit limb are
+  // dimmed by the glow's own strength, and not at all where there is no glow.
+  // Only outside the Moon (the disc itself is not dimmed). The colour is
+  // premultiplied by this alpha (rgb <= alpha), so it still adds its light:
+  // result = glow + sky * (1 - alpha).
+  float glow = max(radiance.r, max(radiance.g, radiance.b));
+  float dim = (d > 0.0) ? min(1.0, max(glow, glow * uStarDim)) : 0.0;
+  fragColor = vec4(radiance, dim);
 }
