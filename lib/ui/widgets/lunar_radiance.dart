@@ -58,31 +58,31 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.17;
+  static const double coronaAmp = 0.205;
 
   /// The corona is at full strength up to here, then starts to fall away.
   static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.67;
+  static const double coronaEdgeEnd = 0.80;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.47;
+  static const double coronaDecay = 0.62;
 
   // --- Layer 3: haze ---
 
   /// Brightness of the haze at the limb (0..1).
-  static const double hazeAmp = 0.135;
+  static const double hazeAmp = 0.14;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.45;
+  static const double hazeScale = 0.50;
 
   /// Where the haze starts its final, smooth fade to nothing. Early, so the
   /// fade is long and gentle and there is no visible edge.
-  static const double hazeFadeStart = 0.41;
+  static const double hazeFadeStart = 0.45;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 0.93;
+  static const double reach = 0.97;
 
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
