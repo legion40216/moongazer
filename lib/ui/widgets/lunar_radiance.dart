@@ -14,7 +14,7 @@ const bool kLunarRadiance = true;
 /// 1. **Rim**: a soft, near-white edge hugging the limb. It spreads a little
 ///    outwards and also bleeds inwards, lighting the edge of the Moon itself.
 /// 2. **Corona**: a pale blue-white glow, clearly dimmer than the rim so the
-///    two do not blend, with a long, gentle shoulder out to about 0.65 radii.
+///    two do not blend, with a long, gentle shoulder out to nearly one radius.
 /// 3. **Haze**: a faint, deeper-blue glow behind the corona. It is the widest
 ///    layer and thins out so gradually into the night sky, reaching exactly
 ///    zero at [reach], that no edge shows.
@@ -43,7 +43,7 @@ class LunarRadiance {
   // --- Layer 1: rim ---
 
   /// Brightness of the rim at the limb (0..1).
-  static const double rimAmp = 0.32;
+  static const double rimAmp = 0.34;
 
   /// How far the rim spreads outwards. Larger is softer.
   static const double rimScale = 0.05;
@@ -58,31 +58,31 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.205;
+  static const double coronaAmp = 0.175;
 
   /// The corona is at full strength up to here, then starts to fall away.
   static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.80;
+  static const double coronaEdgeEnd = 0.95;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.62;
+  static const double coronaDecay = 0.85;
 
   // --- Layer 3: haze ---
 
   /// Brightness of the haze at the limb (0..1).
-  static const double hazeAmp = 0.14;
+  static const double hazeAmp = 0.105;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.50;
+  static const double hazeScale = 0.66;
 
   /// Where the haze starts its final, smooth fade to nothing. Early, so the
   /// fade is long and gentle and there is no visible edge.
-  static const double hazeFadeStart = 0.45;
+  static const double hazeFadeStart = 0.55;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 0.97;
+  static const double reach = 1.02;
 
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
