@@ -109,7 +109,7 @@ class LunarRadiance {
   static const double coronaArc = 101.0 * _deg;
   static const double coronaArcSoft = 26.0 * _deg;
 
-  /// Haze: stops soonest, with the crispest edge.
+  /// Haze: slightly narrower than the corona, with a soft edge.
   static const double hazeArc = 98.0 * _deg;
   static const double hazeArcSoft = 24.0 * _deg;
 
