@@ -14,17 +14,14 @@ const bool kLunarRadiance = true;
 /// 1. **Rim**: a soft, near-white edge hugging the limb. It spreads a little
 ///    outwards and also bleeds inwards, lighting the edge of the Moon itself.
 /// 2. **Corona**: a pale blue-white glow, clearly dimmer than the rim so the
-///    two do not blend. It is a compact, defined layer: it falls away
-///    steadily and is gone by about three quarters of a radius, so it is
-///    not a haze.
-/// 3. **Haze**: a faint, deeper-blue glow behind the corona. It starts well
-///    below the corona (about 40% of it at the limb), is the widest layer and
-///    thins out so gradually into the night sky, reaching exactly zero at
-///    [reach], that no edge shows.
+///    two do not blend, with a long, gentle shoulder out to about 0.65 radii.
+/// 3. **Haze**: a faint, deeper-blue glow behind the corona. It is the widest
+///    layer and thins out so gradually into the night sky, reaching exactly
+///    zero at [reach], that no edge shows.
 ///
 /// The layers hand over to each other as they fade with distance: the rim
 /// leads next to the limb (to about 0.03 radii), the corona from there to about
-/// 0.3, the haze beyond (where both are already faint). Each is dimmer at the limb than the one before, so
+/// 0.25, the haze beyond. Each is dimmer at the limb than the one before, so
 /// there are no hard edges; colour (white to blue) tells them apart. The colours and
 /// falloff were fitted to the reference look (a pale, grey-blue light, not a
 /// saturated blue).
@@ -46,7 +43,7 @@ class LunarRadiance {
   // --- Layer 1: rim ---
 
   /// Brightness of the rim at the limb (0..1).
-  static const double rimAmp = 0.34;
+  static const double rimAmp = 0.32;
 
   /// How far the rim spreads outwards. Larger is softer.
   static const double rimScale = 0.05;
@@ -61,33 +58,31 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.175;
+  static const double coronaAmp = 0.17;
 
-  /// The corona starts to be pulled down to nothing from here.
+  /// The corona is at full strength up to here, then starts to fall away.
   static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.75;
+  static const double coronaEdgeEnd = 0.67;
 
-  /// How quickly the corona fades with distance (smaller = tighter, less hazy;
-  /// it keeps about a quarter of its light at 0.3 radii).
-  static const double coronaDecay = 0.32;
+  /// Gentle fade inside the corona (larger = flatter).
+  static const double coronaDecay = 0.47;
 
   // --- Layer 3: haze ---
 
-  /// Brightness of the haze at the limb (0..1). About 40% of the corona's, so
-  /// the haze starts clearly dimmer than the layer before it.
-  static const double hazeAmp = 0.07;
+  /// Brightness of the haze at the limb (0..1).
+  static const double hazeAmp = 0.135;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.60;
+  static const double hazeScale = 0.45;
 
   /// Where the haze starts its final, smooth fade to nothing. Early, so the
   /// fade is long and gentle and there is no visible edge.
-  static const double hazeFadeStart = 0.45;
+  static const double hazeFadeStart = 0.41;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 1.02;
+  static const double reach = 0.93;
 
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
