@@ -14,14 +14,15 @@ precision highp float;
 // Model, at a limb-relative point (angle around the Moon, distance d beyond
 // the limb in Moon radii):
 //   radiance = rim * mix(darkSide, 1, litRim) + corona * litCorona + haze * litHaze
-//   rim      a soft, near-white edge hugging the limb; it bleeds a little onto
+//   rim      a very thin, pure-white line on the limb; it bleeds a little onto
 //            the Moon too
-//   corona   a pale blue-white glow, dimmer than the rim, with a long, gentle
-//            shoulder out to ~0.65 radii
-//   haze     a faint, deeper-blue glow, the widest layer, thinning out smoothly
-//            to exactly zero at the reach (~0.93) so it has no visible edge
-//   The layers overlap and hand over to each other; colour (white -> blue)
-//   tells them apart, not hard edges.
+//   corona   the main glow: a pale blue-white body, clearly stronger than the
+//            haze, falling away steadily to nothing by ~0.66 radii
+//   haze     a faint, wide, indigo glow (about a fifth of the corona's strength
+//            at the limb), thinning out smoothly to exactly zero at the reach
+//            (~1.0) so it has no visible edge
+//   The layers overlap and hand over to each other; their width, strength and
+//   colour (white -> pale blue -> indigo) tell them apart, not hard edges.
 //   lit*     how much of the limb the layer lights. Each layer lights an arc of
 //            the limb centred on the Sun's side; the arc widens as more of the
 //            Moon is lit (a crescent: a short arc, a quarter: a half circle,
