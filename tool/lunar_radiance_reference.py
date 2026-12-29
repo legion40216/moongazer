@@ -25,7 +25,7 @@ P = dict(rimAmp=.32, rimScale=.05,
          darkNear=.13, darkFar=.0, darkSpan=.15, darkRefIllum=.71,
          # Lit arc of each layer at the reference phase (half-angle round the limb
          # from the Sun, and how soft its edge is), and how it grows with the phase.
-         rimArc=(92 * DEG, 28 * DEG), coronaArc=(101 * DEG, 26 * DEG), hazeArc=(98 * DEG, 24 * DEG),
+         rimArc=(92 * DEG, 28 * DEG), coronaArc=(101 * DEG, 26 * DEG), hazeArc=(90 * DEG, 17 * DEG),
          refPhase=.709, growPow=1.5, shrinkPow=.8, gainEnd=.12,
          tintRim=(1.0, 1.0, 1.0), tintCorona=(.72, .85, 1.0), tintHaze=(.32, .47, .82))
 
