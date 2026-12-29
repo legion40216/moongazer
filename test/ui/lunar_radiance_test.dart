@@ -30,7 +30,7 @@ void main() {
     });
 
     test('the light stays modest so the Moon is the focus', () {
-      // Next to the limb the three layers add up to about 143 of 255.
+      // Next to the limb the three layers add up to about 69 of 255.
       expect(total(0.01) * 255, closeTo(69.0, 3.0));
       expect(total(0.1) * 255, closeTo(45.5, 3.0));
       expect(LunarRadiance.rimAmp, lessThanOrEqualTo(0.35));
