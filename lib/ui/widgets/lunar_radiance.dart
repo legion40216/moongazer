@@ -9,26 +9,22 @@ import '../../core/astronomy/moon_lighting.dart';
 /// drawn without it (and the shader is never loaded).
 const bool kLunarRadiance = true;
 
-/// Lunar Radiance: the light around the Moon, in three thick, soft layers that
-/// each lead in their own zone and have their own colour, with no hard edge.
+/// Lunar Radiance: the light around the Moon, in three readable layers.
 ///
-/// Fitted to a reference picture (measured: the total falls to about 1/e every
-/// 0.135 radii from about 130 of 255 at the limb).
+/// 1. **Rim**: a soft, near-white edge hugging the limb. It spreads a little
+///    outwards and also bleeds inwards, lighting the edge of the Moon itself.
+/// 2. **Corona**: a pale blue-white glow, clearly dimmer than the rim so the
+///    two do not blend, with a long, gentle shoulder out to about 0.65 radii.
+/// 3. **Haze**: a faint, deeper-blue glow behind the corona. It is the widest
+///    layer and thins out so gradually into the night sky, reaching exactly
+///    zero at [reach], that no edge shows.
 ///
-/// 1. **Rim** (to about 0.11 radii): the bright inner glow, warm cream-white,
-///    about a tenth of a radius thick. It leads next to the Moon and also
-///    bleeds a little inwards, lighting the Moon's edge.
-/// 2. **Corona** (about 0.11 to 0.31 radii): a neutral, pale grey-white glow
-///    that takes over from the rim and fades steadily.
-/// 3. **Haze** (beyond about 0.31 radii): a faint, wide, dark slate-indigo
-///    glow, the outer layer, thinning out so gradually into the night sky,
-///    reaching exactly zero at [reach], that no edge shows.
-///
-/// The layers add up to one smooth curve; what separates them is which one
-/// leads and its colour (cream, grey, indigo), so each zone reads as its own
-/// band with soft edges, not a ring. The total only ever falls smoothly (never
-/// more than about 1.3 of 255 levels per hundredth of a radius beyond a
-/// quarter radius).
+/// The layers hand over to each other as they fade with distance: the rim
+/// leads next to the limb (to about 0.03 radii), the corona from there to about
+/// 0.25, the haze beyond. Each is dimmer at the limb than the one before, so
+/// there are no hard edges; colour (white to blue) tells them apart. The colours and
+/// falloff were fitted to the reference look (a pale, grey-blue light, not a
+/// saturated blue).
 ///
 /// **Where it glows.** Each layer lights an arc of the limb centred on the
 /// Sun's side. The arc widens as more of the Moon is lit: a crescent glows on
@@ -47,11 +43,10 @@ class LunarRadiance {
   // --- Layer 1: rim ---
 
   /// Brightness of the rim at the limb (0..1).
-  static const double rimAmp = 0.28;
+  static const double rimAmp = 0.32;
 
-  /// How far the rim spreads outwards (e-fold distance, Moon radii). It leads
-  /// the glow out to about 0.11 radii.
-  static const double rimScale = 0.10;
+  /// How far the rim spreads outwards. Larger is softer.
+  static const double rimScale = 0.05;
 
   /// How bright the rim is just inside the limb, where it bleeds onto the Moon
   /// (0..1). Drawn over the disc, so it lights the Moon's edge.
@@ -62,36 +57,32 @@ class LunarRadiance {
 
   // --- Layer 2: corona ---
 
-  /// Brightness of the corona next to the limb (0..1). It leads from about
-  /// 0.11 to 0.31 radii.
-  static const double coronaAmp = 0.195;
+  /// Brightness of the corona next to the limb (0..1).
+  static const double coronaAmp = 0.205;
 
-  /// The corona starts to be pulled down to nothing from here (past the zone
-  /// where it leads, so its tail tapers smoothly).
-  static const double coronaEdgeStart = 0.30;
+  /// The corona is at full strength up to here, then starts to fall away.
+  static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.85;
+  static const double coronaEdgeEnd = 0.80;
 
-  /// Fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.15;
+  /// Gentle fade inside the corona (larger = flatter).
+  static const double coronaDecay = 0.62;
 
   // --- Layer 3: haze ---
 
-  /// Brightness of the haze at the limb (0..1). Faint: a quiet outer layer
-  /// that leads from about 0.31 radii outwards.
-  static const double hazeAmp = 0.045;
+  /// Brightness of the haze at the limb (0..1).
+  static const double hazeAmp = 0.14;
 
-  /// How quickly the haze fades with distance. Much larger than the others':
-  /// it is the widest, flattest layer.
+  /// How quickly the haze fades with distance.
   static const double hazeScale = 0.50;
 
   /// Where the haze starts its final, smooth fade to nothing. Early, so the
   /// fade is long and gentle and there is no visible edge.
-  static const double hazeFadeStart = 0.40;
+  static const double hazeFadeStart = 0.45;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 0.95;
+  static const double reach = 0.97;
 
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
@@ -159,17 +150,10 @@ class LunarRadiance {
   /// this phase or fuller and fades to nothing at new moon.
   static const double darkRefIllumination = 0.71;
 
-  // --- Colours of the three layers (RGB 0..1), each its own hue. ---
-
-  /// Warm cream-white: the bright inner glow.
-  static const List<double> tintRim = [1.0, 0.92, 0.78];
-
-  /// Neutral pale grey-white: the middle band.
-  static const List<double> tintCorona = [0.92, 0.92, 0.93];
-
-  /// Dark slate-indigo: a deep blue (red and green equal and low), for the
-  /// faint outer haze.
-  static const List<double> tintHaze = [0.45, 0.45, 0.92];
+  // --- Colours of the three layers (RGB 0..1): pale, like moonlight on haze. ---
+  static const List<double> tintRim = [1.0, 1.0, 1.0];
+  static const List<double> tintCorona = [0.95, 0.98, 1.0];
+  static const List<double> tintHaze = [0.62, 0.76, 1.0];
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the
   /// light is not cut off at the sides (width / this = Moon diameter).
