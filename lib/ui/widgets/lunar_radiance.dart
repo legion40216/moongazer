@@ -54,7 +54,7 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.205;
+  static const double coronaAmp = 0.16;
 
   /// Distance where the corona begins its soft rise.
   static const double coronaEdgeStart = 0.0;
@@ -110,8 +110,8 @@ class LunarRadiance {
   static const double coronaArcSoft = 26.0 * _deg;
 
   /// Haze: slightly narrower than the corona, with a soft edge.
-  static const double hazeArc = 98.0 * _deg;
-  static const double hazeArcSoft = 24.0 * _deg;
+  static const double hazeArc = 90.0 * _deg;
+  static const double hazeArcSoft = 17.0 * _deg;
 
   /// The lit fraction of the Moon at which the arcs above apply (a 71% waxing
   /// gibbous, the reference look). Fuller than this the arcs widen to the whole
