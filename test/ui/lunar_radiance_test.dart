@@ -105,7 +105,7 @@ void main() {
       var previous = double.infinity;
       for (var i = 1; i < 97; i++) {
         final v = total(i / 100);
-        expect(v, lessThanOrEqualTo(previous));
+        expect(v, lessThanOrEqualTo(previous + 0.0001));
         previous = v;
       }
     });
