@@ -19,14 +19,15 @@ from PIL import Image
 DEG = math.pi / 180.0
 P = dict(rimAmp=.32, rimScale=.05,
          rimBleedAmp=.42, rimBleedDepth=.10,
-         coronaAmp=.205, coronaEdgeStart=.0, coronaEdgeEnd=.80, coronaDecay=.62,
-         hazeAmp=.14, hazeScale=.50, hazeFadeStart=.45, reach=.97, intensity=1.0, starDim=1.1,
+         coronaAmp=.16, coronaEdgeStart=.0, coronaEdgeEnd=.62, coronaDecay=.42,
+         coronaRiseEnd=.07, coronaFadeStart=.30,
+         hazeAmp=.08, hazeScale=.85, hazeRiseStart=.06, hazeRiseEnd=.24, hazeFadeStart=.70, reach=.97, intensity=1.0, starDim=1.1,
          darkNear=.13, darkFar=.0, darkSpan=.15, darkRefIllum=.71,
          # Lit arc of each layer at the reference phase (half-angle round the limb
          # from the Sun, and how soft its edge is), and how it grows with the phase.
          rimArc=(92 * DEG, 28 * DEG), coronaArc=(101 * DEG, 26 * DEG), hazeArc=(90 * DEG, 17 * DEG),
          refPhase=.709, growPow=1.5, shrinkPow=.8, gainEnd=.12,
-         tintRim=(1.0, 1.0, 1.0), tintCorona=(.95, .98, 1.0), tintHaze=(.62, .76, 1.0))
+         tintRim=(1.0, 1.0, 1.0), tintCorona=(.72, .85, 1.0), tintHaze=(.32, .47, .82))
 
 
 def smoothstep(a, b, x):
@@ -64,9 +65,11 @@ def radiance(p, sun, q=P):
     outer = np.maximum(d, 0.0)
     rim = np.where(d > 0, q["rimAmp"] * np.exp(-outer / q["rimScale"]),
                    q["rimBleedAmp"] * np.exp(np.minimum(d, 0.0) / q["rimBleedDepth"]))
-    corona = (q["coronaAmp"] * (1 - smoothstep(q["coronaEdgeStart"], q["coronaEdgeEnd"], outer))
+    corona = (q["coronaAmp"] * smoothstep(q["coronaEdgeStart"], q["coronaRiseEnd"], outer)
+              * (1 - smoothstep(q["coronaFadeStart"], q["coronaEdgeEnd"], outer))
               * np.exp(-outer / q["coronaDecay"]))
-    haze = (q["hazeAmp"] * np.exp(-outer / q["hazeScale"])
+    haze = (q["hazeAmp"] * smoothstep(q["hazeRiseStart"], q["hazeRiseEnd"], outer)
+            * np.exp(-outer / q["hazeScale"])
             * (1 - smoothstep(q["hazeFadeStart"], q["reach"], outer)))
     corona = np.where(d > 0, corona, 0.0)
     haze = np.where(d > 0, haze, 0.0)

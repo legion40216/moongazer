@@ -5,9 +5,10 @@ precision highp float;
 
 // Lunar Radiance: the soft light that blooms around the Moon's limb.
 //
-// Drawn in a square canvas over the Moon disc, added to what is below
-// (BlendMode.plus): outside the Moon that is the sky; just inside its edge the
-// rim bleeds a little onto the Moon. View frame: x right, y up, z towards the viewer. Every
+// Drawn in a square canvas over the Moon disc with source-over alpha: RGB adds
+// radiance while alpha dims the stars behind it. Outside the Moon that is the
+// sky; just inside its edge the rim bleeds a little onto the Moon. View frame:
+// x right, y up, z towards the viewer. Every
 // number comes from Dart: lib/ui/widgets/lunar_radiance.dart is the one place
 // to tune it, and it repeats this maths so it can be unit-tested.
 //
@@ -16,12 +17,12 @@ precision highp float;
 //   radiance = rim * mix(darkSide, 1, litRim) + corona * litCorona + haze * litHaze
 //   rim      a soft, near-white edge hugging the limb; it bleeds a little onto
 //            the Moon too
-//   corona   a pale blue-white glow, dimmer than the rim, with a long, gentle
-//            shoulder out to ~0.8 radii
-//   haze     a faint, deeper-blue glow, the widest layer, thinning out smoothly
-//            to exactly zero at the reach (~0.97) so it has no visible edge
-//   The layers overlap and hand over to each other; colour (white -> blue)
-//   tells them apart, not hard edges.
+//   corona   a pale ice-blue middle glow that takes over after the rim and
+//            fades before the wider haze
+//   haze     a faint, deeper blue-indigo glow that takes over farther out and
+//            thins smoothly to zero at the reach (~0.97)
+//   The layers overlap but have distinct radial profiles and colours. The
+//   rim leads near the limb, the corona in the middle, and the haze farther out.
 //   lit*     how much of the limb the layer lights. Each layer lights an arc of
 //            the limb centred on the Sun's side; the arc widens as more of the
 //            Moon is lit (a crescent: a short arc, a quarter: a half circle,
@@ -35,20 +36,22 @@ uniform vec2 uSize;        // floats 0-1:   canvas size in pixels
 uniform vec3 uSun;         // floats 2-4:   Moon-to-Sun unit vector
 uniform float uRadius;     // float 5:      Moon radius in pixels
 uniform vec2 uRim;         // floats 6-7:   amp, scale
-uniform vec4 uCorona;      // floats 8-11:  amp, edgeStart, edgeEnd, decay
-uniform vec2 uHaze;        // floats 12-13: amp, scale
-uniform vec3 uFade;        // floats 14-16: hazeFadeStart, reach, intensity
-uniform vec4 uDark;        // floats 17-20: darkNear, darkFar, darkSpan, refIllumination
-uniform vec3 uTintRim;     // floats 21-23
-uniform vec3 uTintCorona;  // floats 24-26
-uniform vec3 uTintHaze;    // floats 27-29
-uniform vec2 uBleed;       // floats 30-31: rim bleed inwards: amp, depth
-uniform vec2 uArcRim;      // floats 32-33: lit arc at the reference phase: half-angle, edge softness (radians)
-uniform vec2 uArcCorona;   // floats 34-35: the same for the corona
-uniform vec2 uArcHaze;     // floats 36-37: the same for the haze
-uniform vec3 uPhase;       // floats 38-40: refPhase, growPow, shrinkPow
-uniform float uGainEnd;    // float 41:     illuminated fraction at which the glow is at full strength
-uniform float uStarDim;    // float 42:     how strongly the glare dims what is behind it (stars)
+uniform vec4 uCorona;      // floats 8-11:  amp, riseStart, fadeEnd, decay
+uniform vec2 uCoronaShape; // floats 12-13: riseEnd, fadeStart
+uniform vec2 uHaze;        // floats 14-15: amp, scale
+uniform vec2 uHazeShape;   // floats 16-17: riseStart, riseEnd
+uniform vec3 uFade;        // floats 18-20: hazeFadeStart, reach, intensity
+uniform vec4 uDark;        // floats 21-24: darkNear, darkFar, darkSpan, refIllumination
+uniform vec3 uTintRim;     // floats 25-27
+uniform vec3 uTintCorona;  // floats 28-30
+uniform vec3 uTintHaze;    // floats 31-33
+uniform vec2 uBleed;       // floats 34-35: rim bleed inwards: amp, depth
+uniform vec2 uArcRim;      // floats 36-37: lit arc at the reference phase: half-angle, edge softness (radians)
+uniform vec2 uArcCorona;   // floats 38-39: the same for the corona
+uniform vec2 uArcHaze;     // floats 40-41: the same for the haze
+uniform vec3 uPhase;       // floats 42-44: refPhase, growPow, shrinkPow
+uniform float uGainEnd;    // float 45:     illuminated fraction at which the glow is at full strength
+uniform float uStarDim;    // float 46:     how strongly the glare dims what is behind it (stars)
 
 out vec4 fragColor;
 
@@ -97,8 +100,14 @@ void main() {
   float outer = max(d, 0.0);
   float rim = (d > 0.0) ? uRim.x * exp(-outer / uRim.y)
                         : uBleed.x * exp(d / uBleed.y);
-  float corona = uCorona.x * (1.0 - smoothstep(uCorona.y, uCorona.z, outer)) * exp(-outer / uCorona.w);
-  float haze = uHaze.x * exp(-outer / uHaze.y) * (1.0 - smoothstep(uFade.x, uFade.y, outer));
+  float corona = uCorona.x *
+      smoothstep(uCorona.y, uCoronaShape.x, outer) *
+      (1.0 - smoothstep(uCoronaShape.y, uCorona.z, outer)) *
+      exp(-outer / uCorona.w);
+  float haze = uHaze.x *
+      smoothstep(uHazeShape.x, uHazeShape.y, outer) *
+      exp(-outer / uHaze.y) *
+      (1.0 - smoothstep(uFade.x, uFade.y, outer));
   if (d <= 0.0) {
     corona = 0.0;
     haze = 0.0;
