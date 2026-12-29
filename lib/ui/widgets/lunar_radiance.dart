@@ -74,7 +74,7 @@ class LunarRadiance {
   // --- Layer 3: haze ---
 
   /// Peak amplitude of the outer haze (0..1).
-  static const double hazeAmp = 0.075;
+  static const double hazeAmp = 0.08;
 
   /// Exponential falloff of the haze after its soft rise.
   static const double hazeScale = 0.85;
