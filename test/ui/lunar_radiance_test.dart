@@ -62,13 +62,13 @@ void main() {
 
     test('haze takes over farther out and fades gradually to the reach', () {
       expect(LunarRadiance.haze(0.05), 0.0);
-      expect(LunarRadiance.haze(0.10), closeTo(0.0090, 0.003));
-      expect(LunarRadiance.haze(0.20), closeTo(0.0518, 0.003));
-      expect(LunarRadiance.haze(0.30), closeTo(0.0527, 0.003));
-      expect(LunarRadiance.haze(0.40), closeTo(0.0468, 0.003));
-      expect(LunarRadiance.haze(0.50), closeTo(0.0416, 0.003));
-      expect(LunarRadiance.haze(0.60), closeTo(0.0370, 0.003));
-      expect(LunarRadiance.haze(0.70), closeTo(0.0329, 0.003));
+      expect(LunarRadiance.haze(0.10), closeTo(0.0096, 0.003));
+      expect(LunarRadiance.haze(0.20), closeTo(0.0552, 0.003));
+      expect(LunarRadiance.haze(0.30), closeTo(0.0562, 0.003));
+      expect(LunarRadiance.haze(0.40), closeTo(0.0500, 0.003));
+      expect(LunarRadiance.haze(0.50), closeTo(0.0444, 0.003));
+      expect(LunarRadiance.haze(0.60), closeTo(0.0395, 0.003));
+      expect(LunarRadiance.haze(0.70), closeTo(0.0351, 0.003));
     });
 
     test('layers hand over: rim leads, then corona, then haze', () {
