@@ -13,18 +13,16 @@ const bool kLunarRadiance = true;
 ///
 /// 1. **Rim**: a soft, near-white edge hugging the limb. It spreads a little
 ///    outwards and also bleeds inwards, lighting the edge of the Moon itself.
-/// 2. **Corona**: a pale blue-white glow, clearly dimmer than the rim so the
-///    two do not blend, with a long, gentle shoulder out to about 0.65 radii.
-/// 3. **Haze**: a faint, deeper-blue glow behind the corona. It is the widest
-///    layer and thins out so gradually into the night sky, reaching exactly
-///    zero at [reach], that no edge shows.
+/// 2. **Corona**: a pale ice-blue middle glow. Its shorter decay makes it
+///    dominant after the rim, then it yields smoothly to the wider haze.
+/// 3. **Haze**: a faint, deeper blue-indigo glow. It becomes dominant farther
+///    out and fades smoothly into the night sky, reaching zero at [reach].
 ///
-/// The layers hand over to each other as they fade with distance: the rim
-/// leads next to the limb (to about 0.03 radii), the corona from there to about
-/// 0.25, the haze beyond. Each is dimmer at the limb than the one before, so
-/// there are no hard edges; colour (white to blue) tells them apart. The colours and
-/// falloff were fitted to the reference look (a pale, grey-blue light, not a
-/// saturated blue).
+/// The layers overlap but have deliberately different radial roles: the rim
+/// leads immediately beside the limb, the corona dominates the middle distance,
+/// and the haze takes over farther out. Their profiles and colours distinguish
+/// them without hard boundaries. The combined glow remains smooth and fades to
+/// zero at [reach].
 ///
 /// **Where it glows.** Each layer lights an arc of the limb centred on the
 /// Sun's side. The arc widens as more of the Moon is lit: a crescent glows on
