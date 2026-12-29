@@ -5,9 +5,10 @@ precision highp float;
 
 // Lunar Radiance: the soft light that blooms around the Moon's limb.
 //
-// Drawn in a square canvas over the Moon disc, added to what is below
-// (BlendMode.plus): outside the Moon that is the sky; just inside its edge the
-// rim bleeds a little onto the Moon. View frame: x right, y up, z towards the viewer. Every
+// Drawn in a square canvas over the Moon disc with source-over alpha: RGB adds
+// radiance while alpha dims the stars behind it. Outside the Moon that is the
+// sky; just inside its edge the rim bleeds a little onto the Moon. View frame:
+// x right, y up, z towards the viewer. Every
 // number comes from Dart: lib/ui/widgets/lunar_radiance.dart is the one place
 // to tune it, and it repeats this maths so it can be unit-tested.
 //
