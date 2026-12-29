@@ -21,7 +21,7 @@ P = dict(rimAmp=.32, rimScale=.05,
          rimBleedAmp=.42, rimBleedDepth=.10,
          coronaAmp=.16, coronaEdgeStart=.0, coronaEdgeEnd=.62, coronaDecay=.42,
          coronaRiseEnd=.07, coronaFadeStart=.30,
-         hazeAmp=.075, hazeScale=.85, hazeRiseStart=.06, hazeRiseEnd=.24, hazeFadeStart=.70, reach=.97, intensity=1.0, starDim=1.1,
+         hazeAmp=.08, hazeScale=.85, hazeRiseStart=.06, hazeRiseEnd=.24, hazeFadeStart=.70, reach=.97, intensity=1.0, starDim=1.1,
          darkNear=.13, darkFar=.0, darkSpan=.15, darkRefIllum=.71,
          # Lit arc of each layer at the reference phase (half-angle round the limb
          # from the Sun, and how soft its edge is), and how it grows with the phase.
