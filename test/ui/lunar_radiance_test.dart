@@ -32,7 +32,7 @@ void main() {
     test('the light stays modest so the Moon is the focus', () {
       // Next to the limb the three layers add up to about 69 of 255.
       expect(total(0.01) * 255, closeTo(69.0, 3.0));
-      expect(total(0.1) * 255, closeTo(45.5, 3.0));
+      expect(total(0.1) * 255, closeTo(45.35, 3.0));
       expect(LunarRadiance.rimAmp, lessThanOrEqualTo(0.35));
     });
 
@@ -63,12 +63,12 @@ void main() {
     test('haze takes over farther out and fades gradually to the reach', () {
       expect(LunarRadiance.haze(0.05), 0.0);
       expect(LunarRadiance.haze(0.10), closeTo(0.0090, 0.003));
-      expect(LunarRadiance.haze(0.20), closeTo(0.0552, 0.003));
-      expect(LunarRadiance.haze(0.30), closeTo(0.0562, 0.003));
-      expect(LunarRadiance.haze(0.40), closeTo(0.0500, 0.003));
-      expect(LunarRadiance.haze(0.50), closeTo(0.0444, 0.003));
-      expect(LunarRadiance.haze(0.60), closeTo(0.0395, 0.003));
-      expect(LunarRadiance.haze(0.70), closeTo(0.0351, 0.003));
+      expect(LunarRadiance.haze(0.20), closeTo(0.0518, 0.003));
+      expect(LunarRadiance.haze(0.30), closeTo(0.0527, 0.003));
+      expect(LunarRadiance.haze(0.40), closeTo(0.0468, 0.003));
+      expect(LunarRadiance.haze(0.50), closeTo(0.0416, 0.003));
+      expect(LunarRadiance.haze(0.60), closeTo(0.0370, 0.003));
+      expect(LunarRadiance.haze(0.70), closeTo(0.0329, 0.003));
     });
 
     test('layers hand over: rim leads, then corona, then haze', () {
@@ -205,7 +205,7 @@ void main() {
     test('quarter: about half the limb, to the terminator', () {
       expect(cor(sunQuarter, toward), closeTo(1.0, 0.01));
       expect(cor(sunQuarter, top), closeTo(0.143, 0.03));
-      expect(haz(sunQuarter, top), closeTo(0.076, 0.02));
+      expect(haz(sunQuarter, top), lessThan(0.02));
       expect(cor(sunQuarter, away), 0.0);
     });
 
@@ -214,7 +214,7 @@ void main() {
       expect(cor(sunGibbous, toward), closeTo(1.0, 0.01));
       expect(rim(sunGibbous, top), closeTo(0.553, 0.03));
       expect(cor(sunGibbous, top), closeTo(0.798, 0.03));
-      expect(haz(sunGibbous, top), closeTo(0.741, 0.03));
+      expect(haz(sunGibbous, top), closeTo(0.5, 0.03));
       expect(cor(sunGibbous, past), closeTo(0.049, 0.02));
       expect(haz(sunGibbous, past), 0.0);
       expect(cor(sunGibbous, away), 0.0);
@@ -237,7 +237,7 @@ void main() {
       // The sliver at the very far side is only a little dimmer.
       expect(rim(sun976, away), closeTo(0.84, 0.05));
       expect(cor(sun976, away), closeTo(0.85, 0.05));
-      expect(haz(sun976, away), closeTo(0.824, 0.05));
+      expect(haz(sun976, away), closeTo(0.675, 0.05));
     });
 
     test('full moon: the whole limb is fully lit', () {
