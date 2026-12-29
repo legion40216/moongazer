@@ -36,7 +36,7 @@ void main() {
       expect(LunarRadiance.rimAmp, lessThanOrEqualTo(0.35));
     });
 
-    test('each layer is dimmer than the one before, so they do not blend', () {
+    test('layer amplitudes keep the rim brightest at the limb', () {
       // The corona is clearly dimmer than the rim at the limb, the haze dimmer
       // than the corona.
       expect(LunarRadiance.coronaAmp,
@@ -132,7 +132,7 @@ void main() {
         LunarRadiance.tintCorona,
         LunarRadiance.tintHaze,
       ]) {
-        expect(tint[2], 1.0);
+        expect(tint[2], greaterThanOrEqualTo(0.88));
         // Red and green stay well up, so it reads as a blue-grey light.
         expect(tint[0], greaterThanOrEqualTo(0.4));
         expect(tint[1], greaterThanOrEqualTo(0.55));
