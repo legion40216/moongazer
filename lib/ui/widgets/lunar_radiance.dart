@@ -9,26 +9,26 @@ import '../../core/astronomy/moon_lighting.dart';
 /// drawn without it (and the shader is never loaded).
 const bool kLunarRadiance = true;
 
-/// Lunar Radiance: the light around the Moon, in three layers that each have
-/// their own look, and no hard edge anywhere.
+/// Lunar Radiance: the light around the Moon, in three thick, soft layers that
+/// each lead in their own zone and have their own colour, with no hard edge.
 ///
-/// 1. **Rim**: a very thin, pure-white line right on the limb. It is the
-///    brightest thing in the glow but only a hair wide (gone by about 0.05
-///    radii), and it also bleeds a little inwards, lighting the Moon's edge.
-/// 2. **Corona**: the main glow, a pale blue-white body clearly stronger than
-///    the haze. It holds its strength close to the Moon and then falls away
-///    steadily, to nothing by about two thirds of a radius.
-/// 3. **Haze**: a faint, wide, indigo glow behind the corona. It is a low
-///    pedestal (about a fifth of the corona's strength at the limb) that thins
-///    out so gradually into the night sky, reaching exactly zero at [reach],
-///    that no edge shows.
+/// Fitted to a reference picture (measured: the total falls to about 1/e every
+/// 0.135 radii from about 130 of 255 at the limb).
 ///
-/// What tells the layers apart is their width, strength and colour (white, pale
-/// blue-white, indigo), not steps: the rim is much narrower than the corona,
-/// the corona clearly brighter and tighter than the haze, and the total only
-/// ever falls smoothly (never more than about 1.6 of 255 levels per hundredth
-/// of a radius beyond a quarter radius). The corona hands over to the haze at
-/// about 0.43 radii, where both are faint.
+/// 1. **Rim** (to about 0.11 radii): the bright inner glow, warm cream-white,
+///    about a tenth of a radius thick. It leads next to the Moon and also
+///    bleeds a little inwards, lighting the Moon's edge.
+/// 2. **Corona** (about 0.11 to 0.31 radii): a neutral, pale grey-white glow
+///    that takes over from the rim and fades steadily.
+/// 3. **Haze** (beyond about 0.31 radii): a faint, wide, dark slate-indigo
+///    glow, the outer layer, thinning out so gradually into the night sky,
+///    reaching exactly zero at [reach], that no edge shows.
+///
+/// The layers add up to one smooth curve; what separates them is which one
+/// leads and its colour (cream, grey, indigo), so each zone reads as its own
+/// band with soft edges, not a ring. The total only ever falls smoothly (never
+/// more than about 1.3 of 255 levels per hundredth of a radius beyond a
+/// quarter radius).
 ///
 /// **Where it glows.** Each layer lights an arc of the limb centred on the
 /// Sun's side. The arc widens as more of the Moon is lit: a crescent glows on
@@ -46,11 +46,12 @@ class LunarRadiance {
 
   // --- Layer 1: rim ---
 
-  /// Brightness of the rim at the limb (0..1). Bright, but only just wide.
-  static const double rimAmp = 0.45;
+  /// Brightness of the rim at the limb (0..1).
+  static const double rimAmp = 0.28;
 
-  /// How far the rim spreads outwards. Small: a thin line, not a halo.
-  static const double rimScale = 0.016;
+  /// How far the rim spreads outwards (e-fold distance, Moon radii). It leads
+  /// the glow out to about 0.11 radii.
+  static const double rimScale = 0.10;
 
   /// How bright the rim is just inside the limb, where it bleeds onto the Moon
   /// (0..1). Drawn over the disc, so it lights the Moon's edge.
@@ -61,36 +62,36 @@ class LunarRadiance {
 
   // --- Layer 2: corona ---
 
-  /// Brightness of the corona next to the limb (0..1). The strongest layer
-  /// away from the rim.
-  static const double coronaAmp = 0.28;
+  /// Brightness of the corona next to the limb (0..1). It leads from about
+  /// 0.11 to 0.31 radii.
+  static const double coronaAmp = 0.195;
 
-  /// The corona is at full strength up to here, then starts to fall away.
-  static const double coronaEdgeStart = 0.0;
+  /// The corona starts to be pulled down to nothing from here (past the zone
+  /// where it leads, so its tail tapers smoothly).
+  static const double coronaEdgeStart = 0.30;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.66;
+  static const double coronaEdgeEnd = 0.85;
 
-  /// Fade inside the corona (larger = flatter). It keeps about a quarter of its
-  /// strength at 0.3 radii.
-  static const double coronaDecay = 0.38;
+  /// Fade inside the corona (larger = flatter).
+  static const double coronaDecay = 0.15;
 
   // --- Layer 3: haze ---
 
-  /// Brightness of the haze at the limb (0..1). Faint: about a fifth of the
-  /// corona's, so it reads as a different, much quieter layer.
-  static const double hazeAmp = 0.06;
+  /// Brightness of the haze at the limb (0..1). Faint: a quiet outer layer
+  /// that leads from about 0.31 radii outwards.
+  static const double hazeAmp = 0.045;
 
-  /// How quickly the haze fades with distance. Much larger than the corona's
-  /// decay: it is the widest layer.
-  static const double hazeScale = 0.60;
+  /// How quickly the haze fades with distance. Much larger than the others':
+  /// it is the widest, flattest layer.
+  static const double hazeScale = 0.50;
 
   /// Where the haze starts its final, smooth fade to nothing. Early, so the
   /// fade is long and gentle and there is no visible edge.
-  static const double hazeFadeStart = 0.30;
+  static const double hazeFadeStart = 0.40;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 1.0;
+  static const double reach = 0.95;
 
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
@@ -160,15 +161,15 @@ class LunarRadiance {
 
   // --- Colours of the three layers (RGB 0..1), each its own hue. ---
 
-  /// Pure white: the thin line on the limb.
-  static const List<double> tintRim = [1.0, 1.0, 1.0];
+  /// Warm cream-white: the bright inner glow.
+  static const List<double> tintRim = [1.0, 0.92, 0.78];
 
-  /// Pale blue-white: the main glow.
-  static const List<double> tintCorona = [0.84, 0.92, 1.0];
+  /// Neutral pale grey-white: the middle band.
+  static const List<double> tintCorona = [0.92, 0.92, 0.93];
 
-  /// Indigo: blue with a hint of violet (red a little above green), for the
+  /// Dark slate-indigo: a deep blue (red and green equal and low), for the
   /// faint outer haze.
-  static const List<double> tintHaze = [0.46, 0.42, 1.0];
+  static const List<double> tintHaze = [0.45, 0.45, 0.92];
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the
   /// light is not cut off at the sides (width / this = Moon diameter).
