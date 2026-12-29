@@ -56,10 +56,10 @@ class LunarRadiance {
   /// Brightness of the corona next to the limb (0..1).
   static const double coronaAmp = 0.205;
 
-  /// The corona is at full strength up to here, then starts to fall away.
+  /// Distance where the corona begins its soft rise.
   static const double coronaEdgeStart = 0.0;
 
-  /// The corona is gone by here. The gap between start and end is its edge.
+  /// Distance where the corona finishes its soft outer fade.
   static const double coronaEdgeEnd = 0.62;
 
   /// Gentle fade inside the corona (larger = flatter).
@@ -73,10 +73,10 @@ class LunarRadiance {
 
   // --- Layer 3: haze ---
 
-  /// Brightness of the haze at the limb (0..1).
+  /// Peak amplitude of the outer haze (0..1).
   static const double hazeAmp = 0.075;
 
-  /// How quickly the haze fades with distance.
+  /// Exponential falloff of the haze after its soft rise.
   static const double hazeScale = 0.85;
 
   /// Start and end of the haze's soft rise beyond the corona's inner region.
