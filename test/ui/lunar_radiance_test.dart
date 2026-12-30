@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:moongazer/core/astronomy/moon_lighting.dart';
 import 'package:moongazer/ui/widgets/lunar_radiance.dart';
@@ -305,6 +307,105 @@ void main() {
           closeTo(0.06, 0.01));
       expect(LunarRadiance.rim(0.01) * LunarRadiance.darkNear * 255,
           lessThan(10.0));
+    });
+  });
+
+  group('dark-limb accent: a faint blue sky colour outside the unlit limb', () {
+    // Waxing northern moon: the Sun is on the right (+x), so the dark limb is
+    // on the left (-x).
+    const lit = [1.0, 0.0];
+    const dark = [-1.0, 0.0];
+
+    double weight(Vec3 sun, List<double> dir) =>
+        LunarRadiance.darkAccentWeight(sun, dir[0], dir[1]);
+
+    test('never on the Moon itself: zero on and inside the limb', () {
+      for (final d in [0.0, -0.01, -0.1, -0.5, -1.0]) {
+        expect(LunarRadiance.darkAccent(d), 0.0, reason: 'distance $d');
+      }
+    });
+
+    test('zero at the reach, with a smooth taper into it (no visible edge)',
+        () {
+      expect(LunarRadiance.darkAccent(LunarRadiance.reach), 0.0);
+      expect(LunarRadiance.darkAccent(LunarRadiance.reach + 0.2), 0.0);
+      expect(LunarRadiance.darkAccent(LunarRadiance.reach - 0.02) * 255,
+          lessThan(0.5));
+      for (var i = 1; i < 97; i++) {
+        expect(LunarRadiance.darkAccent((i + 1) / 100),
+            lessThanOrEqualTo(LunarRadiance.darkAccent(i / 100)),
+            reason: 'around ${i / 100}');
+      }
+    });
+
+    test('provisional strength: 0.28 at the limb, fading with distance', () {
+      expect(LunarRadiance.darkAccentAmp, 0.28);
+      expect(LunarRadiance.darkAccent(0.001), closeTo(0.279, 0.002));
+      expect(LunarRadiance.darkAccent(0.1), closeTo(0.1847, 0.003));
+      expect(LunarRadiance.darkAccent(0.3), closeTo(0.0803, 0.003));
+    });
+
+    test('an accent, not a ring: well below the lit-side light', () {
+      // The tinted brightest channel, next to the limb, stays under half of the
+      // lit-side light there.
+      final peak = LunarRadiance.darkAccent(0.01) *
+          LunarRadiance.tintDarkAccent.reduce(math.max);
+      expect(peak, lessThan(0.5 * total(0.01)));
+      expect(LunarRadiance.darkAccentAmp, lessThanOrEqualTo(0.35));
+    });
+
+    test('blue, and bluer than the haze', () {
+      final t = LunarRadiance.tintDarkAccent;
+      expect(t[2], greaterThan(t[1]));
+      expect(t[1], greaterThan(t[0]));
+      expect(t[0] / t[2], lessThan(LunarRadiance.tintHaze[0]));
+    });
+
+    test('quarter: on the unlit limb, not on the lit limb', () {
+      expect(weight(sunQuarter, dark), closeTo(0.5 / 0.71, 0.03));
+      expect(weight(sunQuarter, lit), lessThan(0.01));
+    });
+
+    test('crescent: on the unlit side, fading with the lit fraction', () {
+      expect(weight(sunCrescent, dark), closeTo(0.25 / 0.71, 0.03));
+      expect(weight(sunCrescent, lit), lessThan(0.01));
+    });
+
+    test('new moon: none, like the dark-side light', () {
+      for (final dir in [lit, dark, const [0.0, 1.0], const [0.0, -1.0]]) {
+        expect(weight(sunNew, dir), 0.0);
+      }
+    });
+
+    test('full moon: no unlit limb, so none all the way round', () {
+      for (final dir in [lit, dark, const [0.0, 1.0], const [0.0, -1.0]]) {
+        expect(weight(sunFull, dir), closeTo(0.0, 0.01));
+      }
+    });
+
+    test('97.6% lit: only a sliver on the far side, none on the lit side', () {
+      expect(weight(sun976, lit), lessThan(0.01));
+      expect(weight(sun976, dark), lessThan(0.35));
+    });
+
+    test('hands over with the haze: where one is strong the other is weak', () {
+      for (final sun in [sunCrescent, sunQuarter, sunGibbous]) {
+        for (var deg = 0; deg <= 180; deg += 15) {
+          final a = deg * math.pi / 180;
+          final dx = math.cos(a), dy = math.sin(a);
+          final haze = LunarRadiance.hazeLit(sun, dx, dy);
+          final accent =
+              LunarRadiance.darkAccentWeight(sun, dx, dy) /
+                  math.max(LunarRadiance.darkScale(sun), 1e-9);
+          expect(haze + accent, closeTo(1.0, 1e-9), reason: 'angle $deg');
+        }
+      }
+    });
+
+    test('waning moon mirrors it (unlit on the right)', () {
+      final waning = sunFor(270);
+      expect(weight(waning, const [1.0, 0.0]), closeTo(0.5 / 0.71, 0.03));
+      expect(weight(waning, const [-1.0, 0.0]), lessThan(0.01));
     });
   });
 

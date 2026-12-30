@@ -27,6 +27,8 @@ precision highp float;
 //            Moon is lit (a crescent: a short arc, a quarter: a half circle,
 //            97%: nearly the whole ring, full: all of it), with a soft edge.
 //   darkSide the faint glow that stays on the unlit limb (never a hole)
+//   accent   a faint blue sky accent just outside the unlit limb (+ accent * tintAccent).
+//            Outside the Moon only: the disc's shading is not touched.
 //   stars    the glow also dims the sky behind it in proportion to its strength
 
 const float PI = 3.14159265;
@@ -49,6 +51,8 @@ uniform vec2 uArcHaze;     // floats 36-37: the same for the haze
 uniform vec3 uPhase;       // floats 38-40: refPhase, growPow, shrinkPow
 uniform float uGainEnd;    // float 41:     illuminated fraction at which the glow is at full strength
 uniform float uStarDim;    // float 42:     how strongly the glare dims what is behind it (stars)
+uniform vec2 uAccent;      // floats 43-44: dark-limb accent: amp, scale
+uniform vec3 uTintAccent;  // floats 45-47: dark-limb accent colour
 
 out vec4 fragColor;
 
@@ -117,9 +121,21 @@ void main() {
   float litC = arcLit(delta, uArcCorona, k, grow) * gain * uFade.z;
   float litH = arcLit(delta, uArcHaze, k, grow) * gain * uFade.z;
 
+  // Dark-limb accent: a faint blue sky colour on the unlit arc of the limb. It
+  // is only ever outside the limb (d > 0), so it never touches the Moon's own
+  // shading (relief, shadows, earthshine). It takes the arc the haze does, from
+  // the other side: strongest where the haze is not, so the two hand over.
+  float litA = arcLit(delta, uArcHaze, k, grow) * gain;
+  float accent = (d > 0.0)
+      ? uAccent.x * exp(-outer / uAccent.y) *
+        (1.0 - smoothstep(uFade.x, uFade.y, outer)) *
+        (1.0 - litA) * darkScale * uFade.z
+      : 0.0;
+
   vec3 layers = rim * uTintRim * mask +
                 corona * uTintCorona * litC +
-                haze * uTintHaze * litH;
+                haze * uTintHaze * litH +
+                accent * uTintAccent;
 
   // Under one 8-bit step of noise stops banding in the dark, soft falloff.
   float noise = fract(sin(dot(frag, vec2(12.9898, 78.233))) * 43758.5453);

@@ -32,6 +32,10 @@ const bool kLunarRadiance = true;
 /// ring and a full moon on all of it, always with a soft edge. The rim keeps a
 /// small share on the unlit limb (see [darkNear]).
 ///
+/// **Dark-limb accent.** On the unlit arc, outside the limb only, a faint blue
+/// sky colour ([darkAccentAmp], [tintDarkAccent]) hands over from the haze. It
+/// never touches the disc, so the relief, shadows and earthshine are unchanged.
+///
 /// `shaders/lunar_radiance.frag` does the drawing. [rim], [corona], [haze] and
 /// the `*Lit` functions repeat its maths in plain Dart so it can be unit-tested.
 /// To see any phase without a phone: `tool/lunar_radiance_reference.py`.
@@ -150,6 +154,23 @@ class LunarRadiance {
   /// this phase or fuller and fades to nothing at new moon.
   static const double darkRefIllumination = 0.71;
 
+  // --- Dark-limb accent: a faint blue sky colour outside the unlit limb. ---
+  // Outside the Moon only. It never touches the disc, so the relief, the
+  // charcoal shadows and the earthshine are exactly as before. Provisional
+  // strength: confirm it on a phone before treating it as final.
+
+  /// Brightness of the accent at the limb on a fully dark arc (0..1, before the
+  /// tint). Around 0.14 it barely shows; around 0.45 it starts to read as a
+  /// blue ring.
+  static const double darkAccentAmp = 0.28;
+
+  /// How far the accent spreads outwards (Moon radii). Larger is softer.
+  static const double darkAccentScale = 0.24;
+
+  /// Colour of the accent: a deeper, more saturated blue than the haze, kept
+  /// faint by [darkAccentAmp] instead of by a paler colour.
+  static const List<double> tintDarkAccent = [0.30, 0.45, 0.85];
+
   // --- Colours of the three layers (RGB 0..1): pale, like moonlight on haze. ---
   static const List<double> tintRim = [1.0, 1.0, 1.0];
   static const List<double> tintCorona = [0.95, 0.98, 1.0];
@@ -209,6 +230,22 @@ class LunarRadiance {
         math.exp(-d / hazeScale) *
         (1.0 - _smoothstep(hazeFadeStart, reach, d));
   }
+
+  /// Brightness (0..1, before the tint) of the dark-limb accent at distance [d]
+  /// beyond the limb, on a fully dark arc. Zero on and inside the limb, and
+  /// zero at the [reach], so the Moon's own surface is never touched.
+  static double darkAccent(double d) {
+    if (d <= 0.0 || d >= reach) return 0.0;
+    return darkAccentAmp *
+        math.exp(-d / darkAccentScale) *
+        (1.0 - _smoothstep(hazeFadeStart, reach, d));
+  }
+
+  /// How much of the accent the limb direction ([dirX], [dirY], unit, y up)
+  /// gets for Sun direction [sun]: 1 on the unlit arc, 0 on the lit arc (where
+  /// the haze takes over), and 0 at new moon, like the dark-side light.
+  static double darkAccentWeight(Vec3 sun, double dirX, double dirY) =>
+      (1.0 - hazeLit(sun, dirX, dirY)) * darkScale(sun) * intensity;
 
   /// 1 on the lit arc of the limb, 0 beyond it, for a layer whose arc at the
   /// reference phase is [arc] (half-angle) with edge softness [soft]. [delta]
@@ -330,6 +367,11 @@ class LunarRadiancePainter extends CustomPainter {
     put(LunarRadiance.shrinkPow);
     put(LunarRadiance.gainEnd);
     put(LunarRadiance.starDim);
+    put(LunarRadiance.darkAccentAmp);
+    put(LunarRadiance.darkAccentScale);
+    for (final v in LunarRadiance.tintDarkAccent) {
+      put(v);
+    }
 
     canvas.drawRect(
       Offset.zero & size,

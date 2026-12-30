@@ -26,7 +26,9 @@ P = dict(rimAmp=.32, rimScale=.05,
          # from the Sun, and how soft its edge is), and how it grows with the phase.
          rimArc=(92 * DEG, 28 * DEG), coronaArc=(101 * DEG, 26 * DEG), hazeArc=(90 * DEG, 17 * DEG),
          refPhase=.709, growPow=1.5, shrinkPow=.8, gainEnd=.12,
-         tintRim=(1.0, 1.0, 1.0), tintCorona=(.95, .98, 1.0), tintHaze=(.62, .76, 1.0))
+         tintRim=(1.0, 1.0, 1.0), tintCorona=(.95, .98, 1.0), tintHaze=(.62, .76, 1.0),
+         # Dark-limb accent: faint blue sky colour outside the unlit limb (never on the disc).
+         darkAccentAmp=.28, darkAccentScale=.24, tintDarkAccent=(.30, .45, .85))
 
 
 def smoothstep(a, b, x):
@@ -73,9 +75,16 @@ def radiance(p, sun, q=P):
     dark = q["darkNear"] + (q["darkFar"] - q["darkNear"]) * smoothstep(0, q["darkSpan"], outer)
     dark = dark * min(max(k / q["darkRefIllum"], 0), 1)
     mask = (dark + (1 - dark) * lit_rim)[..., None] * q["intensity"]     # the rim keeps a dark-limb share
+    # Dark-limb accent: outside the limb only, on the arc the haze does not light.
+    lit_a = arc_lit(delta, q["hazeArc"], k, q) * gain
+    dark_scale = min(max(k / q["darkRefIllum"], 0), 1)
+    accent = np.where(d > 0, q["darkAccentAmp"] * np.exp(-outer / q["darkAccentScale"])
+                      * (1 - smoothstep(q["hazeFadeStart"], q["reach"], outer))
+                      * (1 - lit_a) * dark_scale * q["intensity"], 0.0)
     layers = (rim[..., None] * np.array(q["tintRim"]) * mask
               + corona[..., None] * np.array(q["tintCorona"]) * lit_c[..., None]
-              + haze[..., None] * np.array(q["tintHaze"]) * lit_h[..., None])
+              + haze[..., None] * np.array(q["tintHaze"]) * lit_h[..., None]
+              + accent[..., None] * np.array(q["tintDarkAccent"]))
     out = layers
     out[(d >= q["reach"]) | (d <= -6.0 * q["rimBleedDepth"])] = 0
     return out
