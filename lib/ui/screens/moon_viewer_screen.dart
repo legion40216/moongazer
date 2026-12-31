@@ -93,12 +93,13 @@ class _MoonViewerViewState extends State<MoonViewerView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // Long-press opens the glow tuner (sliders for the
-                            // rim, corona and haze), for tuning on a phone.
+                            // Long-press opens the glow tuner (debug builds only:
+                            // sliders for the rim, corona and haze).
                             GestureDetector(
                               key: const Key('moon-viewer-title'),
                               behavior: HitTestBehavior.opaque,
-                              onLongPress: () => showRadianceTuner(context),
+                              onLongPress:
+                                  kRadianceTuner ? () => showRadianceTuner(context) : null,
                               child: Text(
                                 '3D Moon',
                                 maxLines: 1,

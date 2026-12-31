@@ -1,7 +1,12 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'radiance_tuning.dart';
+
+/// Whether the glow tuner can be opened. Developer tool: only in debug builds
+/// (the debug APKs from CI), never in release builds.
+const bool kRadianceTuner = kDebugMode;
 
 /// Opens the glow tuner over the Moon viewer: sliders for the rim, corona, haze
 /// and dark-limb accent that change the Moon live, so the look can be tuned on a
