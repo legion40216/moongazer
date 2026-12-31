@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/next_lunar_event.dart';
 import '../../providers/providers.dart';
 import '../format.dart';
+import '../screens/moon_viewer_screen.dart';
 import '../theme/app_theme.dart';
 import 'detail_sheet.dart';
 import 'eclipse_sheet.dart';
@@ -36,6 +37,18 @@ Future<void> showExploreSheet(BuildContext context) {
                     '${phase.kind.label} · ${formatEventDateTime(phase.time)}',
                 onTap: () => showPhaseSheet(context, phase),
               ),
+            _ExploreRow(
+              key: const Key('exploreMoonViewer'),
+              icon: Icons.public,
+              title: '3D Moon',
+              detail: 'Turn the Moon and see it lit for this date',
+              onTap: () {
+                // Close the sheet, then open the viewer on the same navigator.
+                final nav = Navigator.of(context);
+                nav.pop();
+                nav.push(moonViewerRoute());
+              },
+            ),
             _ExploreRow(
               key: const Key('exploreOrbit'),
               icon: Icons.track_changes,

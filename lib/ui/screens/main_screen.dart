@@ -9,7 +9,9 @@ import '../../providers/providers.dart';
 import '../theme/app_theme.dart';
 import '../widgets/star_field_widget.dart';
 import 'calendar_screen.dart';
+import 'moon_viewer_screen.dart';
 import '../widgets/moon_canvas_widget.dart';
+import '../widgets/moon_sphere.dart';
 import '../widgets/attention_blink.dart';
 import '../widgets/info_cards.dart';
 import '../widgets/eclipse_sheet.dart';
@@ -363,14 +365,28 @@ class _HeroSection extends StatelessWidget {
                 ),
                 child: KeyedSubtree(
                   key: ValueKey(north),
-                  child: MoonCanvasWidget(
-                    illumination: state.illumination,
-                    elongation: state.elongation,
-                    isNorthernHemisphere: north,
-                    size: 220,
-                    semanticLabel: 'Moon ${state.phase.label}, '
-                        '${(state.illumination * 100).toStringAsFixed(1)} percent '
-                        'illuminated',
+                  child: GestureDetector(
+                    key: const Key('open-moon-viewer'),
+                    onTap: () => Navigator.of(context).push(moonViewerRoute()),
+                    child: kUseShaderMoon
+                        ? MoonSphere(
+                            illumination: state.illumination,
+                            elongation: state.elongation,
+                            isNorthernHemisphere: north,
+                            size: 220,
+                            semanticLabel: 'Moon ${state.phase.label}, '
+                                '${(state.illumination * 100).toStringAsFixed(1)} '
+                                'percent illuminated. Tap to open the 3D moon.',
+                          )
+                        : MoonCanvasWidget(
+                            illumination: state.illumination,
+                            elongation: state.elongation,
+                            isNorthernHemisphere: north,
+                            size: 220,
+                            semanticLabel: 'Moon ${state.phase.label}, '
+                                '${(state.illumination * 100).toStringAsFixed(1)} '
+                                'percent illuminated',
+                          ),
                   ),
                 ),
               ),

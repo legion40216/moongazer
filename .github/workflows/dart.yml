@@ -4,7 +4,7 @@ on:
   push:
     branches: [ "main", "feature/notification-panel" ]
   pull_request:
-    branches: [ "main" ]
+    # Any base branch, so stacked PRs (e.g. into a feature branch) get CI and an APK too.
   workflow_dispatch:
 
 jobs:
