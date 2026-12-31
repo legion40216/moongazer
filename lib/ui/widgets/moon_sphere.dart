@@ -231,7 +231,10 @@ class _MoonShaderPainter extends CustomPainter {
 
   // Look-and-feel knobs: tune these on a real device.
   static const double earthshine = 0.04;
-  static const double relief = 1.0;
+  // 1.0 = the normal map as shipped, which is built at 12x the real slopes
+  // (too harsh: black crater outlines). 0.25 is about 3x real, which keeps
+  // a rugged terminator without exaggerating the whole surface.
+  static const double relief = 0.25;
   static const double softness = 0.14;
 
   const _MoonShaderPainter({
