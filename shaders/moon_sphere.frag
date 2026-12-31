@@ -56,11 +56,17 @@ void main() {
   float sp = sin(lat);
   vec3 east = vec3(cl, 0.0, -sl);
   vec3 north = vec3(-sp * sl, cp, -sp * cl);
-  vec3 nb = normalize(east * (t.x * uRelief) + north * (t.y * uRelief) + b * t.z);
+  // Relief fades out towards full moon: with the Sun behind the viewer the
+  // real Moon looks flat, and exaggerated slopes would add fake shading.
+  float k = uRelief * (1.0 - 0.7 * max(uSun.z, 0.0));
+  vec3 nb = normalize(east * (t.x * k) + north * (t.y * k) + b * t.z);
   vec3 nview = uCol0 * nb.x + uCol1 * nb.y + uCol2 * nb.z;
 
   float d = dot(nview, uSun);
-  float lit = smoothstep(0.0, uSoftness, d);
+  // Mountains may catch light a little past the smooth-sphere terminator,
+  // but not deep into the dark side.
+  float geo = dot(nv, uSun);
+  float lit = smoothstep(0.0, uSoftness, d) * smoothstep(-0.06, 0.03, geo);
   float shade = 0.7 + 0.3 * clamp(d, 0.0, 1.0);
 
   vec3 day = albedo * shade * lit;
