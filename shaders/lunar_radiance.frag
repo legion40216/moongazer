@@ -19,7 +19,7 @@ precision highp float;
 //   corona   a pale blue-white glow, dimmer than the rim, with a long, gentle
 //            shoulder out to ~0.8 radii
 //   haze     a faint, deeper-blue glow, the widest layer, thinning out smoothly
-//            to exactly zero at the reach (~2.3) so it has no visible edge
+//            to exactly zero at the reach (~0.97) so it has no visible edge
 //   The layers overlap and hand over to each other; colour (white -> blue)
 //   tells them apart, not hard edges.
 //   lit*     how much of the limb the layer lights. Each layer lights an arc of
