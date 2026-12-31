@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../core/astronomy/moon_lighting.dart';
+import 'radiance_tuning.dart';
 
 /// Master switch for the light around the shader moon. When false the Moon is
 /// drawn without it (and the shader is never loaded).
@@ -181,7 +182,13 @@ class LunarRadiance {
   static const double viewerWidthDivisor = 1.40;
 
   /// Side of the square canvas for a Moon disc of [discDiameter].
-  static double canvasSide(double discDiameter) => discDiameter * (1.0 + reach);
+  static double canvasSide(double discDiameter) =>
+      canvasSideFor(discDiameter, reach);
+
+  /// Side of the square canvas for a Moon disc of [discDiameter] when the light
+  /// reaches [reachRadii] Moon radii beyond the limb (see [RadianceTuning]).
+  static double canvasSideFor(double discDiameter, double reachRadii) =>
+      discDiameter * (1.0 + reachRadii);
 
   static double _smoothstep(double a, double b, double x) {
     final t = ((x - a) / (b - a)).clamp(0.0, 1.0).toDouble();
@@ -312,10 +319,15 @@ class LunarRadiancePainter extends CustomPainter {
   final Vec3 sun;
   final double discRadius;
 
+  /// The live values to draw with (the tuner changes these); by default the
+  /// shipped constants.
+  final RadianceTuning tuning;
+
   const LunarRadiancePainter({
     required this.shader,
     required this.sun,
     required this.discRadius,
+    this.tuning = RadianceTuning.defaults,
   });
 
   @override
@@ -323,6 +335,7 @@ class LunarRadiancePainter extends CustomPainter {
     // Uniform order must match shaders/lunar_radiance.frag.
     var i = 0;
     void put(double v) => shader.setFloat(i++, v);
+    final t = tuning.sanitised;
 
     put(size.width);
     put(size.height);
@@ -330,26 +343,22 @@ class LunarRadiancePainter extends CustomPainter {
     put(sun.y);
     put(sun.z);
     put(discRadius);
-    put(LunarRadiance.rimAmp);
-    put(LunarRadiance.rimScale);
-    put(LunarRadiance.coronaAmp);
-    put(LunarRadiance.coronaEdgeStart);
-    put(LunarRadiance.coronaEdgeEnd);
-    put(LunarRadiance.coronaDecay);
-    put(LunarRadiance.hazeAmp);
-    put(LunarRadiance.hazeScale);
-    put(LunarRadiance.hazeFadeStart);
-    put(LunarRadiance.reach);
-    put(LunarRadiance.intensity);
+    put(t.rimAmp);
+    put(t.rimScale);
+    put(t.coronaAmp);
+    put(t.coronaEdgeStart);
+    put(t.coronaEdgeEnd);
+    put(t.coronaDecay);
+    put(t.hazeAmp);
+    put(t.hazeScale);
+    put(t.hazeFadeStart);
+    put(t.reach);
+    put(t.intensity);
     put(LunarRadiance.darkNear);
     put(LunarRadiance.darkFar);
     put(LunarRadiance.darkSpan);
     put(LunarRadiance.darkRefIllumination);
-    for (final tint in [
-      LunarRadiance.tintRim,
-      LunarRadiance.tintCorona,
-      LunarRadiance.tintHaze,
-    ]) {
+    for (final tint in [t.tintRim, t.tintCorona, t.tintHaze]) {
       for (final v in tint) {
         put(v);
       }
@@ -367,7 +376,7 @@ class LunarRadiancePainter extends CustomPainter {
     put(LunarRadiance.shrinkPow);
     put(LunarRadiance.gainEnd);
     put(LunarRadiance.starDim);
-    put(LunarRadiance.darkAccentAmp);
+    put(t.darkAccentAmp);
     put(LunarRadiance.darkAccentScale);
     for (final v in LunarRadiance.tintDarkAccent) {
       put(v);
@@ -386,5 +395,6 @@ class LunarRadiancePainter extends CustomPainter {
       old.sun.x != sun.x ||
       old.sun.y != sun.y ||
       old.sun.z != sun.z ||
-      old.discRadius != discRadius;
+      old.discRadius != discRadius ||
+      old.tuning != tuning;
 }

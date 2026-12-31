@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../../core/astronomy/moon_lighting.dart';
 import '../../core/astronomy/moon_orientation.dart';
 import 'lunar_radiance.dart';
+import 'radiance_tuning.dart';
 import 'moon_canvas_widget.dart';
 
 /// Master switch for the shader moon on the home screen. Set to false to go
@@ -117,27 +118,35 @@ class _MoonSphereState extends State<MoonSphere> {
   /// Its own repaint boundary means it is drawn again only when the phase
   /// changes, not on every frame of a drag.
   Widget _radiance(ui.FragmentShader shader, double discDiameter) {
-    final side = LunarRadiance.canvasSide(discDiameter);
-    return IgnorePointer(
-      child: OverflowBox(
-        minWidth: side,
-        maxWidth: side,
-        minHeight: side,
-        maxHeight: side,
-        child: RepaintBoundary(
-          child: CustomPaint(
-            size: Size.square(side),
-            painter: LunarRadiancePainter(
-              shader: shader,
-              sun: MoonLighting.sunDirection(
-                elongationDeg: widget.elongation,
-                isNorthern: widget.isNorthernHemisphere,
+    // Listens to the live glow values, so the tuner in the Moon viewer can
+    // change this Moon (and the one on the home screen) while the app runs.
+    return ValueListenableBuilder<RadianceTuning>(
+      valueListenable: radianceTuning,
+      builder: (context, tuning, _) {
+        final side = tuning.canvasSide(discDiameter);
+        return IgnorePointer(
+          child: OverflowBox(
+            minWidth: side,
+            maxWidth: side,
+            minHeight: side,
+            maxHeight: side,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size.square(side),
+                painter: LunarRadiancePainter(
+                  shader: shader,
+                  sun: MoonLighting.sunDirection(
+                    elongationDeg: widget.elongation,
+                    isNorthern: widget.isNorthernHemisphere,
+                  ),
+                  discRadius: discDiameter / 2,
+                  tuning: tuning,
+                ),
               ),
-              discRadius: discDiameter / 2,
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

@@ -8,6 +8,7 @@ import '../../providers/providers.dart';
 import '../theme/app_theme.dart';
 import '../widgets/lunar_radiance.dart';
 import '../widgets/moon_sphere.dart';
+import '../widgets/radiance_tuner_sheet.dart';
 import '../widgets/star_field_widget.dart';
 
 /// The route to the 3D Moon viewer (opened from the home moon and the
@@ -92,11 +93,18 @@ class _MoonViewerViewState extends State<MoonViewerView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '3D Moon',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.heading(size: 18),
+                            // Long-press opens the glow tuner (sliders for the
+                            // rim, corona and haze), for tuning on a phone.
+                            GestureDetector(
+                              key: const Key('moon-viewer-title'),
+                              behavior: HitTestBehavior.opaque,
+                              onLongPress: () => showRadianceTuner(context),
+                              child: Text(
+                                '3D Moon',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.heading(size: 18),
+                              ),
                             ),
                             Text(
                               _dateFmt.format(widget.displayTime),
