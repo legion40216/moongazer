@@ -48,10 +48,10 @@ class LunarRadiance {
   // --- Layer 1: rim ---
 
   /// Brightness of the rim at the limb (0..1).
-  static const double rimAmp = 0.32;
+  static const double rimAmp = 0.381;
 
   /// How far the rim spreads outwards. Larger is softer.
-  static const double rimScale = 0.05;
+  static const double rimScale = 0.065;
 
   /// How bright the rim is just inside the limb, where it bleeds onto the Moon
   /// (0..1). Drawn over the disc, so it lights the Moon's edge.
@@ -63,34 +63,34 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.205;
+  static const double coronaAmp = 0.167;
 
   /// The corona is at full strength up to here, then starts to fall away.
-  static const double coronaEdgeStart = 0.0;
+  static const double coronaEdgeStart = 0.244;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.80;
+  static const double coronaEdgeEnd = 0.515;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.62;
+  static const double coronaDecay = 0.352;
 
   // --- Layer 3: haze ---
 
   /// Brightness of the haze at the limb (0..1).
-  static const double hazeAmp = 0.14;
+  static const double hazeAmp = 0.271;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.50;
+  static const double hazeScale = 0.859;
 
   /// Where the haze starts its final, smooth fade to nothing. Early, so the
   /// fade is long and gentle and there is no visible edge.
-  static const double hazeFadeStart = 0.45;
+  static const double hazeFadeStart = 0.472;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 0.97;
+  static const double reach = 1.044;
 
   /// Overall strength multiplier for all three layers.
-  static const double intensity = 1.0;
+  static const double intensity = 1.157;
 
   // --- Where it glows: the lit arc of each layer. ---
   // Angles are measured round the limb from the Sun's side (0 = towards the
@@ -174,7 +174,7 @@ class LunarRadiance {
 
   // --- Colours of the three layers (RGB 0..1): pale, like moonlight on haze. ---
   static const List<double> tintRim = [1.0, 1.0, 1.0];
-  static const List<double> tintCorona = [0.95, 0.98, 1.0];
+  static const List<double> tintCorona = [1.0, 1.0, 0.984];
   static const List<double> tintHaze = [0.62, 0.76, 1.0];
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the

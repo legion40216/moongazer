@@ -24,29 +24,33 @@ void main() {
       LunarRadiance.rim(d) + LunarRadiance.corona(d) + LunarRadiance.haze(d);
 
   group('LunarRadiance layers', () {
-    test('rim is a soft edge, gone within about a quarter of a radius', () {
-      expect(LunarRadiance.rim(0.01), closeTo(0.262, 0.003));
-      expect(LunarRadiance.rim(0.02), closeTo(0.2145, 0.003));
-      expect(LunarRadiance.rim(0.1), closeTo(0.0433, 0.003));
-      expect(LunarRadiance.rim(0.2), lessThan(0.007));
+    test('rim is a soft edge, gone within about a third of a radius', () {
+      expect(LunarRadiance.rim(0.01), closeTo(0.3267, 0.003));
+      expect(LunarRadiance.rim(0.02), closeTo(0.2801, 0.003));
+      expect(LunarRadiance.rim(0.1), closeTo(0.0818, 0.003));
+      expect(LunarRadiance.rim(0.3), lessThan(0.005));
     });
 
     test('the light stays modest so the Moon is the focus', () {
-      // Next to the limb the three layers add up to about 153 of 255.
-      expect(total(0.01) * 255, closeTo(153.2, 3.0));
-      expect(total(0.1) * 255, closeTo(82.8, 3.0));
-      expect(LunarRadiance.rimAmp, lessThanOrEqualTo(0.35));
+      // Next to the limb the three layers add up to about 193 of 255 (before
+      // the overall strength, LunarRadiance.intensity).
+      expect(total(0.01) * 255, closeTo(193.0, 3.0));
+      expect(total(0.1) * 255, closeTo(114.4, 3.0));
+      expect(LunarRadiance.rimAmp, lessThanOrEqualTo(0.40));
     });
 
-    test('each layer is dimmer than the one before, so they do not blend', () {
-      // The corona is clearly dimmer than the rim at the limb, the haze dimmer
-      // than the corona.
+    test('the layers differ in brightness and width, so they do not blend', () {
+      // The rim is the brightest and the thinnest; the corona is clearly dimmer
+      // than the rim at the limb; the haze is the widest layer.
       expect(LunarRadiance.coronaAmp,
           lessThanOrEqualTo(0.65 * LunarRadiance.rimAmp));
-      expect(LunarRadiance.hazeAmp,
-          lessThanOrEqualTo(0.85 * LunarRadiance.coronaAmp));
       expect(LunarRadiance.corona(0.01) / LunarRadiance.rim(0.01),
           lessThan(0.8));
+      expect(LunarRadiance.rim(0.01), greaterThan(LunarRadiance.haze(0.01)));
+      expect(LunarRadiance.hazeScale, greaterThan(LunarRadiance.rimScale));
+      expect(LunarRadiance.hazeScale, greaterThan(LunarRadiance.coronaDecay));
+      // The corona is a band: it gives way to the haze well before the reach.
+      expect(LunarRadiance.corona(0.4), lessThan(LunarRadiance.haze(0.4)));
     });
 
     test('rim bleeds inwards onto the Moon, only just inside the limb', () {
@@ -57,27 +61,27 @@ void main() {
     });
 
     test('corona has a long, gentle shoulder and is gone by its end', () {
-      expect(LunarRadiance.corona(0.02), closeTo(0.1981, 0.003));
-      expect(LunarRadiance.corona(0.05), closeTo(0.187, 0.003));
-      expect(LunarRadiance.corona(0.10), closeTo(0.167, 0.003));
-      expect(LunarRadiance.corona(0.20), closeTo(0.1253, 0.003));
-      expect(LunarRadiance.corona(0.30), closeTo(0.0864, 0.003));
-      expect(LunarRadiance.corona(0.40), closeTo(0.0538, 0.003));
+      expect(LunarRadiance.corona(0.02), closeTo(0.1578, 0.003));
+      expect(LunarRadiance.corona(0.05), closeTo(0.1449, 0.003));
+      expect(LunarRadiance.corona(0.10), closeTo(0.1257, 0.003));
+      expect(LunarRadiance.corona(0.20), closeTo(0.0946, 0.003));
+      expect(LunarRadiance.corona(0.30), closeTo(0.0634, 0.003));
+      expect(LunarRadiance.corona(0.40), closeTo(0.0208, 0.003));
       expect(LunarRadiance.corona(LunarRadiance.coronaEdgeEnd), 0.0);
     });
 
     test('haze is the widest layer, still visible well out, and thins out slowly', () {
-      expect(LunarRadiance.haze(0.05), closeTo(0.1267, 0.003));
-      expect(LunarRadiance.haze(0.10), closeTo(0.1146, 0.003));
-      expect(LunarRadiance.haze(0.20), closeTo(0.0938, 0.003));
-      expect(LunarRadiance.haze(0.30), closeTo(0.0768, 0.003));
-      expect(LunarRadiance.haze(0.40), closeTo(0.0629, 0.003));
-      expect(LunarRadiance.haze(0.50), closeTo(0.0502, 0.003));
-      expect(LunarRadiance.haze(0.60), closeTo(0.0337, 0.003));
-      expect(LunarRadiance.haze(0.70), closeTo(0.0183, 0.003));
+      expect(LunarRadiance.haze(0.05), closeTo(0.2557, 0.003));
+      expect(LunarRadiance.haze(0.10), closeTo(0.2412, 0.003));
+      expect(LunarRadiance.haze(0.20), closeTo(0.2147, 0.003));
+      expect(LunarRadiance.haze(0.30), closeTo(0.1911, 0.003));
+      expect(LunarRadiance.haze(0.40), closeTo(0.1701, 0.003));
+      expect(LunarRadiance.haze(0.50), closeTo(0.1504, 0.003));
+      expect(LunarRadiance.haze(0.60), closeTo(0.1176, 0.003));
+      expect(LunarRadiance.haze(0.70), closeTo(0.078, 0.003));
     });
 
-    test('layers hand over: rim leads, then corona, then haze', () {
+    test('layers hand over: the rim leads at the limb, then the haze', () {
       String leader(double d) {
         final r = LunarRadiance.rim(d);
         final c = LunarRadiance.corona(d);
@@ -88,12 +92,15 @@ void main() {
 
       expect(leader(0.01), 'rim');
       expect(leader(0.015), 'rim');
-      expect(leader(0.05), 'corona');
-      expect(leader(0.10), 'corona');
-      expect(leader(0.15), 'corona');
-      expect(leader(0.30), 'corona');
-      expect(leader(0.40), 'haze');
+      expect(leader(0.05), 'haze');
+      expect(leader(0.10), 'haze');
+      expect(leader(0.30), 'haze');
       expect(leader(0.50), 'haze');
+      // The corona is a band under the haze: it adds to the light but never
+      // leads, so it is the shoulder you see, not a separate peak.
+      for (var i = 1; i < 104; i++) {
+        expect(leader(i / 100), isNot('corona'), reason: 'at ${i / 100}');
+      }
     });
 
     test('nothing on the disc itself or beyond the reach', () {
@@ -109,7 +116,7 @@ void main() {
 
     test('only ever gets dimmer with distance', () {
       var previous = double.infinity;
-      for (var i = 1; i < 97; i++) {
+      for (var i = 1; i < 104; i++) {
         final v = total(i / 100);
         expect(v, lessThanOrEqualTo(previous));
         previous = v;
@@ -120,7 +127,7 @@ void main() {
       // Beyond a quarter radius the glow never loses more than about two
       // 8-bit levels (2/255) per hundredth of a radius (a few pixels), so the
       // eye finds no boundary. (The old haze lost nearly 3 per step there.)
-      for (var i = 25; i < 97; i++) {
+      for (var i = 25; i < 104; i++) {
         final step = total(i / 100) - total((i + 1) / 100);
         expect(step, lessThan(0.008), reason: 'around ${i / 100}');
       }
@@ -128,18 +135,20 @@ void main() {
       expect(total(LunarRadiance.reach - 0.02) * 255, lessThan(1.0));
     });
 
-    test('colours are pale and blue, nothing near a saturated blue', () {
-      for (final tint in [
-        LunarRadiance.tintRim,
-        LunarRadiance.tintCorona,
-        LunarRadiance.tintHaze,
-      ]) {
-        expect(tint[2], 1.0);
-        // Red and green stay well up, so it reads as a blue-grey light.
-        expect(tint[0], greaterThanOrEqualTo(0.6));
-        expect(tint[1], greaterThanOrEqualTo(0.75));
+    test('white rim and corona, pale blue haze, nothing near a saturated blue',
+        () {
+      // Rim and corona are white (or very nearly).
+      for (final tint in [LunarRadiance.tintRim, LunarRadiance.tintCorona]) {
+        for (final v in tint) {
+          expect(v, greaterThanOrEqualTo(0.95));
+        }
       }
-      expect(LunarRadiance.tintHaze[0], lessThan(LunarRadiance.tintCorona[0]));
+      // The haze is the only coloured layer: pale blue, red and green well up.
+      final h = LunarRadiance.tintHaze;
+      expect(h[2], 1.0);
+      expect(h[0], greaterThanOrEqualTo(0.6));
+      expect(h[1], greaterThanOrEqualTo(0.75));
+      expect(h[0], lessThan(LunarRadiance.tintCorona[0]));
     });
   });
 
@@ -306,7 +315,7 @@ void main() {
       expect(LunarRadiance.rimBleedAmp * LunarRadiance.darkNear,
           closeTo(0.06, 0.01));
       expect(LunarRadiance.rim(0.01) * LunarRadiance.darkNear * 255,
-          lessThan(10.0));
+          lessThan(12.0));
     });
   });
 
@@ -331,7 +340,7 @@ void main() {
       expect(LunarRadiance.darkAccent(LunarRadiance.reach + 0.2), 0.0);
       expect(LunarRadiance.darkAccent(LunarRadiance.reach - 0.02) * 255,
           lessThan(0.5));
-      for (var i = 1; i < 97; i++) {
+      for (var i = 1; i < 104; i++) {
         expect(LunarRadiance.darkAccent((i + 1) / 100),
             lessThanOrEqualTo(LunarRadiance.darkAccent(i / 100)),
             reason: 'around ${i / 100}');
@@ -362,12 +371,14 @@ void main() {
     });
 
     test('quarter: on the unlit limb, not on the lit limb', () {
-      expect(weight(sunQuarter, dark), closeTo(0.5 / 0.71, 0.03));
+      expect(weight(sunQuarter, dark),
+          closeTo(0.5 / 0.71 * LunarRadiance.intensity, 0.03));
       expect(weight(sunQuarter, lit), lessThan(0.01));
     });
 
     test('crescent: on the unlit side, fading with the lit fraction', () {
-      expect(weight(sunCrescent, dark), closeTo(0.25 / 0.71, 0.03));
+      expect(weight(sunCrescent, dark),
+          closeTo(0.25 / 0.71 * LunarRadiance.intensity, 0.03));
       expect(weight(sunCrescent, lit), lessThan(0.01));
     });
 
@@ -385,7 +396,7 @@ void main() {
 
     test('97.6% lit: only a sliver on the far side, none on the lit side', () {
       expect(weight(sun976, lit), lessThan(0.01));
-      expect(weight(sun976, dark), lessThan(0.35));
+      expect(weight(sun976, dark), lessThan(0.40));
     });
 
     test('hands over with the haze: where one is strong the other is weak', () {
@@ -396,7 +407,8 @@ void main() {
           final haze = LunarRadiance.hazeLit(sun, dx, dy);
           final accent =
               LunarRadiance.darkAccentWeight(sun, dx, dy) /
-                  math.max(LunarRadiance.darkScale(sun), 1e-9);
+                  math.max(LunarRadiance.darkScale(sun) * LunarRadiance.intensity,
+                      1e-9);
           expect(haze + accent, closeTo(1.0, 1e-9), reason: 'angle $deg');
         }
       }
@@ -404,7 +416,8 @@ void main() {
 
     test('waning moon mirrors it (unlit on the right)', () {
       final waning = sunFor(270);
-      expect(weight(waning, const [1.0, 0.0]), closeTo(0.5 / 0.71, 0.03));
+      expect(weight(waning, const [1.0, 0.0]),
+          closeTo(0.5 / 0.71 * LunarRadiance.intensity, 0.03));
       expect(weight(waning, const [-1.0, 0.0]), lessThan(0.01));
     });
   });
@@ -412,7 +425,7 @@ void main() {
   group('LunarRadiance constants', () {
     test('canvas holds the whole reach on every side', () {
       // Disc diameter 200 -> radius 100; canvas radius = 100 * (1 + reach).
-      expect(LunarRadiance.canvasSide(200), closeTo(200 * 1.97, 1e-9));
+      expect(LunarRadiance.canvasSide(200), closeTo(200 * 2.044, 1e-9));
     });
 
     test('keep the dark side below the lit side and layers inside the reach',

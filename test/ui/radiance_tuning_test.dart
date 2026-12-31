@@ -67,7 +67,7 @@ void main() {
 
     test('copies out as Dart constants to paste back', () {
       final text = RadianceTuning.defaults.toDartConstants();
-      expect(text, contains('rimAmp = 0.320'));
+      expect(text, contains('rimAmp = 0.381'));
       expect(text, contains('reach = ${LunarRadiance.reach.toStringAsFixed(3)}'));
       expect(text, contains('tintHaze = [0.620, 0.760, 1.000]'));
       expect(text, contains('darkAccentAmp = 0.280'));
