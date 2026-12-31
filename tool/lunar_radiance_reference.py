@@ -19,16 +19,16 @@ from PIL import Image
 DEG = math.pi / 180.0
 P = dict(rimAmp=.32, rimScale=.05,
          rimBleedAmp=.42, rimBleedDepth=.10,
-         coronaAmp=.205, coronaEdgeStart=.0, coronaEdgeEnd=.80, coronaDecay=.62,
-         hazeAmp=.14, hazeScale=.50, hazeFadeStart=.45, reach=.97, intensity=1.0, starDim=1.1,
+         coronaAmp=.19, coronaEdgeStart=.0, coronaEdgeEnd=1.10, coronaDecay=.60,
+         hazeAmp=.17, hazeScale=1.15, hazeFadeStart=1.20, reach=2.30, intensity=1.0, starDim=1.1,
          darkNear=.13, darkFar=.0, darkSpan=.15, darkRefIllum=.71,
          # Lit arc of each layer at the reference phase (half-angle round the limb
          # from the Sun, and how soft its edge is), and how it grows with the phase.
          rimArc=(92 * DEG, 28 * DEG), coronaArc=(101 * DEG, 26 * DEG), hazeArc=(90 * DEG, 17 * DEG),
          refPhase=.709, growPow=1.5, shrinkPow=.8, gainEnd=.12,
-         tintRim=(1.0, 1.0, 1.0), tintCorona=(.95, .98, 1.0), tintHaze=(.62, .76, 1.0),
+         tintRim=(1.0, 1.0, 1.0), tintCorona=(1.0, .92, .82), tintHaze=(.44, .50, .98),
          # Dark-limb accent: faint blue sky colour outside the unlit limb (never on the disc).
-         darkAccentAmp=.28, darkAccentScale=.24, tintDarkAccent=(.30, .45, .85))
+         darkAccentAmp=.28, darkAccentScale=.50, tintDarkAccent=(.30, .45, .85))
 
 
 def smoothstep(a, b, x):

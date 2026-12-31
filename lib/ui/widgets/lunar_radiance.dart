@@ -62,31 +62,31 @@ class LunarRadiance {
   // --- Layer 2: corona ---
 
   /// Brightness of the corona next to the limb (0..1).
-  static const double coronaAmp = 0.205;
+  static const double coronaAmp = 0.19;
 
   /// The corona is at full strength up to here, then starts to fall away.
   static const double coronaEdgeStart = 0.0;
 
   /// The corona is gone by here. The gap between start and end is its edge.
-  static const double coronaEdgeEnd = 0.80;
+  static const double coronaEdgeEnd = 1.10;
 
   /// Gentle fade inside the corona (larger = flatter).
-  static const double coronaDecay = 0.62;
+  static const double coronaDecay = 0.60;
 
   // --- Layer 3: haze ---
 
   /// Brightness of the haze at the limb (0..1).
-  static const double hazeAmp = 0.14;
+  static const double hazeAmp = 0.17;
 
   /// How quickly the haze fades with distance.
-  static const double hazeScale = 0.50;
+  static const double hazeScale = 1.15;
 
   /// Where the haze starts its final, smooth fade to nothing. Early, so the
   /// fade is long and gentle and there is no visible edge.
-  static const double hazeFadeStart = 0.45;
+  static const double hazeFadeStart = 1.20;
 
   /// Where all light is exactly zero. Sets the size of the canvas.
-  static const double reach = 0.97;
+  static const double reach = 2.30;
 
   /// Overall strength multiplier for all three layers.
   static const double intensity = 1.0;
@@ -165,16 +165,17 @@ class LunarRadiance {
   static const double darkAccentAmp = 0.28;
 
   /// How far the accent spreads outwards (Moon radii). Larger is softer.
-  static const double darkAccentScale = 0.24;
+  static const double darkAccentScale = 0.50;
 
   /// Colour of the accent: a deeper, more saturated blue than the haze, kept
   /// faint by [darkAccentAmp] instead of by a paler colour.
   static const List<double> tintDarkAccent = [0.30, 0.45, 0.85];
 
-  // --- Colours of the three layers (RGB 0..1): pale, like moonlight on haze. ---
+  // --- Colours of the three layers (RGB 0..1): a white rim, a warm cream corona
+  // and an indigo haze, told apart by hue as well as by brightness. ---
   static const List<double> tintRim = [1.0, 1.0, 1.0];
-  static const List<double> tintCorona = [0.95, 0.98, 1.0];
-  static const List<double> tintHaze = [0.62, 0.76, 1.0];
+  static const List<double> tintCorona = [1.0, 0.92, 0.82];
+  static const List<double> tintHaze = [0.44, 0.50, 0.98];
 
   /// Moon diameter as a share of the screen width in the Moon Viewer, so the
   /// light is not cut off at the sides (width / this = Moon diameter).
