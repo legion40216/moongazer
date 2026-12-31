@@ -6,7 +6,9 @@ import '../../core/astronomy/moon_calculator.dart';
 import '../../core/astronomy/moon_orientation.dart';
 import '../../providers/providers.dart';
 import '../theme/app_theme.dart';
+import '../widgets/lunar_radiance.dart';
 import '../widgets/moon_sphere.dart';
+import '../widgets/radiance_tuner_sheet.dart';
 import '../widgets/star_field_widget.dart';
 
 /// The route to the 3D Moon viewer (opened from the home moon and the
@@ -91,11 +93,19 @@ class _MoonViewerViewState extends State<MoonViewerView> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '3D Moon',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AppTextStyles.heading(size: 18),
+                            // Long-press opens the glow tuner (debug builds only:
+                            // sliders for the rim, corona and haze).
+                            GestureDetector(
+                              key: const Key('moon-viewer-title'),
+                              behavior: HitTestBehavior.opaque,
+                              onLongPress:
+                                  kRadianceTuner ? () => showRadianceTuner(context) : null,
+                              child: Text(
+                                '3D Moon',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.heading(size: 18),
+                              ),
                             ),
                             Text(
                               _dateFmt.format(widget.displayTime),
@@ -113,7 +123,13 @@ class _MoonViewerViewState extends State<MoonViewerView> {
                 Expanded(
                   child: LayoutBuilder(
                     builder: (context, box) {
-                      final size = [box.maxWidth - 32, box.maxHeight - 16, 420.0]
+                      // Leave room around the Moon for the radiance (about half a
+                      // radius each side) so it is not cut off on a narrow phone.
+                      final size = [
+                        box.maxWidth / LunarRadiance.viewerWidthDivisor,
+                        box.maxHeight - 16,
+                        420.0
+                      ]
                           .reduce((a, b) => a < b ? a : b)
                           .clamp(120.0, 420.0)
                           .toDouble();

@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:moongazer/core/astronomy/moon_calculator.dart';
 import 'package:moongazer/ui/screens/moon_viewer_screen.dart';
 import 'package:moongazer/ui/theme/app_theme.dart';
+import 'package:moongazer/ui/widgets/radiance_tuning.dart';
 
 void main() {
   setUpAll(() {
@@ -42,6 +43,18 @@ void main() {
     expect(find.text(MoonPhase.waxingCrescent.label), findsOneWidget);
     expect(find.text('16.9% lit'), findsOneWidget);
     expect(find.textContaining('13 Dec 2026'), findsOneWidget);
+  });
+
+  testWidgets('long-pressing the title opens the glow tuner', (tester) async {
+    addTearDown(() => radianceTuning.value = RadianceTuning.defaults);
+    await pump(tester);
+    expect(find.text('Glow tuner'), findsNothing);
+
+    await tester.longPress(find.byKey(const Key('moon-viewer-title')));
+    // Not pumpAndSettle: the star field animates forever.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Glow tuner'), findsOneWidget);
   });
 
   testWidgets('dragging turns the moon and Reset returns to the sky view',
