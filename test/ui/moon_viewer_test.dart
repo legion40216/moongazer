@@ -51,7 +51,9 @@ void main() {
     expect(find.text('Glow tuner'), findsNothing);
 
     await tester.longPress(find.byKey(const Key('moon-viewer-title')));
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: the star field animates forever.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Glow tuner'), findsOneWidget);
   });
 
